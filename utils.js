@@ -1122,6 +1122,26 @@ function safeUrl(u) {
 
 
 
+function ruweLink(u) {
+  let s = String(u ?? '').trim();
+  for (let i = 0; i < 3; i++) {
+    const t = s.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => (
+      { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]
+    ));
+    if (t === s) break;
+    s = t;
+  }
+  return s;
+}
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2310,7 +2330,24 @@ function fitKopTitel() {
 
 const MEDIA_BANNER_MAX = 10;
 
+
+
+
+const PLATFORM_SITES = [
+  ['YouTube', ['youtube.com', 'youtu.be', 'youtube-nocookie.com']],
+  ['Instagram', ['instagram.com']],
+  ['SoundCloud', ['soundcloud.com']],
+  ['TikTok', ['tiktok.com']],
+  ['Spotify', ['spotify.com', 'spotify.link', 'spoti.fi']],
+];
 function detectPlatform(url) {
+  let host = null;
+  try { host = new URL(ruweLink(url)).hostname.toLowerCase(); } catch (e) { host = null; }
+  if (host) {
+    const hit = PLATFORM_SITES.find(([, sites]) => sites.some(d => host === d || host.endsWith('.' + d)));
+    return hit ? hit[0] : 'Link';
+  }
+  url = String(url ?? '');
   if (url.includes('youtube') || url.includes('youtu.be')) return 'YouTube';
   if (url.includes('instagram')) return 'Instagram';
   if (url.includes('soundcloud')) return 'SoundCloud';
@@ -2331,17 +2368,16 @@ function extractYouTubeId(url) {
 
 function extractYouTubeIdRuw(url) {
   let u;
-  try { u = new URL(url); } catch (e) { return null; }
-  const host = u.hostname.replace(/^www\./, '');
+  try { u = new URL(ruweLink(url)); } catch (e) { return null; }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
   if (host === 'youtu.be') {
     return u.pathname.slice(1).split('/')[0] || null;
   }
-  if (host === 'youtube.com' || host === 'm.youtube.com') {
+
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
     if (u.pathname === '/watch') return u.searchParams.get('v');
-    const shorts = u.pathname.match(/^\/shorts\/([^/]+)/);
-    if (shorts) return shorts[1];
-    const embed = u.pathname.match(/^\/embed\/([^/]+)/);
-    if (embed) return embed[1];
+    const pad = u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/);
+    if (pad) return pad[1];
   }
   return null;
 }
@@ -2370,7 +2406,7 @@ async function mediaTitelOphalen(url) {
   if (!bouw) { mediaTitelCache.set(veilig, null); return null; }
   let titel = null;
   try {
-    const r = await fetch(bouw(veilig));
+    const r = await fetch(bouw(ruweLink(veilig)));
     if (r.ok) {
       const j = await r.json();
       titel = (j && j.title) ? String(j.title) : null;
@@ -2463,23 +2499,39 @@ function mediaEmbedSrc(url) {
   if (yt) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
   const platform = detectPlatform(veilig);
   if (platform === 'Spotify') {
+
+
+
     try {
-      const u = new URL(veilig);
-      const m = u.pathname.match(/^\/(track|album|playlist|episode|show)\/([^/]+)/);
-      if (m) return `https://open.spotify.com/embed/${m[1]}/${encodeURIComponent(m[2])}`;
+      const u = new URL(ruweLink(veilig));
+      const m = u.hostname.toLowerCase() === 'open.spotify.com' &&
+        u.pathname.match(/^\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?(track|album|playlist|episode|show|artist)\/([^/]+)/i);
+      if (m) return `https://open.spotify.com/embed/${m[1].toLowerCase()}/${encodeURIComponent(m[2])}`;
     } catch (e) { return null; }
     return null;
   }
   if (platform === 'SoundCloud') {
-    return 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(veilig);
+    return 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(ruweLink(veilig));
   }
   return null;
 }
 
 function openMediaSpeler(url, soort, titel, platform) {
-  const veilig = safeUrl(url);
+  const veilig = safeUrl(ruweLink(url));
   if (!veilig) { showToast('Deze link kan niet geopend worden.'); return; }
+
+
+  if (soort === 'link') platform = detectPlatform(veilig);
   const naam = titel || platform || (soort === 'video' ? "Video" : 'Link');
+
+
+  const knopTekst = platform && platform !== 'Link' ? `Openen in ${escHtml(platform)}` : 'Openen in je browser';
+
+
+
+  const uitleg = platform === 'Instagram' || platform === 'TikTok'
+    ? 'Dit platform laat afspelen binnen een app niet toe.'
+    : 'Deze link speelt niet af in de app.';
   document.getElementById('mediaSpelerTitel').textContent = naam;
 
   const beeld = document.getElementById('mediaSpelerBeeld');
@@ -2491,13 +2543,13 @@ function openMediaSpeler(url, soort, titel, platform) {
     voet.innerHTML = '';
   } else if (embed) {
     beeld.innerHTML = `<iframe src="${escHtml(embed)}" title="${escHtml(naam)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
-    voet.innerHTML = `<a class="btn btn-ghost" href="${veilig}" target="_blank" rel="noopener noreferrer">Openen op ${escHtml(platform || 'de website')}</a>`;
+    voet.innerHTML = `<a class="btn btn-ghost" href="${veilig}" target="_blank" rel="noopener noreferrer">${knopTekst}</a>`;
   } else {
     beeld.innerHTML = `<div class="media-speler-uitleg">
       <div class="media-speler-platform">${escHtml(platform || 'Deze link')}</div>
-      <p>Dit platform laat afspelen binnen een app niet toe.</p>
+      <p>${uitleg}</p>
     </div>`;
-    voet.innerHTML = `<a class="btn btn-primary" href="${veilig}" target="_blank" rel="noopener noreferrer">Openen op ${escHtml(platform || 'de website')}</a>`;
+    voet.innerHTML = `<a class="btn btn-primary" href="${veilig}" target="_blank" rel="noopener noreferrer">${knopTekst}</a>`;
   }
 
   document.getElementById('mediaSpelerModal').classList.add('visible');

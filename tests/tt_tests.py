@@ -18605,6 +18605,9 @@ def blok_tt543_onderdeel9():
     # vervangt de zin van 13-11-2026): de nieuwe tekst, vier koppen boven Contact, de zin zonder uitroepteken.
     check("Over ons belooft geen applaus; de zin is 'Hoe vollediger je profiel, hoe vaker je gevonden wordt.' (besluit Ronald 28-11-2026, TT-711)",
           "applaus" not in over and "Hoe vollediger je profiel, hoe vaker je gevonden wordt.</p>" in over, "")
+    check("TT-711: onder Wat is TalentTent? de tekst van Ronald (besluit Ronald 29-11-2026, sessie 238, \"ad 1\"); de oude zin over thuis oefenen is weg",
+          "<h2>Wat is TalentTent?</h2>\n      <p>TalentTent maakt je zichtbaar voor muzikanten bij jou in de buurt. Zo vind je eerder anderen om mee te jammen, te repeteren of op te treden.</p>" in over
+          and "oefenen thuis" not in over, "")
     check("TT-711: Over ons heeft de koppen Wat is TalentTent?, Voor wie?, Wat doen we?, Hoe werkt het? en Contact, in die volgorde",
           re.findall(r"<h2>(.*?)</h2>", over) == ["Wat is TalentTent?", "Voor wie?", "Wat doen we?", "Hoe werkt het?", "Contact"],
           json.dumps(re.findall(r"<h2>(.*?)</h2>", over)))
@@ -23357,6 +23360,91 @@ S.data.prikbord_zoek = [];
           wg.get("typvak") == "Hoi Mila, ik wil graag met je verder. Zullen we snel afspreken? Wat denk je van …?", j(wg))
 
 
+def blok_tt716_links():
+    print("\nBlok 185 — TT-716 en TT-635 (besluiten Ronald 29-11-2026, sessie 238): elke vorm van een Spotify- en YouTube-link speelt in de app; de knop zegt \"Openen in …\"; de site beslist het platform")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, uit = [], {}
+    httpd, port = serve()
+    LINKS = [
+        ["https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc", "Spotify", "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC"],
+        ["https://open.spotify.com/intl-nl/track/4uLU6hMCjMI75M1A2tKUQC?si=abc&x=1", "Spotify", "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC"],
+        ["https://open.spotify.com/intl-pt-br/album/1ATL5GLyefJaxhQzSPVrLX", "Spotify", "https://open.spotify.com/embed/album/1ATL5GLyefJaxhQzSPVrLX"],
+        ["https://open.spotify.com/artist/0OdUWJ0sBjDrqHygGUXeCF?si=x", "Spotify", "https://open.spotify.com/embed/artist/0OdUWJ0sBjDrqHygGUXeCF"],
+        ["https://open.spotify.com/intl-nl/artist/0OdUWJ0sBjDrqHygGUXeCF", "Spotify", "https://open.spotify.com/embed/artist/0OdUWJ0sBjDrqHygGUXeCF"],
+        ["https://open.spotify.com/track/abc?si=1&utm=instagram", "Spotify", "https://open.spotify.com/embed/track/abc"],
+        ["https://spotify.link/AbCdEf", "Spotify", None],
+        ["https://soundcloud.com/dj/youtube-mix", "SoundCloud", "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fdj%2Fyoutube-mix"],
+        ["https://www.youtube.com/watch?feature=shared&v=dQw4w9WgXcQ", "YouTube", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0"],
+        ["https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x", "YouTube", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0"],
+        ["https://www.youtube.com/live/dQw4w9WgXcQ", "YouTube", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0"],
+        ["https://www.instagram.com/p/abc/", "Instagram", None],
+        ["https://vm.tiktok.com/ZMabc/", "TikTok", None],
+        ["https://example.org/pagina?a=1&b=2", "Link", None],
+        ["https://example.org/youtube.com/watch?v=dQw4w9WgXcQ", "Link", None],
+    ]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        ctx.route("**/open.spotify.com/**", lambda r: r.abort())
+        ctx.route("**/w.soundcloud.com/**", lambda r: r.abort())
+        ctx.route("**/www.youtube-nocookie.com/**", lambda r: r.abort())
+        ctx.route("**/soundcloud.com/oembed**", lambda r: r.abort())
+        ctx.route("**/www.youtube.com/oembed**", lambda r: r.abort())
+        ctx.route("**/www.tiktok.com/oembed**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e) + " @ " + (e.stack or "")[:300]))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+        pg.route("**/itunes.apple.com/**", lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(1500)
+        uit["links"] = pg.evaluate(r"""async (L) => {
+          const w = (ms = 200) => new Promise(r => setTimeout(r, ms));
+          const r = [];
+          for (const [u] of L) {
+            // Zoals een tegel hem doorgeeft: eerst veilig gemaakt, dan via een onclick (jsAttr) opnieuw.
+            const veilig = safeUrl(u);
+            const d = document.createElement('div');
+            d.innerHTML = `<button id="proefTik" onclick="openMediaSpeler('${jsAttr(veilig)}', 'link', null, 'Instagram')">x</button>`;
+            document.body.appendChild(d); d.querySelector('#proefTik').click(); await w();
+            const frame = document.querySelector('#mediaSpelerBeeld iframe');
+            const knop = document.querySelectorAll('#mediaSpelerVoet a');
+            const zin = document.querySelector('#mediaSpelerBeeld .media-speler-uitleg p');
+            r.push({ u, platform: detectPlatform(veilig), embed: frame ? frame.getAttribute('src') : null,
+                     knop: knop.length === 1 ? knop[0].textContent : knop.length, href: knop.length === 1 ? knop[0].getAttribute('href') : null,
+                     zin: zin ? zin.textContent : null, kop: document.getElementById('mediaSpelerTitel').textContent });
+            d.remove();
+            document.getElementById('mediaSpelerModal').classList.remove('visible');
+            document.getElementById('mediaSpelerBeeld').innerHTML = '';
+          }
+          return r; }""", LINKS)
+        uit["kwaad"] = pg.evaluate(r"""async () => {
+          openMediaSpeler('https://open.spotify.com/track/abc"onload="alert(1)', 'link');
+          await new Promise(r => setTimeout(r, 200));
+          const f = document.querySelector('#mediaSpelerBeeld iframe');
+          const a = document.querySelector('#mediaSpelerVoet a');
+          return { frameAttrs: f ? [...f.attributes].map(x => x.name) : null, linkAttrs: a ? [...a.attributes].map(x => x.name) : null }; }""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)
+    check("TT-716: geen JS-fout", not fouten, " | ".join(fouten)[:800])
+    r = {x["u"]: x for x in uit.get("links", [])}
+    for u, plat, embed in LINKS:
+        x = r.get(u, {})
+        check(f"TT-716/TT-635: {u} → platform {plat}, " + (f"speler {embed}" if embed else "geen speler"),
+              x.get("platform") == plat and x.get("embed") == embed and x.get("kop") == plat, j(x))
+        verwacht_knop = "Openen in je browser" if plat == "Link" else f"Openen in {plat}"
+        check(f"TT-716: knop \"{verwacht_knop}\" (besluiten Ronald 29-11-2026: \"ad 5a. ja\", \"ad 5c. ja\") en de link zelf ongeschonden: {u}",
+              x.get("knop") == verwacht_knop and x.get("href") == u, j(x))
+        if not embed:
+            zin = "Dit platform laat afspelen binnen een app niet toe." if plat in ("Instagram", "TikTok") else "Deze link speelt niet af in de app."
+            check(f"TT-716: zonder speler de zin \"{zin}\" (besluit Ronald 29-11-2026: \"ad 5b. ja\"): {u}", x.get("zin") == zin, j(x))
+    k = uit.get("kwaad", {})
+    check("TT-716: een link met aanhalingstekens voegt geen eigen kenmerk toe aan de speler of de knop (TT-483)",
+          k.get("frameAttrs") is not None and "onload" not in k.get("frameAttrs", []) and "onload" not in (k.get("linkAttrs") or []), j(k))
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -23439,6 +23527,7 @@ BLOKKEN = [
     blok_prikbord_deel5,
     blok_prikbord_tt702,
     blok_prikbord_tt704,
+    blok_tt716_links,
 ]
 
 
