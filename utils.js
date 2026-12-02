@@ -137,12 +137,15 @@ function veldBovenBalk(el) {
 
 
 
+
+
+
 const veldBreedteWacht = typeof ResizeObserver === 'function' ? new ResizeObserver(items => {
   for (const it of items) {
     const b = Math.round(it.contentRect.width);
     if (it.target.dataset.groeiBreedte === String(b)) continue;
     it.target.dataset.groeiBreedte = String(b);
-    veldGroeit(it.target);
+    requestAnimationFrame(() => veldGroeit(it.target));
   }
 }) : null;
 function veldGroeiVolgen(el) { if (el && veldBreedteWacht) veldBreedteWacht.observe(el); veldGroeit(el); }

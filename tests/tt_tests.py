@@ -13504,6 +13504,22 @@ def blok_tt517_fase11():
                   voet.innerHTML = '';
                   return u; }""")
                 ro118 = page.evaluate("window.__roLus")
+                # TT-718 (8D 02-12-2026): een tekstvak dat meegroeit, wordt smaller, verdwijnt en
+                # verschijnt weer (een venster dat opent, een gedraaide telefoon). De waarnemer
+                # mag dan geen "ResizeObserver loop" geven; in productie kwam die 4 keer in het foutenlog.
+                page.evaluate("window.__roLus = []")
+                vak118 = page.evaluate("""async () => {
+                  const w = ms => new Promise(z => setTimeout(z, ms));
+                  const m = document.getElementById('meldModal'); m.classList.add('visible'); await w(150);
+                  const vakken = [...document.querySelectorAll('textarea:not(#messagesReplyInput)')].filter(t => t.offsetParent);
+                  for (const t of vakken) t.value = 'Een tekst die over meer regels loopt als het vak smaller wordt. '.repeat(3);
+                  for (const t of vakken) t.style.width = '140px'; await w(200);
+                  for (const t of vakken) { t.style.width = ''; t.style.display = 'none'; } await w(200);
+                  for (const t of vakken) t.style.display = ''; await w(200);
+                  for (const t of vakken) t.value = '';
+                  m.classList.remove('visible'); await w(50);
+                  return vakken.map(t => t.id); }""")
+                ro118b = page.evaluate("window.__roLus")
                 ctx.close()
                 mis = [k for k in u["knoppen"] if k[1] != 44]
                 check(f"{thema} {breed}px: elke zichtbare knop op landing, inloggen en registratie is 44px ({len(u['knoppen'])} knoppen)",
@@ -13523,6 +13539,8 @@ def blok_tt517_fase11():
                       not fout_v, json.dumps(fout_v, ensure_ascii=False)[:400])
                 check(f"{thema} {breed}px: geen melding \"ResizeObserver loop\" bij openen en doorlopen van de schermen (8D 03-11-2026)",
                       ro118 == [], json.dumps(ro118))
+                check(f"{thema} {breed}px: een tekstvak dat smaller wordt, verdwijnt en verschijnt geeft geen melding \"ResizeObserver loop\" (TT-718; {len(vak118)} vakken: {', '.join(vak118)})",
+                      len(vak118) >= 1 and ro118b == [], json.dumps(ro118b))
                 check(f"{thema} {breed}px: een gekozen instrument of genre is een pil; de knop op het foutscherm is een gewone hoofdknop (pil)",
                       u["badge"] == "999px" and u["foutKnop"] == ["btn btn-primary", "999px"], json.dumps([u["badge"], u["foutKnop"]]))
                 check(f"{thema} {breed}px: Alles, Muzikanten en Bands passen in hun knop, niets afgekapt",
