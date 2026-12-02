@@ -2,29 +2,16 @@
 name: Deploy static content to Pages
 
 on:
-  # TT-707: productie publiceert niet bij een upload, alleen 's nachts (hieronder)
-  # of met Run workflow door Ronald.
-
-  # TT-707 (besluiten Ronald 28-11 en 29-11-2026): één publicatie per nacht,
-  # tussen 04:00 en 05:00 Nederlandse tijd. GitHub kent de tijdzone zelf (zomer
-  # en winter). Niet op het hele uur (druk bij GitHub) en drie pogingen, 15
-  # minuten na elkaar, want GitHub start een geplande taak soms laat of niet.
-  # Staat het na de derde poging niet online, dan doet Ronald de vierde met
-  # Run workflow.
-  schedule:
-    - cron: "7 4 * * *"
-      timezone: "Europe/Amsterdam"
-    - cron: "22 4 * * *"
-      timezone: "Europe/Amsterdam"
-    - cron: "37 4 * * *"
-      timezone: "Europe/Amsterdam"
+  # TT-707 (besluit Ronald 30-11-2026, sessie 244): de nacht start de database
+  # om 4:07 (Nederlandse tijd) met Run workflow; GitHub plant zelf niets meer.
+  # Productie publiceert niet bij een upload: alleen 's nachts, of met Run
+  # workflow door Ronald bij spoed (in overleg).
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -36,49 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # TT-707: een geplande poging publiceert alleen tussen 04:00 en 05:00 in
-  # Amsterdam, en alleen als deze nacht nog geen poging publiceerde. Run workflow
-  # (Ronald) en een push gaan altijd door.
-  tijd:
-    runs-on: ubuntu-latest
-    outputs:
-      door: ${{ steps.toets.outputs.door }}
-    steps:
-      - id: toets
-        env:
-          SOORT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
-        run: |
-          uur=$(TZ=Europe/Amsterdam date +%H)
-          door=ja
-          reden="push of Run workflow"
-          if [ "$SOORT" = "schedule" ]; then
-            reden="geplande poging"
-            if [ "$uur" != "04" ]; then
-              door=nee
-              reden="buiten 04:00-05:00"
-            else
-              sinds=$(date -u -d '-90 minutes' +%Y-%m-%dT%H:%M:%SZ)
-              ids=$(gh api "repos/$REPO/actions/workflows/static.yml/runs?event=schedule&created=%3E%3D$sinds" --jq ".workflow_runs[] | select(.id != $RUN) | .id" || true)
-              for id in $ids; do
-                klaar=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '.jobs[] | select(.name == "deploy") | .conclusion' || true)
-                if [ "$klaar" = "success" ]; then
-                  door=nee
-                  reden="deze nacht al gepubliceerd (run $id)"
-                fi
-              done
-            fi
-          fi
-          echo "soort: $SOORT, uur in Amsterdam: $uur, door: $door, reden: $reden"
-          echo "door=$door" >> "$GITHUB_OUTPUT"
   # TT-678 (22-11-2026): pakket maken en publiceren in twee aparte jobs, zoals de
   # startversie van GitHub. In één job zocht deploy-pages het pakket al een fractie
   # van een seconde na het uploaden, en dan staat het nog niet in de lijst van GitHub.
   build:
-    needs: tijd
-    if: needs.tijd.outputs.door == 'ja'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
