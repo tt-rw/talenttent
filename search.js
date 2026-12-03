@@ -687,6 +687,7 @@ async function zoekMuzikantenOphalen(radius, origin) {
     const ids = matches.map(m => m.musician_id);
 
     actief = actiefStandVraag('muzikant', ids);
+    const beeldVraag = beeldOphalen(ids);
 
 
     const [{ data, error }, { data: ages, error: ageErr }] = await Promise.all([
@@ -694,13 +695,14 @@ async function zoekMuzikantenOphalen(radius, origin) {
 
       inDelen(ids, deel => db.from('musicians').select(`
       id, weergavenaam, username, city,
-      avatar_url,
       musician_instruments(instrument, niveau),
       musician_genres(genre)
     `).in('id', deel)),
       db.rpc('tt_musicians_ages', { ids })]);
     if (error) throw error;
     musicians = data || [];
+    const beeld = await beeldVraag;
+    musicians.forEach(m => { m.avatar_url = fotoUitBeeld(beeld, m.id); });
     if (!ageErr && ages) {
       berichtRechtLeeftijden(ids, ages);
       const ageById = {};
@@ -754,11 +756,14 @@ async function zoekBandsOphalen(radius, origin) {
     matches.forEach(m => { matchInfo[m.band_id] = m; });
     const ids = matches.map(m => m.band_id);
     actief = actiefStandVraag('band', ids);
+    const beeldVraag = beeldOphalen([], ids);
 
 
-    const { data, error } = await inDelen(ids, deel => db.from('bands').select(`id, name, city, genres, status, niveau, avatar_url, band_members(status), band_wanted(instrument)`).in('id', deel));
+    const { data, error } = await inDelen(ids, deel => db.from('bands').select(`id, name, city, genres, status, niveau, band_members(status), band_wanted(instrument)`).in('id', deel));
     if (error) throw error;
     bands = data || [];
+    const beeld = await beeldVraag;
+    bands.forEach(b => { b.avatar_url = fotoUitBeeld(beeld, b.id); });
   } else {
     const { data: matches, error: rpcErr } = await db.rpc('tt_search_bands_anon', {
       origin_lat: origin.lat, origin_lng: origin.lng,
@@ -1716,14 +1721,16 @@ async function runSetlistSearch(straalOverride, sprongVan, songVooraf) {
     let musicians;
     const actief = actiefStandVraag('muzikant', ids);
     if (hasOwnProfile) {
-
+      const beeldVraag = beeldOphalen(ids);
       const { data, error } = await inDelen(ids, deel => db.from('musicians').select(`
-        id, weergavenaam, username, city, avatar_url,
+        id, weergavenaam, username, city,
         musician_songs(song_title, song_artist, mastery_level),
         musician_instruments(instrument, niveau)
       `).in('id', deel));
       if (error) throw error;
       musicians = data;
+      const beeld = await beeldVraag;
+      musicians.forEach(m => { m.avatar_url = fotoUitBeeld(beeld, m.id); });
     } else {
       const namenVraag = vraagNu(db.rpc('tt_weergavenamen', { ids }));
       const { data, error } = await db.rpc('tt_get_musicians_public', { ids });

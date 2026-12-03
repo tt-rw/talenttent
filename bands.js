@@ -825,13 +825,19 @@ function bandSocialLink(soc, waarde) {
 
 
 async function bandUitTabellen(id) {
+  const beeldVraag = beeldOphalen([], [id], true);
   const { data: b, error } = await db.from('bands')
-    .select(`*, band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username, avatar_url)), band_wanted(instrument), band_media(media_type, url, platform, in_banner, created_at, uitsnede), band_nummers(titel, url, platform, created_at), band_covers(song_title, song_artist), band_invallers(instrument, created_at)`)
+    .select(`*, band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username)), band_wanted(instrument), band_covers(song_title, song_artist), band_invallers(instrument, created_at)`)
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!b) return null;
+  const beeld = (await beeldVraag)[id] || {};
+  const fotoVan = {};
+  (beeld.leden || []).forEach(l => { fotoVan[l.id] = l.foto || null; });
+  const afgeschermd = !!beeld.afgeschermd;
+  const social = w => (afgeschermd ? (w ? '' : null) : w);
   const naarLid = m => ({
-    id: m.musicians.id, naam: displayNameOf(m.musicians), avatar_url: m.musicians.avatar_url || null,
+    id: m.musicians.id, naam: displayNameOf(m.musicians), avatar_url: fotoVan[m.musicians.id] || null,
     rollen: m.rollen || [], rol: m.role, founderOffer: !!m.founder_offer
   });
   const leden = (b.band_members || [])
@@ -845,15 +851,15 @@ async function bandUitTabellen(id) {
   const beheerderId = b.founder_id || (beheerder ? beheerder.id : null);
   return {
     id: b.id, name: b.name, city: b.city, description: b.description, niveau: b.niveau,
-    avatar_url: b.avatar_url || null, genres: b.genres || [], soort: b.soort || null, stand: bandStandVan(b),
-    instagram: b.instagram, tiktok: b.tiktok, youtube: b.youtube, afgeschermd: false,
+    avatar_url: beeld.foto || null, genres: b.genres || [], soort: b.soort || null, stand: bandStandVan(b),
+    instagram: social(b.instagram), tiktok: social(b.tiktok), youtube: social(b.youtube), afgeschermd,
     leden, uitgenodigd, beheerderId,
     contact: leden.find(l => l.id === b.contact_id) || leden.find(l => l.id === beheerderId) || null,
     wanted: (b.band_wanted || []).map(w => w.instrument),
     invallers: (b.band_invallers || []).slice()
       .sort((x, y) => String(x.created_at || '').localeCompare(String(y.created_at || ''))),
-    media: opVolgordeVanToevoegen(b.band_media),
-    nummers: opVolgordeVanToevoegen(b.band_nummers),
+    media: beeld.media || [],
+    nummers: beeld.nummers || [],
     covers: b.band_covers || []
   };
 }

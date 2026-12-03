@@ -61,11 +61,9 @@ function openMessageComposer(recipientId, recipientName, bandNaam) {
 
   (async () => {
     try {
-      const { data } = await db.from('musicians').select('avatar_url').eq('id', recipientId);
-      const url = data && data[0] && safeUrl(data[0].avatar_url);
-      if (url && activeConversationId === recipientId) {
-        document.getElementById('messagesThreadAvatar').innerHTML =
-          `<img ${kleinFotoAttr(url)} alt="${escHtml(recipientName)}">`;
+      const foto = fotoHTML(fotoUitBeeld(await beeldOphalen([recipientId]), recipientId), recipientName);
+      if (foto && activeConversationId === recipientId) {
+        document.getElementById('messagesThreadAvatar').innerHTML = foto;
       }
     } catch (e) { logCaught('openMessageComposer', e); }
   })();
@@ -461,10 +459,12 @@ async function loadInbox(opties) {
     const otherIds = Array.from(conversations.keys());
 
 
+    const beeldVraag = beeldOphalen(otherIds);
     const { data: musiciansData, error: namenFout } = otherIds.length
-      ? await inDelen(otherIds, deel => db.from('musicians').select('id, weergavenaam, username, avatar_url').in('id', deel))
+      ? await inDelen(otherIds, deel => db.from('musicians').select('id, weergavenaam, username').in('id', deel))
       : { data: [], error: null };
     if (namenFout) throw namenFout;
+    const beeld = await beeldVraag;
     const infoById = {};
     (musiciansData || []).forEach(m => { infoById[m.id] = m; });
 
@@ -474,8 +474,8 @@ async function loadInbox(opties) {
 
 
       const name = info ? displayNameOf(info) : 'Verwijderde gebruiker';
-      const avatarSrc = info ? safeUrl(info.avatar_url) : null;
-      const avatarHTML = avatarSrc ? `<img ${kleinFotoAttr(avatarSrc)} alt="${escHtml(name)}">` : ZONDER_FOTO_HTML;
+      const avatarSrc = info ? fotoUitBeeld(beeld, c.otherId) : null;
+      const avatarHTML = fotoHTML(avatarSrc, name) || ZONDER_FOTO_HTML;
       const isOwn = c.lastMessage.sender_id === mid;
       const previewPrefix = isOwn ? 'Jij: ' : '';
       const preview = c.lastMessage.body.length > 50 ? c.lastMessage.body.slice(0, 50) + '…' : c.lastMessage.body;
@@ -561,7 +561,7 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
 
   if (otherAvatarSrc !== undefined) {
     const avatarEl = document.getElementById('messagesThreadAvatar');
-    avatarEl.innerHTML = otherAvatarSrc ? `<img ${kleinFotoAttr(safeUrl(otherAvatarSrc))} alt="${escHtml(otherName)}">` : ZONDER_FOTO_HTML;
+    avatarEl.innerHTML = fotoHTML(otherAvatarSrc, otherName) || ZONDER_FOTO_HTML;
   }
   document.getElementById('messagesInboxPanel').style.display = 'none';
   document.getElementById('messagesThreadPanel').style.display = 'flex';
@@ -895,9 +895,11 @@ async function talentTentInfoOphalen(berichten) {
   const info = { muzikanten: {}, bands: {} };
   try {
     if (mIds.size) {
-      const { data, error } = await db.from('musicians').select('id, weergavenaam, username, city, avatar_url').in('id', Array.from(mIds));
+      const beeldVraag = beeldOphalen(Array.from(mIds));
+      const { data, error } = await db.from('musicians').select('id, weergavenaam, username, city').in('id', Array.from(mIds));
       if (error) throw error;
-      (data || []).forEach(m => { info.muzikanten[m.id] = m; });
+      const beeld = await beeldVraag;
+      (data || []).forEach(m => { m.avatar_url = fotoUitBeeld(beeld, m.id); info.muzikanten[m.id] = m; });
     }
     if (bIds.size) {
       const { data, error } = await db.rpc('tt_get_bands_public', { ids: Array.from(bIds) });
@@ -929,10 +931,7 @@ function talentTentBerichtHTML(bericht, info) {
     return `<button type="button" class="bb-rij bb-rij-knop" onclick="openProfielScherm('${jsAttr(m.id)}')" aria-label="Profiel van ${escHtml(naam)}">${bbFotoHTML(mi.avatar_url)}<span class="bb-tekst"><span class="bb-naam">${escHtml(naam)}</span>${regel1 ? `<span class="bb-sub">${escHtml(regel1)}</span>` : ''}${regel2 ? `<span class="bb-sub">${escHtml(regel2)}</span>` : ''}</span></button>`;
   }).concat(bnd.map(b => {
     const bi = info.bands[b.id];
-    const foto = safeUrl(bi.avatar_url);
-    const beeld = foto
-      ? `<img class="bb-foto bb-foto-vierkant" ${kleinFotoAttr(foto)} alt="">`
-      : `<span class="bb-foto bb-foto-leeg bb-foto-vierkant" aria-hidden="true">${ZONDER_FOTO_HTML}</span>`;
+    const beeld = bbFotoHTML(bi.avatar_url, false, true);
     const regel1 = [bi.city, afstandTekst(b.km)].filter(Boolean).join(' · ');
     const regel2 = (b.zoekt || []).map(i => TT_TEKSTEN.bandZoekt.replace('{instrument}', i)).join(' · ');
     return `<button type="button" class="bb-rij bb-rij-knop" onclick="openBandScherm('${jsAttr(b.id)}')" aria-label="Band ${escHtml(bi.name)}">${beeld}<span class="bb-tekst"><span class="bb-naam">${escHtml(bi.name)}</span>${regel1 ? `<span class="bb-sub">${escHtml(regel1)}</span>` : ''}${regel2 ? `<span class="bb-sub">${escHtml(regel2)}</span>` : ''}</span></button>`;
@@ -1019,12 +1018,13 @@ function closeConversation(stil) {
 async function heropenGesprek(otherId) {
   if (otherId === TT_GESPREK_ID) { openTalentTentGesprek(); return; }
   try {
+    const beeldVraag = beeldOphalen([otherId]);
     const { data, error } = await db.from('musicians')
-      .select('id, weergavenaam, username, avatar_url').eq('id', otherId);
+      .select('id, weergavenaam, username').eq('id', otherId);
     if (error) throw error;
     const info = (data || [])[0];
     const name = info ? displayNameOf(info) : 'Verwijderde gebruiker';
-    const avatarSrc = info ? safeUrl(info.avatar_url) : null;
+    const avatarSrc = info ? fotoUitBeeld(await beeldVraag, otherId) : null;
     openConversation(otherId, name, avatarSrc, false, !info);
   } catch (e) {
     logCaught('heropenGesprek', e);

@@ -4272,9 +4272,9 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         priv = html45.split('id="view-privacy"')[1].split('id="view-terms"')[0]
         check("voorwaarden en gedragscode wijzen naar de knop ⋯",
               "knop ⋯" in voorw and "knop ⋯" in gedr)
+        # TT-720 (besluit Ronald 03-12-2026, avond: "ja"): de zin over het wazige beeld vervangt die van TT-517 fase 7.
         check("privacyverklaring noemt het afschermen voor onder de 16, met het wazige beeld (TT-517 fase 7)",
-              "Ben je jonger dan 16 jaar? Dan zien bezoekers zonder account" in priv
-              and "een piepkleine versie van de foto, zo klein dat niemand erop te herkennen is" in priv
+              "Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig." in priv
               and "T van The Talent Tent" not in html45)
         check("geen paginafouten in blok 36", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
@@ -6161,7 +6161,7 @@ window.TT_STUB.fnAntwoord = {};
         page.wait_for_timeout(80)
         d57 = page.evaluate("""async () => {
           const S = window.TT_STUB;
-          const was = { hasOwnProfile, myMusicianId, from: db.from };
+          const was = { hasOwnProfile, myMusicianId, from: db.from, currentUser };
           const vak = () => document.getElementById('profielSchermContent');
           // TT-543 onderdeel 6 (besluiten Ronald 10-11-2026, 1a en 1c): de knop staat onder
           // Wie zijn we (.profiel-actie), de tags zijn twee gedempte regels (.profiel-wat-regel).
@@ -6225,9 +6225,11 @@ window.TT_STUB.fnAntwoord = {};
             band_covers: [],
             band_invallers: [{ instrument: 'Bas', created_at: '2026-11-02T10:00:00Z' }, { instrument: 'Drums', created_at: '2026-11-01T10:00:00Z' }] };
           // 8D sessie 185: een gesprek leest messages met order en limit (TT-621); die gaat naar de gewone stub.
+          // TT-720: tt_beeld (media, nummers, foto's) leest de band uit de testdata.
+          S.data.bands = S.data.bands.filter(b => b.id !== 'b8').concat([JSON.parse(JSON.stringify(rij))]);
           db.from = (t) => t === 'messages' ? was.from.call(db, t) : ({ select() { return this; }, eq() { return this; }, single: async () => ({ data: JSON.parse(JSON.stringify(rij)), error: null }), maybeSingle: async () => ({ data: JSON.parse(JSON.stringify(rij)), error: null }) });
           const kijk = async (ik) => {
-            hasOwnProfile = true; myMusicianId = ik;
+            hasOwnProfile = true; myMusicianId = ik; currentUser = { id: 'u-' + ik }; // TT-720: met profiel is ingelogd
             await openBandScherm('b8');
             const r = { titels: titels(), tags: tags(),
               namen: [...vak().querySelectorAll('.bezetting-lid:not(.bezetting-open) .bb-naam')].map(e => e.textContent),
@@ -6258,7 +6260,7 @@ window.TT_STUB.fnAntwoord = {};
           closeConversation(true); gesprekVanuit = null;
           db.from = was.from;
           delete S.rpcResults.tt_get_bands_public;
-          hasOwnProfile = was.hasOwnProfile; myMusicianId = was.myMusicianId;
+          hasOwnProfile = was.hasOwnProfile; myMusicianId = was.myMusicianId; currentUser = was.currentUser;
           return uit;
         }""")
         g57, bz57, lid57, bh57 = d57["gast"], d57["bezoeker"], d57["lid"], d57["beheerder"]
@@ -12069,9 +12071,12 @@ def blok_tt517_fase4():
     mus = open(os.path.join(ROOT, "musicians.js"), encoding="utf-8").read()
     wiz = open(os.path.join(ROOT, "wizard.js"), encoding="utf-8").read()
     # TT-517 fase 5: dezelfde drie plekken lezen ook het kader van een bannerfoto (uitsnede).
+    # TT-720: het profiel van een ander krijgt zijn media uit de database (tt_beeld, met created_at en
+    # uitsnede, op volgorde van toevoegen); Je mediahoek en de wizard lezen de eigen media uit de tabel.
     check("de app leest bij elk muzikantprofiel de tijd van toevoegen van de media (created_at), drie plekken",
-          mus.count("musician_media(media_type, url, platform, in_banner, created_at, uitsnede)") == 2
+          mus.count("musician_media(media_type, url, platform, in_banner, created_at, uitsnede)") == 1
           and wiz.count("musician_media(media_type, url, platform, in_banner, created_at, uitsnede)") == 1
+          and "beeldOphalen([id], [], true)" in mus and "m.musician_media = beeld.media" in mus
           and "musician_media(media_type, url, platform, in_banner)" not in mus + wiz)
     check("de hoes en Je mediahoek zetten de media op volgorde van toevoegen (één functie)",
           "return opVolgordeVanToevoegen(mediaLijst)" in utils and "data.musician_media = opVolgordeVanToevoegen(data.musician_media);" in mus)
@@ -12275,8 +12280,10 @@ def blok_tt517_fase5():
     # Elke plek die de media van een profiel of band leest, leest ook het kader.
     selects = re.findall(r"(?:musician|band)_media\([^)]*\)", mus + wiz + bnd)
     zonder = [x for x in selects if "in_banner" in x and "uitsnede" not in x]
+    # TT-720: het profiel en de bandpagina van een ander krijgen media en kader uit de database (tt_beeld).
     check("elke plek die bannerbeelden leest, leest ook het kader (uitsnede): muzikant drie, band drie",
-          not zonder and sum("uitsnede" in x for x in selects) == 6, str(zonder or selects))
+          not zonder and sum("uitsnede" in x for x in selects) == 4
+          and "beeldOphalen([id], [], true)" in mus and "beeldOphalen([], [id], true)" in bnd, str(zonder or selects))
     check("één functie voor het bannerteken op een foto, in de wizard, Je mediahoek en Onze media",
           all(f"return bannerTekenTik({a}" in t for a, t in (("state.mediaFiles[i]", wiz), ("mhMediaFiles[i]", mus), ("bmMediaFiles[i]", bnd)))
           and utl.count("async function bannerTekenTik(") == 1)
@@ -17472,7 +17479,7 @@ def blok_tt543_onderdeel6_blok2():
           not any(w in t for t in bron.values() for w in ("invallerDatum", "vandaagISO", "bbInvalFormulier", "bbInvalToevoegen", "bbInvalDatum",
                   "bbInvalInstrument", "Voor één optreden", "band_invallers(datum)", "band_invallers(instrument, datum)")), "")
     check("de app leest de rollen in de band, niet de instrumenten van het profiel (bandUitTabellen, bbLaadLeden; founder_offer erbij voor TT-670)",
-          "band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username, avatar_url))" in bron["bands.js"]
+          "band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username))" in bron["bands.js"]
           and "'musician_id, role, rollen, status, musicians(id, weergavenaam, username, avatar_url)'" in bron["bands.js"], "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
@@ -20505,11 +20512,11 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.fi
           u.overtekenen = { naam: $('messagesThreadName').textContent, inhoud: lijstEl.textContent.includes('Van Sanne') && !lijstEl.textContent.includes('Bericht 39') };
           closeConversation(); await w(300);
           // De namen van de gesprekken lukken niet: de foutstaat, geen "Verwijderde gebruiker".
-          S.errors['musicians.id, weergavenaam, username, avatar_url'] = { code: 'XX', message: 'stuk' };
+          S.errors['musicians.id, weergavenaam, username'] = { code: 'XX', message: 'stuk' };
           await loadInbox(); await w(300);
           u.namenFout = { verwijderd: $('messagesInboxList') ? $('messagesInboxList').textContent.includes('Verwijderde gebruiker') : null,
             fout: !!document.querySelector('#messagesInboxList .empty-state, #messagesInboxList .fout-staat') || /lukt nu niet/.test(($('messagesInboxList') || {}).textContent || '') };
-          delete S.errors['musicians.id, weergavenaam, username, avatar_url'];
+          delete S.errors['musicians.id, weergavenaam, username'];
           // TalentTent: één mislukte vraag, de volgende keer gewoon weer.
           S.data.talent_tent_berichten = [{ id: 't1', musician_id: 'm1', created_at: new Date(nu).toISOString(), read_at: null, inhoud: { muzikanten: [{ id: 'm2', km: 1, instrumenten: [] }], bands: [], meer: 0 } }];
           S.errors['talent_tent_berichten.id, inhoud, created_at, read_at'] = { code: 'XX', message: 'stuk' };
@@ -22030,7 +22037,8 @@ S.data.prikbord_zoek = [];
     priv = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     priv = priv[priv.index('id="view-privacy"'):priv.index('id="view-terms"')]
     check("TT-695: privacyverklaring hoofdstuk 6, de korte zin over oproepen (besluit Ronald 23-11-2026, sessie 203: \"ad 1. ja\") en 19 bij berichten",
-          "<li>Je oproep zien de leeftijden die je kiest en bezoekers zonder account. Jongeren onder de 16 en volwassenen vanaf 19 zien elkaars oproepen niet. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
+          # TT-721 (besluit Ronald 02-12-2026: de tekst volgt de app): vervangt de zin van 23-11-2026.
+          "<li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
           and "iemand van 19 of ouder je pas een bericht" in priv and "onder de 18" not in priv and "18 of ouder" not in priv, "")
     check("TT-396: geen JS-fouten in blok 177", not fouten, "; ".join(fouten)[:600])
 
@@ -23463,6 +23471,147 @@ def blok_tt716_links():
           k.get("frameAttrs") is not None and "onload" not in k.get("frameAttrs", []) and "onload" not in (k.get("linkAttrs") or []), j(k))
 
 
+def blok_tt720():
+    # TT-720 (besluiten Ronald 03-12-2026): de foto's, video's en links van een 13- tot
+    # 15-jarige zijn wazig voor een bezoeker, een account dat nog niet te vinden is en een lid
+    # van 19+. De database beslist (tt_beeld, tt_get_musicians_public, tt_get_bands_public);
+    # de app leest andermans foto en media niet meer rechtstreeks uit de tabellen. Het wazige
+    # vlak toont de zin "Maak een profiel aan …" alleen aan een bezoeker (besluit 03-12, middag).
+    print("\nBlok 186 — TT-720: wie de foto's en video's van 13- tot 15-jarigen ziet; de database beslist, ook voor ingelogden")
+    lees = lambda f: open(os.path.join(ROOT, f), encoding="utf-8").read()
+    js = {f: lees(f) for f in JS_FILES}
+    def functie(bron, naam):
+        m = re.search(r"(?:async )?function " + naam + r"\(", bron)
+        if not m:
+            return ""
+        rest = bron[m.end():]
+        e = re.search(r"\n(?:async )?function |\nconst |\nlet ", rest)
+        return rest[:e.start()] if e else rest
+    plekken = [("search.js", "zoekMuzikantenOphalen"), ("search.js", "zoekBandsOphalen"), ("search.js", "runSetlistSearch"),
+               ("messages.js", "openMessageComposer"), ("messages.js", "loadInbox"), ("messages.js", "talentTentInfoOphalen"),
+               ("messages.js", "heropenGesprek"), ("veiligheid.js", "renderGeblokkeerdLijst"), ("bands.js", "bandUitTabellen"),
+               ("musicians.js", "laadProfielScherm")]
+    mis = [f"{f}:{n}" for f, n in plekken
+           if "beeldOphalen(" not in functie(js[f], n) or re.search(r"\.select\([^;]*?avatar_url", functie(js[f], n), re.S)]
+    check("de tien plekken die andermans foto tonen, vragen hem aan de database (tt_beeld) en lezen avatar_url niet uit de tabel",
+          not mis and all(functie(js[f], n) for f, n in plekken), ", ".join(mis))
+    check("het profiel en de bandpagina lezen andermans media niet uit de tabellen (musician_media, band_media, band_nummers)",
+          "musician_media(" not in functie(js["musicians.js"], "laadProfielScherm")
+          and "band_media(" not in functie(js["bands.js"], "bandUitTabellen") and "band_nummers(" not in functie(js["bands.js"], "bandUitTabellen"))
+    priv = lees("index.html")
+    priv = priv[priv.index('id="view-privacy"'):priv.index('id="view-terms"')]
+    check("privacyverklaring hoofdstuk 6 volgt de app: wie de media van onder 16 ziet (TT-720) en wie een oproep ziet (TT-721)",
+          # Besluiten Ronald 03-12-2026 (avond): "ja" op beide zinnen.
+          "<li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>" in priv
+          and "Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom." in priv
+          and "elkaars" not in priv
+          and "Wie een account heeft, ziet alles" not in priv and "de leeftijden die je kiest" not in priv)
+
+    stub_js = open(STUB, encoding="utf-8").read()
+    W = "data:image/jpeg;base64,/9j/QUJDRA=="
+    opzet = stub_js + """
+window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
+(() => { const S = window.TT_STUB, W = '%s';
+  const m2 = S.data.musicians.find(m => m.id === 'm2');
+  Object.assign(m2, { avatar_url: 'https://x.test/avatars/u2/m2.jpg', avatar_wazig: W, musician_instruments: [{ instrument: 'Gitaar', niveau: 2 }],
+    musician_genres: [], musician_songs: [], musician_media: [
+      { media_type: 'foto', url: 'https://x.test/media/u2/f.jpg', platform: null, in_banner: false, wazig: W, created_at: '2026-11-01T10:00:00Z' },
+      { media_type: 'link', url: 'https://youtu.be/dQw4w9WgXcQ', platform: 'YouTube', in_banner: false, created_at: '2026-11-02T10:00:00Z' }] });
+  S.data.musicians.forEach(m => Object.assign(m, { musician_instruments: m.musician_instruments || [], musician_genres: m.musician_genres || [],
+    musician_songs: m.musician_songs || [], musician_media: m.musician_media || [] }));
+  const b1 = S.data.bands.find(b => b.id === 'b1');
+  Object.assign(b1, { avatar_url: 'https://x.test/avatars/bands/b1/f.jpg', avatar_wazig: W, instagram: 'vandelft', founder_id: 'm1', contact_id: 'm1', soort: 'beide', genres: ['Rock'], stand: 'actief',
+    band_media: [{ media_type: 'foto', url: 'https://x.test/media/bands/b1/f.jpg', platform: null, in_banner: false, wazig: W }],
+    band_nummers: [{ titel: 'Eigen', url: 'https://open.spotify.com/track/1', platform: 'Spotify' }], band_covers: [], band_wanted: [], band_invallers: [],
+    band_members: [{ role: 'Oprichter', rollen: [], status: 'bevestigd', joined_at: '2026-01-01', founder_offer: null, musician_id: 'm1', musicians: { id: 'm1', weergavenaam: 'ronnie', username: 'ronnie', avatar_url: null } },
+                   { role: 'Lid', rollen: [], status: 'bevestigd', joined_at: '2026-02-01', founder_offer: null, musician_id: 'm2', musicians: { id: 'm2', weergavenaam: 'dylan', username: 'dylan', avatar_url: 'https://x.test/avatars/u2/m2.jpg', avatar_wazig: W } }] });
+  S.data.messages = [{ id: 'g1', sender_id: 'm2', recipient_id: 'm1', body: 'Hoi', created_at: '2026-12-01T10:00:00Z', read_at: null }];
+})();
+""" % W
+    fouten, uit = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        def nieuw(stub, breed=390):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844})
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/x.test/**", "**/*.supabase.co/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(1500)
+            return ctx, pg
+        meet = """async (af) => {
+          const S = window.TT_STUB, w = (ms = 300) => new Promise(r => setTimeout(r, ms));
+          S.afgeschermd = af; S.calls.length = 0;
+          const r = {};
+          await openProfielScherm('m2'); await w();
+          const vak = document.getElementById('profielSchermContent');
+          r.profiel = { vlak: [...vak.querySelectorAll('.media-afgeschermd-tekst > *')].map(e => e.textContent.trim()),
+            echteBeelden: [...vak.querySelectorAll('img')].filter(i => /x\\.test/.test((i.getAttribute('src') || '') + (i.dataset.groot || ''))).length,
+            wazig: vak.querySelectorAll('img.foto-wazig').length };
+          await openBandScherm('b1'); await w();
+          const bv = document.getElementById('profielSchermContent');
+          r.band = { vlak: bv ? [...bv.querySelectorAll('.media-afgeschermd-tekst > *')].map(e => e.textContent.trim()) : null,
+            insta: bv ? bv.querySelectorAll('a[href*="instagram"]').length : null,
+            echteBeelden: bv ? [...bv.querySelectorAll('img')].filter(i => /x\\.test/.test((i.getAttribute('src') || '') + (i.dataset.groot || ''))).length : null,
+            wazig: bv ? bv.querySelectorAll('img.foto-wazig').length : null };
+          await loadInbox(); await w();
+          const rij = document.querySelector('.messages-conv-row .messages-conv-avatar');
+          r.inbox = rij ? (rij.querySelector('img.foto-wazig') ? 'wazig' : (rij.querySelector('img') ? 'foto' : 'leeg')) : 'geen rij';
+          await heropenGesprek('m2'); await w();
+          const kop = document.getElementById('messagesThreadAvatar');
+          r.gesprek = kop.querySelector('img.foto-wazig') ? 'wazig' : (kop.querySelector('img') ? 'foto' : 'leeg');
+          const lijst = document.getElementById('geblokkeerdLijst');
+          if (lijst) { blokkadeDoorMij.add('m2'); await renderGeblokkeerdLijst(); await w(); blokkadeDoorMij.delete('m2'); r.geblokkeerd = lijst.querySelector('img.foto-wazig') ? 'wazig' : (lijst.querySelector('img') ? 'foto' : 'leeg'); }
+          r.tabel = S.calls.filter(c => c.kind === 'table' && /musician_media\\(|band_media\\(|band_nummers\\(/.test(c.columns || '')).map(c => c.table + ':' + c.columns.slice(0, 60));
+          r.beeld = S.calls.filter(c => c.kind === 'rpc' && c.name === 'tt_beeld').length;
+          return r; }"""
+        ctx, pg = nieuw(opzet)
+        uit["mag"] = pg.evaluate(meet, [])
+        uit["wazig"] = pg.evaluate(meet, ["m2", "b1"])
+        # Een storing bij tt_beeld: geen foto, geen paginafout, een regel in het foutenlog.
+        uit["storing"] = pg.evaluate("""async () => {
+          const S = window.TT_STUB; S.afgeschermd = []; S.rpcErrors.tt_beeld = { code: '57014', message: 'timeout', details: null, hint: null };
+          const voor = (S.data.app_error_log || []).length;
+          await openProfielScherm('m2'); await new Promise(r => setTimeout(r, 300));
+          const vak = document.getElementById('profielSchermContent');
+          const echt = [...vak.querySelectorAll('img')].filter(i => /x\\.test/.test((i.getAttribute('src') || '') + (i.dataset.groot || ''))).length;
+          delete S.rpcErrors.tt_beeld;
+          return { naam: vak.textContent.includes('dylan'), echt, log: (S.data.app_error_log || []).slice(voor).map(x => x.source || '') }; }""")
+        ctx.close()
+        # Bezoeker: het vlak houdt de zin (de database stuurt de afgeschermde media).
+        ctx, pg = nieuw(stub_js)
+        uit["bezoeker"] = pg.evaluate("""async () => {
+          const S = window.TT_STUB;
+          S.rpcResults.tt_get_musicians_public = () => [{ id: 'm2', username: 'kim', age: 14, city: 'Delft', bio: '', goal: null, profile_color: null,
+            avatar_url: WAZIG_ALGEMEEN, updated_at: new Date().toISOString(), instrument_levels: [], genres: [], songs: [],
+            media: [{ media_type: 'foto', url: null, platform: null, in_banner: false, afgeschermd: true, wazig: null },
+                    { media_type: 'link', url: null, platform: null, in_banner: false, afgeschermd: true }] }];
+          await openProfielScherm('m2'); await new Promise(r => setTimeout(r, 300));
+          return { vlak: [...document.querySelectorAll('#profielSchermContent .media-afgeschermd-tekst > *')].map(e => e.textContent.trim()),
+                   beeld: S.calls.filter(c => c.kind === 'rpc' && c.name === 'tt_beeld').length }; }""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    mag, wz, bz, st = uit["mag"], uit["wazig"], uit["bezoeker"], uit["storing"]
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
+    check("mag zien (lid van 13 t/m 18, bandgenoot): profiel, bandpagina, gesprekken en geblokkeerd tonen de echte foto en media",
+          mag["profiel"]["vlak"] == [] and mag["profiel"]["echteBeelden"] >= 1 and mag["band"]["vlak"] == [] and mag["band"]["insta"] == 1
+          and mag["inbox"] == "foto" and mag["gesprek"] == "foto" and mag.get("geblokkeerd", "foto") == "foto", j(mag))
+    check("mag niet zien (19+, nog niet te vinden): overal wazig, geen enkel echt beeld, het vlak met alleen het aantal (besluit 03-12, middag)",
+          wz["profiel"]["vlak"] == ["1 foto of video · 1 link"] and wz["profiel"]["echteBeelden"] == 0 and wz["profiel"]["wazig"] >= 1
+          and wz["band"]["vlak"] == ["1 foto of video"] and wz["band"]["echteBeelden"] == 0 and wz["band"]["insta"] == 0
+          and wz["inbox"] == "wazig" and wz["gesprek"] == "wazig" and wz.get("geblokkeerd", "wazig") == "wazig", j(wz))
+    check("de app vraagt andermans media niet uit de tabellen, wel aan tt_beeld", not mag["tabel"] and not wz["tabel"] and mag["beeld"] >= 5, j([mag["tabel"], wz["tabel"], mag["beeld"]]))
+    check("bezoeker: het vlak houdt de zin 'Maak een profiel aan om de inhoud te bekijken.'; geen tt_beeld (alleen ingelogd)",
+          bz["vlak"] == ["1 foto of video · 1 link", "Maak een profiel aan om de inhoud te bekijken."] and bz["beeld"] == 0, j(bz))
+    check("storing bij tt_beeld: het profiel laadt, geen echt beeld, de fout staat in het foutenlog",
+          st["naam"] and st["echt"] == 0 and any("beeldOphalen" in x for x in st["log"]), j(st))
+    check("geen paginafouten in blok 186", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -23546,6 +23695,7 @@ BLOKKEN = [
     blok_prikbord_tt702,
     blok_prikbord_tt704,
     blok_tt716_links,
+    blok_tt720,
 ]
 
 

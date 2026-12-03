@@ -380,20 +380,21 @@ async function laadProfielScherm(id) {
   const leeftijdVraag = hasOwnProfile ? vraagNu(db.rpc('tt_musicians_ages', { ids: [id] })) : null;
 
   if (hasOwnProfile) {
-
+    const beeldVraag = beeldOphalen([id], [], true);
 
 
 
     const res = await db.from('musicians').select(`
       id, weergavenaam, username, city, bio,
-      avatar_url,
       musician_instruments(instrument, niveau),
       musician_genres(genre),
-      musician_songs(song_title, song_artist, mastery_level),
-      musician_media(media_type, url, platform, in_banner, created_at, uitsnede)
+      musician_songs(song_title, song_artist, mastery_level)
     `).eq('id', id).single();
     m = res.data; error = res.error;
     if (m) {
+      const beeld = (await beeldVraag)[id] || {};
+      m.avatar_url = beeld.foto || null;
+      m.musician_media = beeld.media || [];
       const { data: ages, error: ageErr } = await leeftijdVraag;
       m.age = (ages && ages[0]) ? ages[0].age : undefined;
       if (!ageErr && ages) berichtRechtLeeftijden([id], ages);

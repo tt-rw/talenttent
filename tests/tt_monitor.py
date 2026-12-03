@@ -235,6 +235,33 @@ def blok_a():
           "A13", "versie.txt ontbreekt of wijkt af van index.html: maak hem opnieuw uit de labels")
 
 
+    # A14 - TT-718 (besluit Ronald 03-12-2026: "ad 2. ja"): een gewijzigd bestand
+    # krijgt een nieuw ?v=-label. tests/tt_versies.txt noemt per label de SHA-256
+    # van het bestand; een label met een andere inhoud dan vastgelegd zakt (zo bleef
+    # utils.js op 02-12-2026 op zijn oude nummer), een label zonder regel ook.
+    vast = {}
+    for regel in lees(os.path.join("tests", "tt_versies.txt")).splitlines():
+        delen = regel.split()
+        if len(delen) == 2:
+            vast[delen[0]] = delen[1]
+    fout = []
+    for label in labels:
+        bestand = label.split("?")[0]
+        pad = os.path.join(REPO, bestand)
+        if not os.path.exists(pad):
+            fout.append("%s ontbreekt" % bestand)
+            continue
+        with open(pad, "rb") as f:
+            h = hashlib.sha256(f.read()).hexdigest()
+        if label not in vast:
+            fout.append("%s staat niet in tests/tt_versies.txt" % label)
+        elif vast[label] != h:
+            fout.append("%s is gewijzigd met het oude label" % label)
+    toets("A", "elk gewijzigd bestand heeft een nieuw ?v=-label (TT-718)",
+          len(labels) >= 5 and not fout,
+          "A14", "nieuw label nodig of tests/tt_versies.txt bijwerken: %s" % kort(fout))
+
+
 # ============================================================ B - huisstijl
 
 def blok_b():

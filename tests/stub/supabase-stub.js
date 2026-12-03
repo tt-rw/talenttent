@@ -136,6 +136,8 @@
       tt_zoek_op_naam(p) { return TT_STUB.zoekOpNaam(p); },
       tt_get_musicians_lijst(p) { return TT_STUB.muzikantenLijst(p); },
       tt_profiel_bands(p) { return TT_STUB.profielBands(p); },
+      // TT-720: de foto (en media) van een ander zoals de database beslist; zie beeld().
+      tt_beeld(p) { return TT_STUB.beeld(p); },
       tt_actief_stand(p) { return (p.ids || []).map((id, i) => ({ id, groep: 0, rang: i + 1 })); },
       tt_band_actief_stand(p) { return (p.ids || []).map((id, i) => ({ id, groep: 0, rang: i + 1 })); },
       // TT-281: de drie opslagfuncties bootsen de transactie na. Een fout via
@@ -235,6 +237,42 @@
     muzikantenLijst(p) {
       return (this.waarde('tt_get_musicians_public', p) || []).map(m => ({ id: m.id, username: m.username, age: m.age,
         city: m.city, avatar_url: m.avatar_url, instrument_levels: m.instrument_levels || [], genres: m.genres || [] }));
+    },
+    // TT-720: tt_beeld leest, zoals de database, de foto en de media uit de testdata (ook
+    // een lid in de bezetting van een band). Een id in TT_STUB.afgeschermd is wazig voor de
+    // kijker: de foto wordt de wazige versie, elk medium "afgeschermd", zoals in de database.
+    beeld(p) {
+      const af = new Set(TT_STUB.afgeschermd || []);
+      const muz = TT_STUB.data.musicians || [], bnd = TT_STUB.data.bands || [];
+      const leden = {};
+      bnd.forEach(b => (b.band_members || []).forEach(l => { if (l.musicians && l.musicians.id) leden[l.musicians.id] = l.musicians; }));
+      const foto = (r, id) => (!r || !r.avatar_url ? null : (af.has(id) ? (r.avatar_wazig || 'afgeschermd') : r.avatar_url));
+      const media = (lijst, id) => (lijst || []).map(x => af.has(id)
+        ? { media_type: x.media_type, url: null, platform: null, in_banner: !!x.in_banner, afgeschermd: true, wazig: x.wazig || null, created_at: x.created_at }
+        : { media_type: x.media_type, url: x.url, platform: x.platform || null, in_banner: !!x.in_banner, uitsnede: x.uitsnede || null, created_at: x.created_at });
+      const uit = [];
+      (p.p_muzikanten || []).forEach(id => {
+        const r = muz.find(x => x.id === id) || leden[id];
+        if (!r) return;
+        const eigen = r.musician_media || (TT_STUB.data.musician_media || []).filter(x => x.musician_id === id);
+        uit.push({ id, soort: 'muzikant', foto: foto(r, id), media: p.p_volledig ? media(eigen, id) : null, nummers: null, leden: null, afgeschermd: af.has(id) });
+      });
+      (p.p_bands || []).forEach(id => {
+        const b = bnd.find(x => x.id === id);
+        if (!b) return;
+        const bm = b.band_media || (TT_STUB.data.band_media || []).filter(x => x.band_id === id);
+        const bn = b.band_nummers || (TT_STUB.data.band_nummers || []).filter(x => x.band_id === id);
+        uit.push({ id, soort: 'band', foto: foto(b, id),
+          media: p.p_volledig ? media(bm, id) : null,
+          nummers: p.p_volledig ? bn.map(x => af.has(id) ? { titel: x.titel, url: null, platform: null, afgeschermd: true, created_at: x.created_at }
+                                                          : { titel: x.titel, url: x.url, platform: x.platform || null, created_at: x.created_at }) : null,
+          leden: p.p_volledig ? (b.band_members || (TT_STUB.data.band_members || []).filter(l => l.band_id === id)).map(l => {
+            const mid = (l.musicians && l.musicians.id) || l.musician_id;
+            return { id: mid, foto: foto(l.musicians || muz.find(x => x.id === mid), mid) };
+          }).filter(l => l.id) : null,
+          afgeschermd: af.has(id) });
+      });
+      return uit;
     },
     // TT-619: tt_profiel_bands = tt_musician_band_ids en tt_get_bands_public in één vraag.
     profielBands(p) {

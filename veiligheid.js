@@ -396,9 +396,11 @@ async function renderGeblokkeerdLijst() {
     return;
   }
   try {
+    const beeldVraag = beeldOphalen(ids);
     const { data, error } = await db.from('musicians')
-      .select('id, weergavenaam, username, city, avatar_url').in('id', ids);
+      .select('id, weergavenaam, username, city').in('id', ids);
     if (error) throw error;
+    const beeld = await beeldVraag;
 
 
     const rijen = ids.map(id => {
@@ -406,7 +408,7 @@ async function renderGeblokkeerdLijst() {
       const naam = m ? displayNameOf(m) : 'Verwijderde gebruiker';
       const plaats = m && m.city ? m.city : '';
       return `
-        <div class="bb-rij">${bbFotoHTML(m ? m.avatar_url : null)}<span class="bb-tekst"><span class="bb-naam">${escHtml(naam)}</span>${plaats ? `<span class="bb-sub">${escHtml(plaats)}</span>` : ''}</span>
+        <div class="bb-rij">${bbFotoHTML(m ? fotoUitBeeld(beeld, id) : null)}<span class="bb-tekst"><span class="bb-naam">${escHtml(naam)}</span>${plaats ? `<span class="bb-sub">${escHtml(plaats)}</span>` : ''}</span>
           <button class="btn btn-ghost geblokkeerd-knop" onclick="deblokkeerMuzikant('${jsAttr(id)}','${jsAttr(naam)}')">Opheffen</button>
         </div>`;
     }).join('');

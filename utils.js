@@ -604,6 +604,29 @@ async function inDelen(ids, vraag) {
 }
 
 
+async function beeldOphalen(muzikanten, bands, volledig) {
+  const uniek = l => [...new Set((l || []).filter(Boolean))];
+  const m = uniek(muzikanten), b = uniek(bands), perId = {};
+  if (!currentUser || (!m.length && !b.length)) return perId;
+  const vraag = (sleutel, ids) => ids.length
+    ? inDelen(ids, deel => db.rpc('tt_beeld', { [sleutel]: deel, p_volledig: !!volledig }))
+    : { data: [], error: null };
+  try {
+    const uit = await Promise.all([vraag('p_muzikanten', m), vraag('p_bands', b)]);
+    for (const r of uit) {
+      if (r.error) throw r.error;
+      (r.data || []).forEach(x => { perId[x.id] = x; });
+    }
+  } catch (e) {
+    logCaught('beeldOphalen', e);
+  }
+  return perId;
+}
+function fotoUitBeeld(beeld, id) {
+  const x = beeld && beeld[id];
+  return (x && x.foto) || null;
+}
+
 async function weergavenamenToevoegen(rijen, vraag) {
   const ids = (rijen || []).map(r => r && r.id).filter(Boolean);
   if (!ids.length) return rijen;
@@ -2889,7 +2912,7 @@ function mediaAfgeschermdHTML(lijst, fotoWazig) {
   const bron = eerste || wazigBron(fotoWazig) || WAZIG_ALGEMEEN;
   return `<div class="media-afgeschermd"><img class="foto-wazig" src="${bron}" alt="" aria-hidden="true" onload="wazigWaasZetten(this)">` +
     `<span class="media-afgeschermd-tekst"><b>${escHtml(tekst)}</b>` +
-    `<span>Maak een profiel aan om de inhoud te bekijken.</span></span></div>`;
+    (currentUser ? '' : `<span>Maak een profiel aan om de inhoud te bekijken.</span>`) + `</span></div>`;
 }
 
 
