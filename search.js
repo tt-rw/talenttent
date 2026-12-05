@@ -696,7 +696,8 @@ async function zoekMuzikantenOphalen(radius, origin) {
       inDelen(ids, deel => db.from('musicians').select(`
       id, weergavenaam, username, city,
       musician_instruments(instrument, niveau),
-      musician_genres(genre)
+      musician_genres(genre),
+      aantal:musician_songs(count)
     `).in('id', deel)),
       db.rpc('tt_musicians_ages', { ids })]);
     if (error) throw error;
@@ -734,6 +735,7 @@ async function zoekMuzikantenOphalen(radius, origin) {
       avatar_url: m.avatar_url,
       musician_instruments: (m.instrument_levels || []).map(x => ({ instrument: x.instrument, niveau: x.niveau })),
       musician_genres: (m.genres || []).map(g => ({ genre: g })),
+      aantal_nummers: m.aantal_nummers || 0,
     }));
     await weergavenamenToevoegen(musicians, namenVraag);
   }
@@ -1109,6 +1111,7 @@ function renderZoekResultaten(lijst, opts) {
     <div class="${kaarten ? 'zoek-kaarten' : 'results-list'}">
       ${lijst.map(x => zoekItemHTML(x, kaarten)).join('')}
     </div>`;
+  zoekRegelsPassen();
   onthoudBijwerken();
   setTimeout(lijstVerderControleren, 0);
 }
@@ -1184,15 +1187,64 @@ function afstandTekst(km) {
 
 
 
+
+
+
+
+
+
+
+
+const INSTRUMENT_KORT = { 'Elektrische gitaar': 'El. gitaar', 'Akoestische gitaar': 'Ac. gitaar' };
+function zoekRegelHTML(o) {
+
+
+  const vast = [o.afstand, o.aantal ? o.aantal : ''].filter(Boolean).map(escHtml).join(' · ');
+  const delen = [];
+  if (o.eerste) delen.push(`<span class="zr-eerste"${INSTRUMENT_KORT[o.eerste] ? ` data-kort="${escHtml(INSTRUMENT_KORT[o.eerste])}"` : ''}>${escHtml(o.eerste)}</span>${o.plaats || vast ? '<span> · </span>' : ''}`);
+  if (o.plaats) delen.push(`<span class="zr-plaats">${escHtml(o.plaats)}${vast ? ' · ' : ''}</span>`);
+  if (vast) delen.push(`<span class="zr-vast">${vast}${o.aantal ? ' ' : ''}</span>`);
+  if (o.aantal) delen.push(`<span class="zr-woord">${o.aantal === 1 ? 'nummer' : 'nummers'}</span>`);
+  return delen.join('');
+}
+
+
+
+
+function zoekRegelsPassen() {
+  const lijst = document.getElementById('searchResults');
+  if (!lijst || !lijst.clientWidth) return;
+  lijst.querySelectorAll('.zoek-regel').forEach(r => {
+    const e = r.querySelector('.zr-eerste[data-kort]'), p = r.querySelector('.zr-plaats'), w = r.querySelector('.zr-woord');
+    r.classList.remove('zr-zonder-plaats', 'zr-woord-kort');
+    if (e && e.dataset.lang) e.textContent = e.dataset.lang;
+
+    r.classList.add('zr-meten');
+    const breed = x => x.getBoundingClientRect().width;
+    let te = r.scrollWidth - r.clientWidth;
+    if (te > 0.5 && p && r.querySelector('.zr-vast')) { te -= breed(p); r.classList.add('zr-zonder-plaats'); }
+    if (te > 0.5 && w) { te -= breed(w) - 3 * parseFloat(getComputedStyle(w).fontSize); r.classList.add('zr-woord-kort'); }
+    if (te > 0.5 && e) { e.dataset.lang = e.textContent; e.textContent = e.dataset.kort; }
+    r.classList.remove('zr-meten');
+  });
+}
+window.addEventListener('resize', () => { clearTimeout(zoekRegelsPassen.t); zoekRegelsPassen.t = setTimeout(zoekRegelsPassen, 100); });
+
+
+function aantalNummersVan(m) {
+  if (Array.isArray(m.aantal)) return (m.aantal[0] && m.aantal[0].count) || 0;
+  return m.aantal_nummers || 0;
+}
+
 function zoekRijHTML(opts) {
-  const meta = [opts.eerste, opts.plaats, opts.afstand].filter(Boolean).map(escHtml).join(' · ');
+  const meta = zoekRegelHTML(opts);
   return `
     <div class="result-row" onclick="${opts.klik}">
       <div class="result-row-top">
         <div class="result-row-avatar${opts.vierkant ? ' result-vierkant' : ''}">${opts.foto}</div>
         <div class="result-row-main">
           <div class="result-row-name"><span class="result-row-naam">${escHtml(opts.naam)}</span>${opts.vierkant ? '<span class="result-row-soort">BAND</span>' : ''}</div>
-          <div class="result-row-meta">${meta}</div>
+          <div class="result-row-meta zoek-regel">${meta}</div>
         </div>
         ${opts.rechts || ''}
       </div>
@@ -1210,6 +1262,7 @@ function musicianRowHTML(m) {
     eerste: eersteGekozen((m.musician_instruments || []).map(x => x.instrument)),
     plaats: m.city || '',
     afstand: afstandTekst(m.distance_km),
+    aantal: aantalNummersVan(m),
     rechts: `<div class="result-row-msg-btn" data-bericht-id="${escHtml(m.id)}" onclick="openRowMessageIcon(event,'${jsAttr(m.id)}','${jsAttr(displayName)}')">${MESSAGE_ICON_SVG}</div>`
   });
 }
@@ -1223,15 +1276,15 @@ function musicianRowHTML(m) {
 
 
 function zoekKaartHTML(o) {
-  const plaats = [o.plaats, o.afstand].filter(Boolean).map(escHtml).join(' · ');
-  const eerste = (o.band ? '<span class="result-row-soort">BAND</span>' + (o.eerste ? ' · ' : '') : '') + escHtml(o.eerste || '');
+  const plaats = zoekRegelHTML({ plaats: o.plaats, afstand: o.afstand, aantal: o.aantal });
+  const eerste = (o.band ? '<span class="result-row-soort">BAND</span>' + (o.eerste ? ' · ' : '') : '') + zoekRegelHTML({ eerste: o.eerste });
   return `
     <div class="zoek-kaart" onclick="${o.klik}">
       <div class="zoek-kaart-foto">${o.foto || ZONDER_FOTO_HTML}${o.hoek ? `<div class="zoek-kaart-hoek">${o.hoek}</div>` : ''}</div>
       <div class="zoek-kaart-tekst">
         <div class="zoek-kaart-naam">${escHtml(o.naam)}</div>
-        <div class="zoek-kaart-regel">${eerste}</div>
-        <div class="zoek-kaart-regel">${plaats}</div>
+        <div class="zoek-kaart-regel zoek-regel">${eerste}</div>
+        <div class="zoek-kaart-regel zoek-regel">${plaats}</div>
       </div>
     </div>`;
 }
@@ -1245,6 +1298,7 @@ function musicianCardHTML(m) {
     eerste: eersteGekozen((m.musician_instruments || []).map(x => x.instrument)),
     plaats: m.city || '',
     afstand: afstandTekst(m.distance_km),
+    aantal: aantalNummersVan(m),
     hoek: `<div class="result-row-msg-btn" data-bericht-id="${escHtml(m.id)}" onclick="openRowMessageIcon(event,'${jsAttr(m.id)}','${jsAttr(displayName)}')">${MESSAGE_ICON_SVG}</div>`
   });
 }

@@ -67,10 +67,18 @@ function buildMusicianDetailHTML(m, isOwn, inModal) {
   }).join(' · ');
   const genresRegel = m.musician_genres.map(x => escHtml(x.genre)).join(' · ');
 
+
+
+
+
+
+  const aantal = m.musician_songs.length;
+  const aantalHTML = aantalNaastRegelsHTML(aantal);
+
   const watHTML = `
-    <div class="profiel-wat">
+    <div class="profiel-wat${aantal ? ' met-aantal' : ''}">
       ${instrumentenRegel ? `<div class="profiel-wat-regel">${instrumentenRegel}</div>` : ''}
-      ${genresRegel ? `<div class="profiel-wat-regel">${genresRegel}</div>` : ''}
+      ${genresRegel ? `<div class="profiel-wat-regel">${genresRegel}</div>` : ''}${aantalHTML}
     </div>`;
 
 
@@ -95,8 +103,9 @@ function buildMusicianDetailHTML(m, isOwn, inModal) {
     ${profielBandsHTML(m.bands)}
     ${m.musician_songs.length ? `
       <div class="profile-songs">
-        <div class="profile-songs-title">Repertoire</div>
-        ${nummerLijstHTML(songRows)}
+        <div class="profile-songs-title">${kopMetAantalHTML('Repertoire', m.musician_songs.length)}</div>
+        ${nummerLijstHTML(songRows)}${isOwn ? `
+        <button type="button" class="picker-field picker-toevoegen toevoegen-breed" onclick="nummersToevoegen()">${PLUS_TEKEN}<span class="picker-field-label">Nummers toevoegen</span></button>` : ''}
       </div>` : ''}
     ${profielMediaHTML(m.musician_media, m.avatar_url)}`;
 }
@@ -108,6 +117,16 @@ async function voegFotoToe(bandId) {
   if (bandId) openBandTegels(bandId);
   else { if (!(await getMyMusicianId())) return; showView('profieltegels'); }
   openTegelScreen(bandId ? 'bandMedia' : 'mediahoek');
+}
+
+
+
+
+
+async function nummersToevoegen() {
+  if (!(await getMyMusicianId())) return;
+  showView('profieltegels');
+  openTegelScreen('jeSetlist');
 }
 
 

@@ -1051,10 +1051,17 @@ function bandPaginaHTML(b, kijker) {
   const regel2 = [BAND_SOORT_LABELS[b.soort] ? escHtml(BAND_SOORT_LABELS[b.soort]) : '',
     sterren ? 'Ervaring ' + sterren : ''].filter(Boolean).join(' · ');
   const regel1 = b.genres.map(g => escHtml(g)).join(' · ');
+
+
+
+
+
+  const nummerRijen = b.nummers.map(n => bandNummerHTML(n, b.avatar_url)).filter(Boolean);
+  const totaal = nummerRijen.length + b.covers.length;
   const watHTML = `
-    <div class="profiel-wat">
+    <div class="profiel-wat${totaal ? ' met-aantal' : ''}">
       ${regel1 ? `<div class="profiel-wat-regel">${regel1}</div>` : ''}
-      ${regel2 ? `<div class="profiel-wat-regel">${regel2}</div>` : ''}
+      ${regel2 ? `<div class="profiel-wat-regel">${regel2}</div>` : ''}${aantalNaastRegelsHTML(totaal)}
     </div>`;
 
 
@@ -1113,7 +1120,7 @@ function bandPaginaHTML(b, kijker) {
     }</div>`);
   }
 
-  const nummers = b.nummers.map(n => bandNummerHTML(n, b.avatar_url)).join('');
+  const nummers = nummerRijen.join('');
   if (nummers) h += bandSectieHTML('Eigen nummers', nummers);
 
 

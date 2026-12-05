@@ -1419,6 +1419,22 @@ const RIJ_KRUIS = '<svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fil
 
 
 const NUMMERS_INGEKLAPT = 7;
+
+
+
+
+
+
+
+
+
+function aantalNaastRegelsHTML(aantal) {
+  return aantal ? `
+      <div class="profiel-wat-aantal"><span class="profiel-wat-getal">${aantal}</span><span class="profiel-wat-woord">${aantal === 1 ? 'nummer' : 'nummers'}</span></div>` : '';
+}
+function kopMetAantalHTML(titel, aantal) {
+  return `${titel}<span class="kop-aantal"> · ${aantal} ${aantal === 1 ? 'nummer' : 'nummers'}</span>`;
+}
 function nummerLijstHTML(rijen) {
   if (rijen.length <= NUMMERS_INGEKLAPT) return rijen.join('');
   return `<div class="nummers-inklap" onclick="nummersInklapWissel(this)">` +

@@ -1614,11 +1614,12 @@ def blok_browser():
           return uit;
         }""")
         # TT-543 onderdeel 3 (besluit Ronald 08-11-2026, 6; wijzigt 26-10-2026):
-        # de kop is "Repertoire", zonder aantal.
-        check("één nummer: kop 'Repertoire', zonder aantal",
-              telling["een"] == "Repertoire", telling["een"])
-        check("twee nummers: kop 'Repertoire', zonder aantal",
-              telling["twee"] == "Repertoire", telling["twee"])
+        # de kop is "Repertoire", zonder aantal. TT-735 (besluit Ronald 05-12-2026: "ad 2. ja, dat
+        # vervalt"): het aantal staat grijs in de kop.
+        check("één nummer: kop 'Repertoire · 1 nummer' (TT-735)",
+              telling["een"] == "Repertoire · 1 nummer", telling["een"])
+        check("twee nummers: kop 'Repertoire · 2 nummers' (TT-735)",
+              telling["twee"] == "Repertoire · 2 nummers", telling["twee"])
 
         sctx = browser.new_context(viewport={"width": 344, "height": 700})
         sp = sctx.new_page()
@@ -10698,7 +10699,8 @@ window.TT_STUB.fnAntwoord = {};
         check("zeven nummers: geen inklap, alle zeven zichtbaar", d94["zeven"] == {"inklap": 0, "zichtbaar": 7}, json.dumps(d94["zeven"]))
         check("acht nummers: ingeklapt tot zeven, \"Alle 8 nummers\"", d94["acht"]["zichtbaar"] == 7 and d94["acht"]["regel"] == "Alle 8 nummers", json.dumps(d94["acht"]))
         # TT-543 onderdeel 3 (besluit 6; wijzigt 26-10-2026): de kop is "Repertoire", zonder aantal.
-        check("23 nummers: de kop is \"Repertoire\", het aantal staat in \"Alle 23 nummers\"", d94["titel"] == "Repertoire", d94["titel"])
+        # TT-735 (besluit Ronald 05-12-2026): het aantal grijs in de kop; "Alle 23 nummers" blijft.
+        check("23 nummers: de kop is \"Repertoire · 23 nummers\" (TT-735), en \"Alle 23 nummers\" eronder", d94["titel"] == "Repertoire · 23 nummers", d94["titel"])
         check("23 nummers: opent ingeklapt, zeven zichtbaar, \"Alle 23 nummers\", aria-expanded false",
               d94["dicht"]["zichtbaar"] == 7 and not d94["dicht"]["open"] and d94["dicht"]["regel"] == "Alle 23 nummers" and d94["dicht"]["aria"] == "false", json.dumps(d94["dicht"]))
         check("ingeklapt vervagen de laatste rijen (masker), opengeklapt niet",
@@ -16213,8 +16215,8 @@ def blok_tt543_onderdeel3():
                   (u["voet"] is None or u["voet"][0] == "") and u["bovenop"] == [True, True], json.dumps([u["voet"], u["bovenop"]]))
             check(f"{n} (1E): ⋯ alleen op het profiel van een ingelogde ander",
                   u["menu"] == (1 if wie == "ander" else 0), str(u["menu"]))
-            check(f"{n} (4A, 6): koppen Bands, Repertoire en Foto's, video's en links: 22px vet (28px), geen hoofdletters, geen lijn, 32px erboven (TT-543 laag 3, besluit Ronald 13-11-2026, 3-5 A), 12px tot de inhoud",
-                  [b[0] for b in u["blokken"]] == ["Bands", "Repertoire", "Foto's, video's en links"]
+            check(f"{n} (4A, 6): koppen Bands, Repertoire (met het aantal, TT-735) en Foto's, video's en links: 22px vet (28px), geen hoofdletters, geen lijn, 32px erboven (TT-543 laag 3, besluit Ronald 13-11-2026, 3-5 A), 12px tot de inhoud",
+                  [b[0] for b in u["blokken"]] == ["Bands", "Repertoire · 9 nummers", "Foto's, video's en links"]
                   and all(b[1:7] == ["22px", "28px", "700", "none", "normal", "0px"] and b[7] == 32 and b[8] == 12 for b in u["blokken"]), json.dumps(u["blokken"], ensure_ascii=False))
             check(f"{n} (5): één raster van drie gelijke kolommen, 8px; foto, video en link; geen woord 'Video', wel het speelteken; linknaam 15px vet",
                   u["raster"] and u["raster"]["kolommen"] == 3 and u["raster"]["gelijk"] and u["raster"]["gap"] == "8px" and u["raster"]["tegels"] == 3
@@ -20572,7 +20574,9 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.fi
     check("TT-639: Mijn bands toont na een handeling geen 'Laden...' en raakt niet leeg", u.get("bandsLeeg") == 0, j)
     check("TT-619: buiten Mijn bands laadt een handeling de lijst niet", u.get("buitenBeeld", {}).get("bands") == 0, j)
     zv = u.get("zoekVelden") or ""
-    check("TT-643: Zoeken vraagt geen bio, postcode of nummers op", zv and "bio" not in zv and "zip" not in zv and "musician_songs" not in zv and "musician_instruments" in zv, zv)
+    # TT-735 (besluit Ronald 05-12-2026): alleen het aantal nummers mag mee (aantal:musician_songs(count)), nooit de nummers zelf.
+    check("TT-643: Zoeken vraagt geen bio, postcode of nummers op (TT-735: alleen hun aantal)", zv and "bio" not in zv and "zip" not in zv
+          and "musician_songs" not in zv.replace("aantal:musician_songs(count)", "") and "musician_instruments" in zv, zv)
     v = u.get("verruim", {})
     check("TT-644: niemand binnen 10 km, de dichtstbijzijnde op 80: twee rondes (was vier), de lijst tot 100 km en de melding",
           v.get("rondes") == 2 and json.loads(v.get("stand") or "{}") == {"van": 10, "naar": 100} and v.get("namen") == ["m2"]
@@ -23614,6 +23618,217 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
     check("geen paginafouten in blok 186", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt735():
+    # TT-735 (besluiten Ronald 05-12-2026): het aantal nummers. a) muzikant: "Repertoire · 23 nummers",
+    # grijs, zo groot als de nummers eronder, voor elke kijker; het inklappen blijft. b) c1: het aantal
+    # groot rechts naast de twee grijze regels, bovenkant getal op de bovenkant van de eerste regel,
+    # onderkant "nummers" op de onderkant van de tweede (inkt); bij een band het totaal van eigen
+    # nummers en covers, de koppen zonder aantal; bij 0 nummers niets. c) je eigen profiel: "+ Nummers
+    # toevoegen" onder Repertoire, opent Je setlist; bij 0 nummers niets. d) Zoeken: het aantal achter
+    # de afstand, alleen bij een muzikant, in rij en kaart; past een regel niet: 1. de plaats weg,
+    # 2. "123 num…", 3. "El. gitaar" / "Ac. gitaar"; voor elke rij, ook zonder nummers en bij bands.
+    print("\nBlok 187 — TT-735: het aantal nummers op het profiel, bij de band en in Zoeken; de knop op je eigen profiel")
+    lees = lambda f: open(os.path.join(ROOT, f), encoding="utf-8").read()
+    zk = lees("search.js")
+    zm = zk[zk.index("async function zoekMuzikantenOphalen("):zk.index("async function zoekBandsOphalen(")]
+    check("Zoeken ingelogd vraagt alleen het aantal nummers mee (aantal:musician_songs(count)), niet de nummers; als bezoeker uit tt_get_musicians_lijst (aantal_nummers)",
+          "aantal:musician_songs(count)" in zm and "musician_songs(song" not in zm and "aantal_nummers: m.aantal_nummers" in zm)
+    stub_js = open(STUB, encoding="utf-8").read()
+    NUM = [[f"Artiest {i:02d}", f"Nummer {i:02d}"] for i in range(23)]
+    LAAD = r"""(a) => {
+      const S = window.TT_STUB, M = S.data.musicians;
+      const songs = a.nummers.map(([ar, t], i) => ({ song_artist: ar, song_title: t, mastery_level: ['podium','bijna','basis',null][i % 4] }));
+      const ins = a.lang ? [['Elektrische gitaar',4],['Achtergrondzang',2],['Keyboard',1]] : [['Drums',4],['Zang',2]];
+      const gen = a.lang ? ['Rock','Metal','Indie','Punk','Blues'] : ['Rock','Metal','Indie'];
+      const extra = (id, sg) => ({ musician_instruments: ins.map(([instrument, niveau]) => ({ musician_id: id, instrument, niveau })),
+        musician_genres: gen.map(genre => ({ musician_id: id, genre })), musician_songs: sg, musician_media: [] });
+      Object.assign(M[0], { weergavenaam: 'Ik', bio: 'Bio', avatar_url: null, stand: 'actief', city: 'Delft' }, extra('m1', songs.slice(0, a.eigen)));
+      Object.assign(M[1], { weergavenaam: 'Daan', bio: 'Bio', avatar_url: null, city: 'Delft' }, extra('m2', songs.slice(0, a.ander)));
+      S.rpcResults.tt_musicians_ages = (p) => (p.ids || []).map(id => ({ id, age: 17 }));
+      S.rpcResults.tt_get_musicians_public = () => [{ id: 'm2', username: 'daan', age: 17, city: 'Delft', bio: 'Bio', avatar_url: null,
+        instrument_levels: ins.map(([instrument, niveau]) => ({ instrument, niveau })), genres: gen, songs: songs.slice(0, a.ander), media: [] }];
+      S.rpcResults.tt_get_bands_public = () => [{ id: 'b7', name: 'Nachtploeg', city: 'Delft', description: 'Wij.', avatar_url: null,
+        genres: ['Rock'], niveau: 3, wanted: [], soort: 'beide', contact_id: 'm2', instagram: null, tiktok: null, youtube: null, media: [],
+        nummers: [{ titel: 'Een', url: 'https://soundcloud.com/x/een', platform: 'SoundCloud' }, { titel: 'Twee', url: 'https://soundcloud.com/x/twee', platform: 'SoundCloud' },
+                  { titel: 'Kapot', url: 'javascript:alert(1)', platform: 'Link' }],
+        covers: songs.slice(0, 9).map(x => ({ song_artist: x.song_artist, song_title: x.song_title })), invallers: [],
+        members: [{ id: 'm2', username: 'daan', role: 'Oprichter', instruments: ['Drums'] }] }];
+      if (a.bezoeker) { hasOwnProfile = false; myMusicianId = null; } else { hasOwnProfile = true; myMusicianId = 'm1'; }
+    }"""
+    MEET = r"""() => { const v = document.querySelector('.app-view.active'), wat = v.querySelector('.profiel-wat');
+      const r = e => { const x = e.getBoundingClientRect(); return [x.left, x.top + scrollY, x.right, x.bottom + scrollY]; };
+      const regels = [...wat.querySelectorAll('.profiel-wat-regel')], g = wat.querySelector('.profiel-wat-getal'), w = wat.querySelector('.profiel-wat-woord');
+      const kop = v.querySelector('.profile-songs-title'), ka = kop && kop.querySelector('.kop-aantal');
+      const knop = v.querySelector('.profile-songs .picker-toevoegen');
+      const rijen = v.querySelectorAll('.profile-songs .profile-song-row');
+      const laatste = rijen.length ? r(rijen[Math.min(rijen.length, 7) - 1]) : null;
+      return { kop: kop && kop.textContent.trim(), kopKleur: ka && getComputedStyle(ka).color, kopGewicht: ka && getComputedStyle(ka).fontWeight,
+        kopLetter: ka && getComputedStyle(ka).fontSize, kopHoog: kop && Math.round(kop.getBoundingClientRect().height * 10) / 10,
+        rijLetter: rijen.length ? getComputedStyle(rijen[0]).fontSize : null,
+        gedempt: getComputedStyle(document.body).getPropertyValue('--muted').trim(),
+        getal: g && g.textContent, woord: w && w.textContent, links: regels.length ? [r(regels[0]), r(regels[regels.length - 1])] : null,
+        g: g && r(g), w: w && r(w), wat: r(wat), regelsRechts: Math.max(0, ...regels.map(x => x.getBoundingClientRect().right)),
+        aantalLinks: g ? Math.min(g.getBoundingClientRect().left, w.getBoundingClientRect().left) : null,
+        inklap: (v.querySelector('.nummers-inklap-dicht') || {}).textContent || null,
+        knop: knop && { tekst: knop.textContent.trim(), hoog: Math.round(knop.getBoundingClientRect().height), boven: laatste && Math.round(knop.getBoundingClientRect().top + scrollY - laatste[3]) } }; }"""
+    ZOEK = r"""(kaart) => {
+      const ms = [['Daan','Drums','Delft',3.2,23],['Sanne','Zang','Rijswijk',6.8,1],['Jesse','Elektrische gitaar','Den Haag',8.1,0],
+                  ['Mo','Elektrische gitaar','Leidschendam-Voorburg',12,123],['Kim','Basgitaar','Sint-Michielsgestelaanderdijkbuitenwijkerveen',1,300],
+                  ['Ava','Akoestische gitaar','Leidschendam-Voorburg',14,88]];
+      const lijst = ms.map(([naam, ins, stad, km, n], i) => ({ id: 'x' + i, soort: 'muzikant', weergavenaam: naam, city: stad, distance_km: km,
+        musician_instruments: [{ instrument: ins }], musician_genres: [], ...(i === 1 ? { aantal_nummers: n } : { aantal: [{ count: n }] }) }));
+      lijst.push({ id: 'b7', soort: 'band', name: 'Nachtploeg', city: 'Leidschendam-Voorburg', distance_km: 12, genres: ['Rock'], band_wanted: [], aantal: [{ count: 9 }] });
+      musicianViewMode = kaart ? 'grid' : 'list';
+      renderZoekResultaten(lijst, { total: lijst.length });
+    }"""
+    # Per regel: wat er staat, welke stappen, of hij past; en de volle breedte zonder stappen (om te
+    # toetsen dat een stap alleen komt als hij nodig is).
+    ZOEK_MEET = r"""() => [...document.querySelectorAll('#searchResults .zoek-regel')].map(r => {
+      const st = { plaatsWeg: r.classList.contains('zr-zonder-plaats'), woordKort: r.classList.contains('zr-woord-kort'),
+        kort: !!(r.querySelector('.zr-eerste') && r.querySelector('.zr-eerste').dataset.lang && r.querySelector('.zr-eerste').textContent !== r.querySelector('.zr-eerste').dataset.lang) };
+      const v = r.querySelector('.zr-vast'), w = r.querySelector('.zr-woord'), e = r.querySelector('.zr-eerste'), R = r.getBoundingClientRect();
+      const uit = { tekst: [...r.children].filter(x => getComputedStyle(x).display !== 'none').map(x => x.textContent).join(''), ...st,
+        past: r.scrollWidth <= r.clientWidth + 0.5, band: !!r.closest('.result-row, .zoek-kaart').querySelector('.result-row-soort'),
+        vastHeel: v ? (v.scrollWidth <= v.clientWidth + 0.5 && v.getBoundingClientRect().right <= R.right + 0.5) : null,
+        woordBreed: w ? w.getBoundingClientRect().width : null, woordAf: w ? w.scrollWidth > w.clientWidth + 0.5 : null,
+        eersteAf: e ? e.scrollWidth > e.clientWidth + 0.5 : null };
+      // de volle regel, zonder stappen en zonder krimp
+      const k = r.cloneNode(true); k.classList.remove('zr-zonder-plaats', 'zr-woord-kort'); k.classList.add('zr-meten');
+      const ke = k.querySelector('.zr-eerste'); if (ke && ke.dataset.lang) ke.textContent = ke.dataset.lang;
+      k.style.width = R.width + 'px'; k.style.position = 'absolute'; k.style.visibility = 'hidden'; r.parentNode.appendChild(k);
+      uit.volPast = k.scrollWidth <= k.clientWidth + 0.5;
+      if (k.querySelector('.zr-plaats')) { k.classList.add('zr-zonder-plaats'); uit.zonderPlaatsPast = k.scrollWidth <= k.clientWidth + 0.5; }
+      k.remove();
+      return uit; })"""
+    def inkt(img, box, schaal=2):
+        x0, y0, x1, y1 = [int(round(v * schaal)) for v in box]
+        reg = img.crop((x0, y0, x1, y1)).convert('L'); bg = reg.getpixel((reg.width - 1, 0)); W, H = reg.size; px = reg.load()
+        rijen = [y for y in range(H) if any(abs(px[x, y] - bg) > 60 for x in range(W))]
+        return ((y0 + rijen[0]) / schaal, (y0 + rijen[-1] + 1) / schaal) if rijen else (None, None)
+    from PIL import Image
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    fouten, uit = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        def pagina(breed, thema, a, sessie=True):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema, device_scale_factor=2)
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            body = stub_js + ("\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n" if sessie else "")
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/x.test/**", "**/*.supabase.co/**", "**/soundcloud.com/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+            if thema == "light": pg.evaluate("document.documentElement.setAttribute('data-theme','licht')")
+            pg.evaluate(LAAD, a)
+            return ctx, pg
+        for thema in ("dark", "light"):
+            for breed, lang in ((390, False), (360, True), (390, True)):
+                for ander in (23, 1, 0):
+                    if ander != 23 and (breed, lang) != (390, False):
+                        continue
+                    ctx, pg = pagina(breed, thema, {"nummers": NUM, "eigen": 3, "ander": ander, "lang": lang, "bezoeker": False})
+                    pg.evaluate("async () => { await openProfielScherm('m2'); }"); pg.wait_for_timeout(600)
+                    pg.add_style_tag(content='#appBottomNav{display:none!important}')
+                    m = pg.evaluate(MEET)
+                    if m["g"]:
+                        pad = os.path.join(tmp, f"a-{thema}-{breed}-{lang}-{ander}.png"); pg.screenshot(path=pad, full_page=True)
+                        im = Image.open(pad)
+                        m["boven"] = inkt(im, m["g"])[0] - inkt(im, m["links"][0])[0]
+                        m["onder"] = inkt(im, m["w"])[1] - inkt(im, m["links"][1])[1]
+                    uit[f"ander-{thema}-{breed}-{'lang' if lang else 'kort'}-{ander}"] = m
+                    ctx.close()
+            # Je eigen profiel: 3, 9 en 0 nummers; de knop en de tik
+            for eigen in (3, 9, 0):
+                ctx, pg = pagina(390, thema, {"nummers": NUM, "eigen": eigen, "ander": 23, "lang": False, "bezoeker": False})
+                pg.locator("#appBottomNav [onclick*=\"myprofile\"]").first.click(); pg.wait_for_timeout(900)
+                m = pg.evaluate(MEET)
+                if eigen == 3:
+                    pg.locator(".app-view.active .profile-songs .picker-toevoegen").click(); pg.wait_for_timeout(900)
+                    m["naTik"] = pg.evaluate("() => [document.querySelector('.app-view.active').id, activeTegelScreen, getComputedStyle(document.getElementById('jeSetlistScreen')).display !== 'none']")
+                uit[f"eigen-{thema}-{eigen}"] = m
+                ctx.close()
+            # Bezoeker zonder account: het aantal wel, de knop niet; de band
+            ctx, pg = pagina(390, thema, {"nummers": NUM, "eigen": 3, "ander": 23, "lang": False, "bezoeker": True}, sessie=False)
+            pg.evaluate("async () => { await openProfielScherm('m2'); }"); pg.wait_for_timeout(600)
+            uit[f"bezoeker-{thema}"] = pg.evaluate(MEET)
+            pg.evaluate("async () => { await openBandScherm('b7'); }"); pg.wait_for_timeout(600)
+            pg.add_style_tag(content='#appBottomNav{display:none!important}')
+            bm = pg.evaluate(MEET)
+            bm["titels"] = pg.evaluate("() => [...document.querySelectorAll('.app-view.active .profile-media-title')].map(t => t.textContent.trim())")
+            bm["rijen"] = pg.evaluate("() => document.querySelectorAll('.app-view.active .band-nummer').length")
+            pad = os.path.join(tmp, f"band-{thema}.png"); pg.screenshot(path=pad, full_page=True)
+            bm["boven"] = inkt(Image.open(pad), bm["g"])[0] - inkt(Image.open(pad), bm["links"][0])[0]
+            uit[f"band-{thema}"] = bm
+            ctx.close()
+            # Zoeken: rij en kaart, 360 en 390, met een heel lang woord als plaats
+            for breed in (360, 390):
+                for kaart in (False, True):
+                    ctx, pg = pagina(breed, thema, {"nummers": NUM, "eigen": 3, "ander": 23, "lang": False, "bezoeker": False})
+                    pg.evaluate("showView('search'); openZoekScherm('muzikanten');"); pg.wait_for_timeout(1500)
+                    pg.set_viewport_size({"width": 390 if breed == 360 else 360, "height": 844})
+                    pg.evaluate(ZOEK, kaart)
+                    pg.set_viewport_size({"width": breed, "height": 844}); pg.wait_for_timeout(400)  # andere breedte: opnieuw passen
+                    uit[f"zoek-{thema}-{breed}-{'kaart' if kaart else 'rij'}"] = pg.evaluate(ZOEK_MEET)
+                    ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    for thema in ("dark", "light"):
+        a = uit[f"ander-{thema}-390-kort-23"]
+        check(f"{thema}: kop \"Repertoire · 23 nummers\", het aantal grijs, niet vet en zo groot als de nummers eronder (12); de kop blijft 28 hoog; \"Alle 23 nummers\" blijft",
+              a["kop"] == "Repertoire · 23 nummers" and a["kopGewicht"] == "400" and a["kopLetter"] == a["rijLetter"] == "12px" and a["kopHoog"] == 28 and a["inklap"] == "Alle 23 nummers", j({k: a[k] for k in ("kop", "kopGewicht", "kopLetter", "rijLetter", "kopHoog", "inklap")}))
+        for sleutel in ("390-kort-23", "360-lang-23", "390-lang-23"):
+            a = uit[f"ander-{thema}-{sleutel}"]
+            check(f"{thema} {sleutel}: c1, \"23\" en \"nummers\" rechts; bovenkant getal op de bovenkant van de instrumenten en onderkant \"nummers\" op de onderkant van de genres (inkt, hoogstens 0,5px)",
+                  a["getal"] == "23" and a["woord"] == "nummers" and abs(a["boven"]) <= 0.5 and abs(a["onder"]) <= 0.5
+                  and abs(a["g"][2] - a["wat"][2]) <= 0.5 and abs(a["w"][2] - a["wat"][2]) <= 0.5, j({k: a[k] for k in ("getal", "woord", "boven", "onder", "g", "w", "wat")}))
+            check(f"{thema} {sleutel}: de regels links lopen niet onder het aantal door (ook een lange regel breekt ervoor af)",
+                  a["regelsRechts"] <= a["aantalLinks"] - 8, j([a["regelsRechts"], a["aantalLinks"]]))
+        e1, e0 = uit[f"ander-{thema}-390-kort-1"], uit[f"ander-{thema}-390-kort-0"]
+        check(f"{thema}: 1 nummer: \"Repertoire · 1 nummer\" en \"1 nummer\"; 0 nummers: geen aantal en geen blok Repertoire",
+              e1["kop"] == "Repertoire · 1 nummer" and e1["getal"] == "1" and e1["woord"] == "nummer" and e0["getal"] is None and e0["kop"] is None, j([e1["kop"], e1["woord"], e0]))
+        check(f"{thema}: het profiel van een ander en van een bezoeker: geen knop \"Nummers toevoegen\"; de bezoeker ziet het aantal ook",
+              uit[f"ander-{thema}-390-kort-23"]["knop"] is None and uit[f"bezoeker-{thema}"]["knop"] is None
+              and uit[f"bezoeker-{thema}"]["kop"] == "Repertoire · 23 nummers" and uit[f"bezoeker-{thema}"]["getal"] == "23", j(uit[f"bezoeker-{thema}"]))
+        e3, e9, e00 = uit[f"eigen-{thema}-3"], uit[f"eigen-{thema}-9"], uit[f"eigen-{thema}-0"]
+        check(f"{thema}: je eigen profiel: \"Repertoire · 3 nummers\", \"3 nummers\" rechts, en eronder \"+ Nummers toevoegen\" (44 hoog, 8 onder de laatste rij; met 9 nummers onder \"Alle 9 nummers\")",
+              e3["kop"] == "Repertoire · 3 nummers" and e3["getal"] == "3" and e3["knop"] == {"tekst": "Nummers toevoegen", "hoog": 44, "boven": 8}
+              and e9["knop"] and e9["knop"]["tekst"] == "Nummers toevoegen" and e9["inklap"] == "Alle 9 nummers", j([e3, e9["knop"]]))
+        check(f"{thema}: een tik op \"+ Nummers toevoegen\" opent de tegel Je setlist",
+              e3["naTik"] == ["view-profieltegels", "jeSetlist", True], j(e3["naTik"]))
+        check(f"{thema}: je eigen profiel zonder nummers: geen blok, geen knop, geen aantal (besluit Ronald 05-12-2026: \"vanaf nu is het verplicht om 3 nummers toe te voegen\")",
+              e00["kop"] is None and e00["knop"] is None and e00["getal"] is None, j(e00))
+        b = uit[f"band-{thema}"]
+        check(f"{thema}: bandpagina: het totaal groot rechts naast de regels, \"11 nummers\" (2 eigen nummers, een kapotte link telt niet, en 9 covers); bovenkant op de inkt, onderkant op de grondlijn van de tweede regel; de koppen Eigen nummers en Covers zonder aantal (besluit Ronald 05-12-2026)",
+              b["getal"] == "11" and b["woord"] == "nummers" and b["rijen"] == 2 and abs(b["boven"]) <= 0.5 and abs(b["w"][3] - b["links"][1][3]) <= 0.5
+              and b["titels"][:3] == ["Bezetting", "Eigen nummers", "Covers"] and b["knop"] is None, j({k: b[k] for k in ("getal", "woord", "rijen", "boven", "titels", "w", "links")}))
+        for breed in (360, 390):
+            for soort in ("rij", "kaart"):
+                z = uit[f"zoek-{thema}-{breed}-{soort}"]
+                jz = json.dumps(z, ensure_ascii=False)[:900]
+                regels = [x for x in z if x["tekst"]]
+                check(f"{thema} {breed} {soort}: Zoeken: elke regel past op één regel, zonder los \"·\" aan begin of eind; afstand en getal staan er altijd heel; het aantal alleen bij een muzikant met nummers",
+                      all(x["past"] for x in regels) and all(x["vastHeel"] in (True, None) for x in regels)
+                      and not any(x["tekst"].strip().startswith("·") or x["tekst"].strip().endswith("·") for x in regels)
+                      and not any("nummer" in x["tekst"] for x in regels if x["band"]) and not any("· 0 " in x["tekst"] for x in regels)
+                      and any(x["tekst"].endswith("· 23 nummers") or "· 23 num" in x["tekst"] for x in regels)
+                      and any(x["tekst"].endswith("1 nummer") for x in regels), jz)
+                check(f"{thema} {breed} {soort}: de volgorde bij te veel tekst: eerst de plaats weg, dan \"num…\", dan \"El. gitaar\" of \"Ac. gitaar\"; geen stap als de regel al past",
+                      all((not x["plaatsWeg"]) == x["volPast"] for x in regels if "zonderPlaatsPast" in x)
+                      and all(not x["woordKort"] or (x["plaatsWeg"] or "zonderPlaatsPast" not in x) for x in regels)
+                      and all(not x["kort"] or ((x["plaatsWeg"] or "zonderPlaatsPast" not in x) and (x["woordKort"] or x["woordBreed"] is None)) for x in regels)
+                      and all(not x["woordAf"] or x["woordBreed"] >= 35.5 for x in regels)
+                      and all(x["tekst"].startswith(("El. gitaar", "Ac. gitaar")) == x["kort"] for x in regels if x["eersteAf"] is not None), jz)
+                check(f"{thema} {breed} {soort}: een heel lang woord als plaats valt weg; \"Basgitaar · 1 km · 300 nummers\" blijft heel; een band verliest alleen de plaats",
+                      any(x["tekst"] in ("Basgitaar · 1 km · 300 nummers", "1 km · 300 nummers") for x in regels)
+                      and all(not x["woordKort"] and not x["kort"] for x in regels if x["band"]), jz)
+    # Zoals blok 140: bij het opstarten tekent Mijn Profiel een stubprofiel zonder nummerlijst, vóór LAAD.
+    check("geen paginafouten in blok 187", not [f for f in fouten if "musician_songs is not iterable" not in f], "; ".join(fouten)[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -23698,6 +23913,7 @@ BLOKKEN = [
     blok_prikbord_tt704,
     blok_tt716_links,
     blok_tt720,
+    blok_tt735,
 ]
 
 

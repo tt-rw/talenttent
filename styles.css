@@ -2666,6 +2666,22 @@
   .profiel-wat-regel + .profiel-wat-regel { margin-top: 4px; }
 
 
+
+
+
+
+
+  .profiel-wat.met-aantal { position: relative; padding-right: 76px; min-height: calc(2 * var(--regel-12) + 4px); }
+  .profiel-wat-aantal { position: absolute; top: 0; right: 0; bottom: 0; text-align: right; }
+  .profiel-wat-getal { position: absolute; right: 0; top: var(--aantal-boven); font-size: 22px; line-height: var(--regel-22); font-weight: 700; color: var(--text); }
+  .profiel-wat-woord { position: absolute; right: 0; bottom: var(--aantal-onder); font-size: 12px; line-height: var(--regel-12); color: var(--muted); white-space: nowrap; }
+  .profiel-wat-aantal { --aantal-boven: -2.5px; --aantal-onder: 0px; }
+
+
+
+  .kop-aantal { color: var(--muted); font-weight: 400; font-size: 12px; line-height: 1; }
+
+
   .profiel-actie { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
   .profiel-actie:empty { display: none; }
 
@@ -3672,6 +3688,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+
+
+
+
+  .zoek-regel { display: flex; }
+  .zoek-regel > span { flex: none; white-space: pre; }
+  .zoek-regel > .zr-eerste { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .zoek-regel.zr-zonder-plaats > .zr-plaats { display: none; }
+  .zoek-regel.zr-woord-kort > .zr-woord { flex: 0 1000 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+  .zoek-regel.zr-meten > span { flex: none; }
 
 
 
