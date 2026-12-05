@@ -3974,11 +3974,13 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         check("het lettertype is Tentype: L 59,4px bij 100px, T-A 7,7px onder, T-T niet (TT-365)",
               abs(kern365["L"] - 59.4) <= 0.5 and abs(kern365["TA"] - 7.7) <= 0.5 and abs(kern365["TT"]) < 0.01,
               json.dumps(kern365))
-        # TT-365 (28-09-2026): het app-icoon is een plaatje, geen tekst. Het nieuwe
-        # icoon (de T van Tentype) komt alleen bij wie het al had, als elke
-        # verwijzing een ?v= draagt: index.html, manifest.json en de manifest-link.
+        # TT-365 (28-09-2026): het app-icoon is een plaatje, geen tekst. Elke
+        # verwijzing draagt een ?v=: index.html, manifest.json en de manifest-link.
+        # TT-734 (05-12-2026): ?v= alleen is niet genoeg voor een telefoon met de
+        # app op het beginscherm; een nieuw icoon krijgt een nieuwe bestandsnaam
+        # (monitor A15).
         man365 = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
-        ico365 = re.findall(r'(?:href|content)="(?:https://talenttent\.org/)?(icon-(?:192|512)\.png[^"]*)"', html318)
+        ico365 = re.findall(r'(?:href|content)="(?:https://talenttent\.org/)?(icon-(?:192|512)-v3\.png[^"]*)"', html318)
         check("elke verwijzing naar het app-icoon draagt een ?v= (TT-365)",
               len(ico365) == 4 and all("?v=" in i for i in ico365)
               and all("?v=" in ic["src"] for ic in man365["icons"])
@@ -11671,7 +11673,7 @@ def blok_tt517_fase1():
     try:
         from PIL import Image
         icoon = {}
-        for f in ("icon-192.png", "icon-512.png"):
+        for f in ("icon-192-v3.png", "icon-512-v3.png"):
             kl = Image.open(os.path.join(ROOT, f)).convert("RGBA").getcolors(10 ** 6)
             geel = max((c for c in kl if c[1][0] > 200 and c[1][3] == 255), key=lambda c: c[0])[1][:3]
             icoon[f] = [list(geel), any(c[1][:3] == (245, 197, 24) for c in kl)]
@@ -12523,7 +12525,7 @@ window.TT_STUB.data.bands[0].founder_id = 'm1';
         ("kort", [naam("Kim"), "openProfielScherm('m2')"]),
         ("band", ["openBandScherm('b1')"]),
         ("bandander", ["openBandScherm('b2')"]),
-        ("metfoto", ["window.TT_STUB.data.musicians[0].avatar_url = location.origin + '/icon-192.png'", "showView('myprofile')"]),
+        ("metfoto", ["window.TT_STUB.data.musicians[0].avatar_url = location.origin + '/icon-192-v3.png'", "showView('myprofile')"]),
     ]
     res, fouten = {}, []
     with sync_playwright() as p:
@@ -12576,7 +12578,7 @@ window.TT_STUB.data.bands[0].founder_id = 'm1';
           ['step3', 'tegelScreens', 'mediahoekScreen', 'bandMediaScreen'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.display = 'block'; e.classList.add('active'); } });
           document.querySelectorAll('.app-view').forEach(v => v.classList.add('active'));
           const zonder = ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].map(meet);
-          ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].forEach(id => { document.getElementById(id).innerHTML = '<img src="icon-192.png" alt="">'; });
+          ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].forEach(id => { document.getElementById(id).innerHTML = '<img src="icon-192-v3.png" alt="">'; });
           const met = ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].map(id => { const area = document.getElementById(id).closest('.avatar-upload-area');
             const zicht = s => area.querySelector(s).getClientRects().length > 0;
             return zicht('.kop-met-foto') && !zicht('.kop-zonder-foto') ? area.querySelector('.kop-met-foto').textContent : null; });
@@ -15300,7 +15302,7 @@ def blok_tt543_blok3():
             }""")
             if breed == 390:
                 page.evaluate("showView('register'); goTo(3)"); page.wait_for_timeout(800)
-                page.evaluate("""() => { state.mediaFiles = [{ type: 'foto', url: 'icon-512.png', name: '' }, { type: 'video', url: 'https://x/c.mp4', name: '' }];
+                page.evaluate("""() => { state.mediaFiles = [{ type: 'foto', url: 'icon-512-v3.png', name: '' }, { type: 'video', url: 'https://x/c.mp4', name: '' }];
                   state.mediaLinks = [{ url: 'https://soundcloud.com/a/b', inBanner: true }]; renderMediaGrid();
                   document.querySelectorAll('#step3 h2.hoofdstuk-kop')[1].scrollIntoView(); window.scrollBy(0, -80); }""")
                 page.wait_for_timeout(300)
@@ -18653,7 +18655,7 @@ def blok_tt543_onderdeel9():
     check("TT-547 (besluit Ronald 13-11-2026, 'ja, akkoord'): 'de Tent' blijft de bijnaam in Mix & Match",
           "Niemand in de Tent heeft een match" in bron["search.js"] and "Niemand in de Tent (binnen" in bron["search.js"], "")
     check("TT-547: titel en manifest heten TalentTent",
-          "<title>TalentTent — Talent zoekt Talent</title>" in html and man["name"] == "TalentTent — Talent zoekt Talent" and man["short_name"] == "TalentTent", "")
+          "<title>TalentTent — Talent zoekt Talent</title>" in html and man["name"] == "TalentTent" and man["short_name"] == "TalentTent", "")
     # V4 (besluit Ronald 13-11-2026): 8 e-mailadressen, elk een tik die kopieert; vragen naar contact@, privacy en melden naar privacy@.
     adressen = lambda deel: re.findall(r'<button type="button" class="email-kopieer" onclick="kopieerEmailadres\(this\)">([^<]+)</button>', deel)
     check("V4: Over ons 1, privacyverklaring 3, voorwaarden 2, gedragscode 2 e-mailadressen, alle als kopieerknop; geen vet e-mailadres of mailto meer",

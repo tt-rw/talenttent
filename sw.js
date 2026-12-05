@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     await self.registration.showNotification(d.titel || 'TalentTent', {
       body: d.tekst || 'Je hebt een nieuw bericht van TalentTent',
-      icon: 'icon-192.png',
+      icon: 'icon-192-v3.png',
       tag: SEINTJE_TAG,
       renotify: false,
       silent: true,

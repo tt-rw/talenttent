@@ -261,6 +261,27 @@ def blok_a():
           len(labels) >= 5 and not fout,
           "A14", "nieuw label nodig of tests/tt_versies.txt bijwerken: %s" % kort(fout))
 
+    # A15 - TT-734 (besluit Ronald 05-12-2026: "ad 1. ja"): een telefoon met de
+    # app op het beginscherm haalt een nieuw icoon alleen op als de bestandsnaam
+    # verandert; een ander ?v= alleen is niet genoeg (de T van augustus bleef
+    # staan). tests/tt_versies.txt noemt per icoonbestand de SHA-256: een icoon
+    # met een andere inhoud onder dezelfde naam zakt, een los icoonbestand ook.
+    gebruikt = set(re.findall(r'(icon-[\w-]+\.png)', ruw + lees("manifest.json") + lees("sw.js")))
+    fout = []
+    for naam in sorted(gebruikt):
+        pad = os.path.join(REPO, naam)
+        if not os.path.exists(pad):
+            fout.append("%s ontbreekt" % naam)
+            continue
+        with open(pad, "rb") as f:
+            h = hashlib.sha256(f.read()).hexdigest()
+        if vast.get(naam) != h:
+            fout.append("%s heeft een andere inhoud dan vastgelegd: geef het icoon een nieuwe bestandsnaam" % naam)
+    los = [b for b in os.listdir(REPO) if b.startswith("icon-") and b.endswith(".png") and b not in gebruikt]
+    toets("A", "een nieuw app-icoon heeft een nieuwe bestandsnaam, geen los icoonbestand (TT-734)",
+          len(gebruikt) >= 2 and not fout and not los,
+          "A15", "icoon: %s" % kort(fout + ["%s wordt nergens gebruikt" % b for b in los]))
+
 
 # ============================================================ B - huisstijl
 
