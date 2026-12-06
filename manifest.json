@@ -1,7 +1,7 @@
 {
   "name": "TalentTent",
   "short_name": "TalentTent",
-  "description": "Vind muzikanten en bands bij jou in de buurt voor jam-sessies, repetities en optredens.",
+  "description": "Zoek je een drummer, gitarist, bassist of zanger? Vind muzikanten en bands bij jou in de buurt, voor jams, repetities en optredens.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d0d0d",

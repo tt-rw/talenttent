@@ -45,14 +45,14 @@
 
 
 
-<meta name="description" content="TalentTent brengt muzikanten en bands bij elkaar voor jams, repetities en optredens. Maak een profiel, laat horen wat je speelt en vind muzikanten bij jou in de buurt.">
+<meta name="description" content="Zoek je een drummer, gitarist, bassist of zanger? Vind muzikanten en bands bij jou in de buurt, voor jams, repetities en optredens.">
 <link rel="canonical" href="https://talenttent.org/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TalentTent">
 <meta property="og:url" content="https://talenttent.org/">
 <meta property="og:title" content="TalentTent — Talent zoekt Talent">
-<meta property="og:description" content="Vind muzikanten en bands bij jou in de buurt voor jams, repetities en optredens.">
+<meta property="og:description" content="Zoek je een drummer, gitarist, bassist of zanger? Vind muzikanten en bands bij jou in de buurt, voor jams, repetities en optredens.">
 <meta property="og:image" content="https://talenttent.org/icon-512-v3.png?v=20261205a">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -60,10 +60,10 @@
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="TalentTent — Talent zoekt Talent">
-<meta name="twitter:description" content="Vind muzikanten en bands bij jou in de buurt voor jams, repetities en optredens.">
+<meta name="twitter:description" content="Zoek je een drummer, gitarist, bassist of zanger? Vind muzikanten en bands bij jou in de buurt, voor jams, repetities en optredens.">
 <meta name="twitter:image" content="https://talenttent.org/icon-512-v3.png?v=20261205a">
 
-<link rel="manifest" href="manifest.json?v=20261205a">
+<link rel="manifest" href="manifest.json?v=20261206a">
 <meta name="theme-color" content="#0d0d0d">
 
 
@@ -99,7 +99,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261205a">
+<link rel="stylesheet" href="styles.css?v=20261206d">
 </head>
 <body class="landing-op-foto">
 
@@ -176,6 +176,19 @@
 
 
       <button class="nav-menu-item" id="navSettings" onclick="closeNavMenu();showView('instellingen')" style="display:none;">Instellingen</button>
+
+      <button class="nav-menu-item nav-menu-map" id="navPartners" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navPartnersLijst">Partners<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navPartnersLijst" hidden>
+        <a class="nav-menu-item nav-menu-sub" id="navOpenStudio" href="https://www.cultuurhuisdelft.nl/agenda/open-studio-delft/" target="_blank" rel="noopener" onclick="closeNavMenu()">Open Studio Delft</a>
+      </div>
+
+      <button class="nav-menu-item nav-menu-map" id="navMedia" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navMediaLijst">Media<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navMediaLijst" hidden>
+        <a class="nav-menu-item nav-menu-sub" id="navYouTube" href="https://www.youtube.com/@TalentTent" target="_blank" rel="noopener" onclick="closeNavMenu()">YouTube</a>
+
+        <a class="nav-menu-item nav-menu-sub" id="navFlyer" href="TalentTent-flyer.pdf" download="TalentTent-flyer.pdf" onclick="closeNavMenu()">Flyer</a>
+      </div>
+
       <button class="nav-menu-item nav-menu-map" id="navVoorwaarden" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navVoorwaardenLijst">Voorwaarden<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
       <div class="nav-menu-map-lijst" id="navVoorwaardenLijst" hidden>
         <button class="nav-menu-item nav-menu-sub" id="navTerms" onclick="closeNavMenu();showView('terms')">Gebruiksvoorwaarden</button>
@@ -250,6 +263,8 @@
 
 
 <div class="app-view active" id="view-landing">
+
+  <div class="landing-scherm">
   <div class="landing-foto">
     <div class="landing-dias" id="landingDias" aria-hidden="true"></div>
     <script>
@@ -306,8 +321,22 @@
 
     <button class="btn btn-primary landing-knop" onclick="showView('search', 'behoud')">Zoek muzikanten</button>
     <p class="landing-login">Zoeken kan zonder profiel. <span class="landing-acties"><button type="button" class="landing-inloggen" onclick="showView('auth')">Inloggen</button> of <button type="button" class="landing-inloggen" onclick="showView('register')">Profiel aanmaken</button></span></p>
-    <p class="landing-uitleg"><button type="button" class="landing-inloggen" onclick="showView('about')">Hoe werkt het?</button></p>
   </div>
+  </div>
+
+  <section class="landing-wat" aria-label="Over TalentTent">
+    <h2 class="landing-wat-kop">Wij houden van muziek maken</h2>
+    <p class="landing-wat-intro">Net als jij. Samen muziek maken is nog veel mooier. TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Dit vind je onder andere op TalentTent</p>
+    <ul class="landing-wat-lijst">
+      <li><b>Muzikanten bij jou in de buurt</b>Zie wie je nog niet kent.</li>
+      <li><b>Wie jouw nummers speelt</b>Zie met wie je meteen kunt spelen.</li>
+      <li><b>Het prikbord</b>Muzikanten zoeken en gevonden worden.</li>
+      <li><b>Je eigen pagina</b>Laat zien en horen wat je speelt.</li>
+    </ul>
+    <button class="btn btn-primary landing-wat-knop" onclick="showView('register')">Doe mee</button>
+    <p class="landing-deel-zin">We zijn nieuw, dus we hebben je hulp nodig om iedere muzikant in Nederland te bereiken.</p>
+    <button class="btn btn-ghost landing-wat-knop" onclick="deelTalentTent()">Deel TalentTent</button>
+  </section>
 </div>
 
 
@@ -1748,8 +1777,9 @@
     <div class="search-filters doc-view">
       <div class="panel-title scherm-titel">Over ons</div>
 
+
       <h2>Wat is TalentTent?</h2>
-      <p>TalentTent maakt je zichtbaar voor muzikanten bij jou in de buurt. Zo vind je eerder anderen om mee te jammen, te repeteren of op te treden.</p>
+      <p>TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Het is een online plek waar muzikanten elkaar kunnen vinden. Muzikanten bij jou in de buurt met wie je kan jammen, repeteren of optreden.</p>
       <h2>Voor wie?</h2>
       <p>Voor muzikanten vanaf 13 jaar, beginner of gevorderd. We zijn begonnen voor jonge muzikanten; ervaren muzikanten zijn net zo welkom.</p>
       <h2>Wat doen we?</h2>
@@ -2484,7 +2514,7 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261127c" as="script">
+<link rel="preload" href="core.js?v=20261206b" as="script">
 <link rel="preload" href="utils.js?v=20261205a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261203a" as="script">
 <link rel="preload" href="auth.js?v=20261120a" as="script">
@@ -2515,7 +2545,7 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261127c"></script>
+<script src="core.js?v=20261206b"></script>
 <script src="utils.js?v=20261205a"></script>
 <script src="veiligheid.js?v=20261203a"></script>
 <script src="auth.js?v=20261120a"></script>

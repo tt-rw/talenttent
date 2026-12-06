@@ -799,18 +799,23 @@ function closeNavMenu() {
 }
 
 
-function zetNavMap(open) {
-  const knop = document.getElementById('navVoorwaarden');
-  const lijst = document.getElementById('navVoorwaardenLijst');
-  if (!knop || !lijst) return;
-  knop.setAttribute('aria-expanded', open ? 'true' : 'false');
-  knop.classList.toggle('open', !!open);
-  lijst.hidden = !open;
+
+
+function zetNavMap(open, knop) {
+  const knoppen = knop ? [knop] : [...document.querySelectorAll('#navMenuDropdown .nav-menu-map')];
+  knoppen.forEach(k => {
+    const lijst = document.getElementById(k.getAttribute('aria-controls'));
+    if (!lijst) return;
+    k.setAttribute('aria-expanded', open ? 'true' : 'false');
+    k.classList.toggle('open', !!open);
+    lijst.hidden = !open;
+  });
 }
 function toggleNavMap(e) {
   if (e) e.stopPropagation();
-  const knop = document.getElementById('navVoorwaarden');
-  zetNavMap(knop?.getAttribute('aria-expanded') !== 'true');
+  const knop = e?.currentTarget;
+  if (!knop) return;
+  zetNavMap(knop.getAttribute('aria-expanded') !== 'true', knop);
 }
 
 
@@ -1579,9 +1584,13 @@ function magBewegen() {
   return !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let landingWasActief = false;
 function landingBijwerken() {
   const view = document.getElementById('view-landing');
   const actief = !!view && view.classList.contains('active');
+
+  if (actief && !landingWasActief) view.scrollTop = 0;
+  landingWasActief = actief;
   document.getElementById('appRoot')?.classList.toggle('landing-op-foto', actief);
   document.body.classList.toggle('landing-op-foto', actief);
   if (actief) {
@@ -1627,6 +1636,25 @@ function landingKlokStarten() {
   }, wacht);
 }
 document.addEventListener('visibilitychange', landingBijwerken);
+
+
+
+
+
+async function deelTalentTent() {
+  const data = { title: 'TalentTent', text: 'Hoe meer muzikanten, hoe beter. Zet jezelf ook op TalentTent.', url: 'https://talenttent.org/' };
+  if (navigator.share) {
+    try { await navigator.share(data); } catch (e) { if (!e || e.name !== 'AbortError') logCaught('deelTalentTent', e); }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(data.url);
+    showToast('Link gekopieerd naar klembord');
+  } catch (e) {
+    logCaught('deelTalentTent', e);
+    showToast('Kopiëren lukt niet op dit apparaat. Kopieer de link zelf: ' + data.url);
+  }
+}
 
 
 

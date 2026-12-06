@@ -2803,14 +2803,21 @@
 
 
 
+
+
+
   #view-landing.active {
-    display: flex;
-    flex-direction: column;
+    display: block;
     flex: none;
     height: calc(100vh - var(--onderbalk-hoogte));
     height: calc(100dvh - var(--onderbalk-hoogte));
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
   }
+  #view-landing.active::-webkit-scrollbar { display: none; }
   .landing-foto {
     position: relative;
     flex: 1;
@@ -2850,6 +2857,32 @@
   @keyframes landingZoom { from { transform: scale(1); } to { transform: scale(1.08); } }
   .landing-verloop { position: absolute; inset: 0; pointer-events: none; background: var(--foto-verloop); }
   .landing-kop { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px 16px; }
+
+
+
+  .landing-scherm { display: flex; flex-direction: column; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .landing-wat { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-start; padding: 72px 16px calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--foto-leeg); color: var(--op-foto); scroll-snap-align: start; scroll-snap-stop: always; }
+
+
+
+  .landing-wat > :first-child { margin-top: auto; }
+  .landing-wat > :last-child { margin-bottom: auto; }
+  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 12px; }
+  .landing-wat-intro { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+  .landing-wat-lijst li { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-wat-lijst b { display: block; font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--op-foto); }
+  .landing-wat-knop { width: 100%; margin-top: 24px; }
+
+  @media (max-height: 700px) {
+    .landing-wat { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .landing-wat-lijst { gap: 8px; margin-top: 16px; }
+    .landing-wat-knop, .landing-deel-zin { margin-top: 16px; }
+  }
+
+  .landing-deel-zin { margin-top: 24px; font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-deel-zin + .landing-wat-knop { margin-top: 12px; }
+  .landing-wat-knop.btn-ghost { color: var(--op-foto); border-color: var(--op-foto-zacht); }
   .landing-title {
     font-family: 'Inter', sans-serif;
     font-weight: 900;
@@ -2866,6 +2899,7 @@
     text-decoration-color: var(--merk);
     text-decoration-thickness: 6px;
     text-underline-offset: 6px;
+    text-decoration-skip-ink: none;
   }
   .landing-woord.uit { animation: landingWoordUit .28s ease-in forwards; }
   .landing-woord.in { animation: landingWoordIn .34s cubic-bezier(.2,.8,.2,1); }
@@ -2884,11 +2918,13 @@
   .landing-sub { font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--text); text-align: center; white-space: nowrap; }
   @media (max-width: 359px) { .landing-sub { font-size: 15px; line-height: var(--regel-15); } }
   .landing-knop { width: 100%; }
+
+
+  .landing-knop, .landing-wat-knop { font-size: 17px; line-height: var(--regel-17); }
   .landing-login { margin: 0; text-align: center; font-size: 12px; line-height: var(--regel-12); color: var(--muted); }
 
   .landing-acties { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }
   .landing-acties .landing-inloggen { margin: -12px 0; }
-  .landing-uitleg { margin: 12px 0 0; text-align: center; font-size: 12px; line-height: var(--regel-12); }
 
 
 
@@ -3038,6 +3074,8 @@
 
   .nav-menu-map-lijst { background: var(--tint); }
   .nav-menu-sub { padding-left: 32px; }
+
+  a.nav-menu-item { text-decoration: none; }
 
 
 
