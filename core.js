@@ -1667,6 +1667,53 @@ async function deelTalentTent() {
 
 
 
+const CONTACT_MAX = 1000;
+function openContactModal() {
+  clearFieldErrors('contactModal');
+  const tekst = document.getElementById('contactTekst');
+  tekst.value = '';
+  veldGroeit(tekst);
+  updateCharCounter('contactTekst', 'contactTekstCounter', CONTACT_MAX);
+  document.getElementById('contactEmail').value = currentUser?.email || '';
+  document.getElementById('contactModal').classList.add('visible');
+}
+
+function closeContactModal() {
+  document.getElementById('contactModal').classList.remove('visible');
+}
+
+async function verstuurContact() {
+  const tekstEl = document.getElementById('contactTekst');
+  const emailEl = document.getElementById('contactEmail');
+  const tekst = (tekstEl.value || '').trim();
+  const email = (emailEl.value || '').trim();
+  clearFieldErrors('contactModal');
+  const fouten = [];
+  if (!tekst) fouten.push([tekstEl, 'Typ je bericht']);
+  if (email && !emailFormaatGeldig(email)) fouten.push([emailEl, 'Vul een geldig e-mailadres in, bijvoorbeeld jouw@email.nl']);
+  if (showFieldErrors(fouten)) return;
+  const knop = document.getElementById('contactVerstuur');
+  if (knop.disabled) return;
+  knop.disabled = true;
+  try {
+    const { error } = await db.from('contactberichten').insert({ tekst, email: email || null });
+    if (error) throw error;
+  } catch (e) {
+
+    if (/^Er komen nu veel berichten binnen/i.test((e && e.message) || '')) showToast(e.message);
+    else { logCaught('verstuurContact', e); showToast(friendlyErrorMessage(e, 'je bericht versturen')); }
+    return;
+  } finally {
+    knop.disabled = false;
+  }
+  closeContactModal();
+  showToast('Bedankt, je bericht is verstuurd.');
+}
+
+
+
+
+
 
 function landingNaOpstart() {
   landingWacht = false;

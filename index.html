@@ -197,6 +197,8 @@
       </div>
       <button class="nav-menu-item" id="navAbout" onclick="closeNavMenu();showView('about')">Over ons</button>
 
+      <button class="nav-menu-item" id="navContact" onclick="closeNavMenu();openContactModal()">Contact</button>
+
 
       <button class="nav-menu-item" id="navLogout" onclick="closeNavMenu();navLoginClick()" style="display:none;">Uitloggen</button>
 
@@ -1797,7 +1799,7 @@
   <div class="search-wrap">
     <div class="search-filters doc-view">
       <div class="panel-title scherm-titel">Privacyverklaring</div>
-      <div class="doc-updated">Laatst bijgewerkt: 23 november 2026</div>
+      <div class="doc-updated">Laatst bijgewerkt: 6 december 2026</div>
 
       <h2>1. Wie zijn wij</h2>
       <p>TalentTent (talenttent.org) is een platform dat muzikanten met elkaar in contact brengt voor jams, repetities en optredens. TalentTent wordt beheerd door Ronald, als privépersoon.</p>
@@ -1823,6 +1825,7 @@
       </ul>
       <p>Ben je jonger dan 16 jaar? Dan bewaren we ook je voornaam en het e-mailadres van je ouder of verzorger, om hem of haar om toestemming te vragen. Die mail bevat een persoonlijke link. De link is 14 dagen geldig en werkt één keer.</p>
       <p>Als je een band aanmaakt, verzamelen we vergelijkbare gegevens over die band.</p>
+      <p>Stuur je ons een bericht via Contact, dan komen je bericht en, als je dat invult, je e&#8209;mailadres als mail bij ons binnen. We gebruiken ze alleen om je te antwoorden en halen ze na 30 dagen uit de app.</p>
       <p>We plaatsen zelf geen cookies en volgen je niet. De app bewaart alleen technisch noodzakelijke gegevens in je browser (bijvoorbeeld of je een lijst- of kaartweergave wilt, of je voortgang bij het aanmelden). Die blijven op je eigen apparaat en worden niet naar ons verstuurd. Gebruik je een onderdeel dat van een andere partij komt, dan maakt je browser contact met die partij en ziet die partij je IP-adres. Zie hoofdstuk 7.</p>
 
       <h2>3. Waarom we deze gegevens gebruiken</h2>
@@ -2292,6 +2295,32 @@
 
 
 
+
+
+
+<div class="modal-overlay" id="contactModal" data-close="closeContactModal" onclick="if(event.target===this)closeContactModal()">
+  <div class="modal-box modal-box-md">
+    <div class="filter-title" style="margin-bottom:4px;">Contact</div>
+    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Een vraag, een idee of werkt er iets niet? Laat het ons weten.</p>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label for="contactTekst">Je bericht</label>
+      <textarea id="contactTekst" placeholder="Typ hier je bericht" maxlength="1000" style="width:100%;" oninput="updateCharCounter('contactTekst','contactTekstCounter',1000)"></textarea>
+    </div>
+    <div id="contactTekstCounter" class="teken-teller" hidden></div>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label for="contactEmail">Je e&#8209;mailadres (als je antwoord wilt)</label>
+      <input type="email" id="contactEmail" placeholder="jouw@email.nl" maxlength="254" autocomplete="email">
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeContactModal()">Annuleren</button>
+      <button class="btn btn-primary" id="contactVerstuur" onclick="verstuurContact()">Versturen</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="meldModal" data-close="closeMeldModal" onclick="if(event.target===this)closeMeldModal()">
   <div class="modal-box modal-box-md">
     <div class="filter-title" id="meldTitel" style="margin-bottom:4px;">Melden</div>
@@ -2514,7 +2543,7 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261206c" as="script">
+<link rel="preload" href="core.js?v=20261206e" as="script">
 <link rel="preload" href="utils.js?v=20261205a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261203a" as="script">
 <link rel="preload" href="auth.js?v=20261120a" as="script">
@@ -2545,7 +2574,7 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261206c"></script>
+<script src="core.js?v=20261206e"></script>
 <script src="utils.js?v=20261205a"></script>
 <script src="veiligheid.js?v=20261203a"></script>
 <script src="auth.js?v=20261120a"></script>

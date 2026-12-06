@@ -10185,7 +10185,7 @@ window.TT_STUB.fnAntwoord = {};
             page.click("#navMenuBtn")
             page.wait_for_timeout(120)
             d = page.evaluate(JS88, [ingelogd88])
-            verwacht = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
+            verwacht = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Over ons", "Contact", "Uitloggen" if ingelogd88 else "Inloggen"]
             check(f"{soort88}: het menu toont {' · '.join(verwacht)}, met de map dicht",
                   d["open"] and d["namen"] == verwacht and d["uitgeklapt"] == "false" and d["lijstVerborgen"] is True, json.dumps(d, ensure_ascii=False))
             check(f"{soort88}: geen lijn boven de eerste rij en elke rij is 44px hoog",
@@ -10193,7 +10193,7 @@ window.TT_STUB.fnAntwoord = {};
             if page.query_selector("#navVoorwaarden"): page.click("#navVoorwaarden")
             page.wait_for_timeout(400)  # TT-517 fase 9: de tik veert 0,31 s; meet de rij daarna
             d = page.evaluate(JS88, [ingelogd88])
-            verwacht_open = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Gebruiksvoorwaarden", "Privacyverklaring", "Gedragscode", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
+            verwacht_open = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Gebruiksvoorwaarden", "Privacyverklaring", "Gedragscode", "Over ons", "Contact", "Uitloggen" if ingelogd88 else "Inloggen"]
             check(f"{soort88}: een tik op Voorwaarden klapt de drie items open, het menu blijft open",
                   d["open"] and d["namen"] == verwacht_open and d["uitgeklapt"] == "true" and d["lijstVerborgen"] is False
                   and all(h == 44 for h in d["hoogtes"]), json.dumps(d, ensure_ascii=False))
@@ -14815,8 +14815,8 @@ def blok_tt543():
     privacy = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
-    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 23 november 2026 (TT-695; daarvoor 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 23 november 2026" in privacy, "")
+    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 6 december 2026 (TT-736; daarvoor 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -18747,8 +18747,8 @@ def blok_tt543_onderdeel9():
     check("F1 E: privacyverklaring hoofdstuk 3 zegt alleen door te geven aan de partijen in hoofdstuk 7; cloud86 staat in hoofdstuk 7; geen zin over advertenties",
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
-    check("de datum 'Laatst bijgewerkt': voorwaarden en privacyverklaring 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 23 november 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+    check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
+          "Laatst bijgewerkt: 6 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19654,7 +19654,7 @@ def blok_bundel_e():
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 23 november 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
@@ -23992,6 +23992,104 @@ S.rpcResults.tt_prikbord = () => [{ id: 'o1', plaatser_id: 'm2', naam: 'Daan', i
     check("geen paginafouten in blok 188", not fouten, "; ".join(fouten)[:300])
 
 
+def blok_tt736():
+    # TT-736 (besluit Ronald 06-12-2026: "ad 1. ja", op beeld): Contact in het menu, onder Over ons,
+    # voor iedereen. Een venster met "Je bericht" en "Je e-mailadres (als je antwoord wilt)"; ingelogd
+    # staat het e-mailadres er al in. Het bericht gaat naar de tabel contactberichten (de database
+    # mailt het naar contact@); daarna "Bedankt, je bericht is verstuurd." (Ronald 06-12-2026: "ja"). De grens van 10 per uur toont de
+    # zin van de database, zonder regel in het foutenlog.
+    print("\nBlok 189 — TT-736: Contact in het menu, het venster, de fouten bij de velden en de grens")
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
+    check("de privacyverklaring noemt Contact: bericht en e-mailadres alleen om te antwoorden, 30 dagen in de app",
+          "Stuur je ons een bericht via Contact" in privacy and "alleen om je te antwoorden" in privacy and "na 30 dagen uit de app" in privacy, "")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, u = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (360, 390):
+            ctx = browser.new_context(viewport={"width": breed, "height": 800}, color_scheme="dark", is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(1200)
+            pg.tap("#navMenuBtn")
+            pg.wait_for_timeout(300)
+            pg.tap("#navContact")
+            pg.wait_for_timeout(500)
+            u[breed] = pg.evaluate(r"""async () => {
+              const w = (ms = 400) => new Promise(r => setTimeout(r, ms)), S = window.TT_STUB, u = {};
+              const m = document.getElementById('contactModal'), r = el => el.getBoundingClientRect();
+              const vlak = document.getElementById('contactTekst'), mail = document.getElementById('contactEmail');
+              const rij = m.querySelector('.btn-row'), knoppen = [...rij.querySelectorAll('.btn')];
+              const toast = () => (document.querySelector('.app-toast.visible, .app-toast.show') || document.querySelector('.app-toast') || {}).textContent || '';
+              const fout = el => { const f = el.closest('.field'); const msg = f && f.querySelector('.field-msg'); return msg ? msg.textContent.trim() : ''; };
+              u.menuDicht = !document.getElementById('navMenuDropdown').classList.contains('visible');
+              u.open = m.classList.contains('visible');
+              u.titel = m.querySelector('.filter-title').textContent.trim();
+              u.labels = [...m.querySelectorAll('label')].map(l => l.textContent.trim());
+              u.mailLeeg = mail.value === '';
+              u.knoppen = knoppen.map(k => k.textContent.trim());
+              u.knopHoog = knoppen.map(k => Math.round(r(k).height));
+              u.gatVoorKnoppen = Math.round(r(rij).top - r(mail).bottom);
+              u.breed = document.documentElement.scrollWidth <= innerWidth;
+              // 1. leeg versturen
+              const voor = S.calls.length;
+              verstuurContact(); await w();
+              u.leegFout = fout(vlak); u.leegRood = vlak.getAttribute('aria-invalid');
+              u.leegGeenAanroep = !S.calls.slice(voor).some(c => c.table === 'contactberichten');
+              // 2. verkeerd e-mailadres
+              vlak.value = 'Hoi, een idee'; vlak.dispatchEvent(new Event('input')); mail.value = 'geen-mail';
+              verstuurContact(); await w();
+              u.mailFout = fout(mail); u.vlakFoutWeg = fout(vlak) === '';
+              // 3. de grens van de database: de zin, geen foutenlog, venster blijft open
+              mail.value = '';
+              S.errors['contactberichten'] = { code: 'P0001', message: 'Er komen nu veel berichten binnen. Probeer het over een uur nog eens.' };
+              const voorLog = S.calls.filter(c => c.table === 'app_error_log').length;
+              await verstuurContact(); await w(300);
+              u.grensToast = toast(); u.grensOpen = m.classList.contains('visible');
+              u.grensGeenLog = S.calls.filter(c => c.table === 'app_error_log').length === voorLog;
+              delete S.errors['contactberichten'];
+              // 4. goed versturen
+              S.data.contactberichten = [];
+              vlak.value = '  Hoi, kunnen jullie een filter op leeftijd maken?  '; mail.value = ' jan@voorbeeld.nl ';
+              await verstuurContact(); await w(300);
+              u.rij = S.data.contactberichten.map(x => ({ tekst: x.tekst, email: x.email }));
+              u.dicht = !m.classList.contains('visible');
+              u.bedankt = toast();
+              // 5. ingelogd: het e-mailadres staat er al in; opnieuw open is het bericht leeg
+              currentUser = { id: 'u1', email: 'lid@voorbeeld.nl' };
+              openContactModal(); await w();
+              u.ingelogdMail = mail.value; u.weerLeeg = vlak.value === '' && fout(vlak) === '' && fout(mail) === '';
+              closeContactModal(); currentUser = null;
+              return u; }""")
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    for breed, d in u.items():
+        check(f"{breed}: een tik op Contact sluit het menu en opent het venster Contact met Je bericht en Je e-mailadres (als je antwoord wilt)",
+              d["menuDicht"] and d["open"] and d["titel"] == "Contact" and d["labels"] == ["Je bericht", "Je e‑mailadres (als je antwoord wilt)"] and d["mailLeeg"], j(d))
+        check(f"{breed}: Annuleren en Versturen, 44 hoog, 16 onder het e-mailadres; niets breder dan het scherm",
+              d["knoppen"] == ["Annuleren", "Versturen"] and d["knopHoog"] == [44, 44] and d["gatVoorKnoppen"] == 16 and d["breed"], j(d))
+        check(f"{breed}: leeg versturen geeft 'Typ je bericht' onder het veld, rode rand, en gaat niet naar de database",
+              d["leegFout"] == "Typ je bericht" and d["leegRood"] == "true" and d["leegGeenAanroep"], j(d))
+        check(f"{breed}: een verkeerd e-mailadres geeft de vaste tekst onder het veld; de fout bij het bericht is weg",
+              d["mailFout"] == "Vul een geldig e-mailadres in, bijvoorbeeld jouw@email.nl" and d["vlakFoutWeg"], j(d))
+        check(f"{breed}: de grens van de database toont zijn zin, het venster blijft open, geen regel in het foutenlog",
+              d["grensToast"] == "Er komen nu veel berichten binnen. Probeer het over een uur nog eens." and d["grensOpen"] and d["grensGeenLog"], j(d))
+        check(f"{breed}: versturen schrijft één rij met het bericht en het e-mailadres zonder spaties; het venster sluit met 'Bedankt, je bericht is verstuurd.' (besluit Ronald 06-12-2026: ja)",
+              d["rij"] == [{"tekst": "Hoi, kunnen jullie een filter op leeftijd maken?", "email": "jan@voorbeeld.nl"}] and d["dicht"] and d["bedankt"] == "Bedankt, je bericht is verstuurd.", j(d))
+        check(f"{breed}: ingelogd staat het e-mailadres van het account er al in; opnieuw open is alles leeg en zonder fout",
+              d["ingelogdMail"] == "lid@voorbeeld.nl" and d["weerLeeg"], j(d))
+    check("geen paginafouten in blok 189", not fouten, "; ".join(fouten)[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -24078,6 +24176,7 @@ BLOKKEN = [
     blok_tt720,
     blok_tt735,
     blok_tt737,
+    blok_tt736,
 ]
 
 
