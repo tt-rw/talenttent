@@ -3385,8 +3385,19 @@ async function kaartMaken(g, beeld) {
   x.fillStyle = kleur;
   x.font = `900 ${n}px Inter`;
   x.fillText(g.naam, KAART_MARGE, naamBasis);
-  x.font = `400 ${r}px Inter`;
-  x.fillText(g.regel, KAART_MARGE, kaartBasis(regelBoven, r, 1.5));
+
+
+
+  let regel = { tekst: g.regel, f: r };
+  if (Array.isArray(g.regel)) {
+    const vast = g.regel.slice(-1), rest = g.regel.slice(0, -1);
+    x.font = `400 ${r}px Inter`;
+    let n = rest.length;
+    while (n > 0 && x.measureText([...rest.slice(0, n), ...vast].join(' · ')).width > ruimte) n--;
+    regel = kaartRegel(x, [...rest.slice(0, n), ...vast], 400, r, ruimte);
+  }
+  x.font = `400 ${regel.f}px Inter`;
+  x.fillText(regel.tekst, KAART_MARGE, kaartBasis(regelBoven, r, 1.5));
 
 
   const vlakMidden = (H + W) / 2;
@@ -3403,10 +3414,13 @@ async function kaartMaken(g, beeld) {
 
   const breed = merkX - 40 - KAART_MARGE;
   const wat = kaartRegel(x, g.wat || [], 700, M.wat, breed);
-  const zoekt = (g.zoekt || []).length;
+
+
+  const pil = g.pil ? [g.pil] : (g.zoekt || []).map((z, i) => (i ? '' : 'Zoekt ') + String(z).toLocaleLowerCase('nl'));
+  const zoekt = pil.length;
   const padX = M.onder * 0.6, padY = M.onder * 0.3;
   const onder = zoekt
-    ? kaartRegel(x, g.zoekt.map((z, i) => (i ? '' : 'Zoekt ') + String(z).toLocaleLowerCase('nl')), 700, M.onder, breed - 2 * padX)
+    ? kaartRegel(x, pil, 700, M.onder, breed - 2 * padX)
     : kaartRegel(x, g.onder || [], 400, M.onder, breed);
   const hWat = wat.tekst ? wat.f * 1.25 : 0;
   const hOnder = !onder.tekst ? 0 : zoekt ? onder.f * 1.25 + 2 * padY : onder.f * 1.3;

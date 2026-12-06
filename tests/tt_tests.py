@@ -82,6 +82,14 @@ results = []
 UITLEG_GOED = {"naamEenRegel": True, "letter": ["12px"], "kleurAlsTegel": True, "minstens44": True, "hoogteUitleg": [50, 50, 50], "onderNaam": True}  # TT-605: elke stand heeft een uitleg  # 50px: 6 + 22 + 0 + 16 + 6 (TT-543 laag 3, 3-12 A; was 58px met 8px)
 
 
+def korte_link(url, soort, doel, codes):
+    """TT-394 (besluiten Ronald 06-12-2026: "B" en "ad 1. ja"): de link eindigt op #<letter>/<code> van zes tekens,
+    en de code hoort bij precies die soort en dat id (de stub onthoudt welke code hij gaf)."""
+    m = re.search(r"#([opb])/([2-9a-hjkmnp-zA-HJ-NP-Z]{6})$", url or "")
+    return bool(m) and m.group(1) == {"oproep": "o", "profiel": "p", "band": "b"}[soort] \
+        and (codes or {}).get(m.group(2)) == {"soort": soort, "id": doel}
+
+
 def check(name, ok, detail=""):
     results.append((name, bool(ok), detail))
     mark = "GESLAAGD" if ok else "GEZAKT  "
@@ -5797,6 +5805,7 @@ window.TT_STUB.fnAntwoord = {};
           delete S.rpcResults.tt_get_musicians_public; delete S.rpcResults.tt_get_bands_public;
           Object.defineProperty(navigator, 'share', { configurable: true, value: was.share });
           Object.defineProperty(navigator, 'canShare', { configurable: true, value: was.canShare });
+          uit.codes = TT_STUB.deelCodes; // TT-394: welke korte code bij welk profiel
           return uit;
         }""")
         for naam50, v in (("Mijn Profiel", d50["mijnProfiel"]), ("muzikantvenster", d50["ander"]),
@@ -5827,9 +5836,10 @@ window.TT_STUB.fnAntwoord = {};
             check(f"{naam50}: het deelteken zelf staat recht onder de hamburger (TT-668; hooguit 1,5px) en niet tegen de rand van de hoes",
                   v["inktOnderKruis"] is not None and abs(v["inktOnderKruis"]) <= 1.5 and v["randAfstand"] >= 8, json.dumps(v))
         check("geen voetbalk meer op het profielscherm (TT-543 onderdeel 3 en 6: de knop staat onder de bio)", d50["eigenVoet"] == "", d50["eigenVoet"][:120])
-        check("een tik deelt de juiste link: #profiel/m1, #profiel/m2, #band/b2",
-              d50["mijnProfiel"]["url"] == "#profiel/m1" and d50["ander"]["url"] == "#profiel/m2"
-              and d50["band"]["url"] == "#band/b2", json.dumps([d50[k]["url"] for k in d50 if isinstance(d50[k], dict)]))
+        check("een tik deelt de juiste korte link (TT-394): #p/<code> van m1 en m2, #b/<code> van b2",
+              korte_link(d50["mijnProfiel"]["url"], "profiel", "m1", d50["codes"]) and korte_link(d50["ander"]["url"], "profiel", "m2", d50["codes"])
+              and korte_link(d50["band"]["url"], "band", "b2", d50["codes"]),
+              json.dumps([d50[k].get("url") for k in d50 if isinstance(d50[k], dict) and k != "codes"] + [d50["codes"]]))
         check("het deelicoon heeft een aria-label voor een schermlezer",
               d50["mijnProfiel"]["label"] == "Deel dit profiel" and d50["band"]["label"] == "Deel dit bandprofiel",
               json.dumps([d50["mijnProfiel"]["label"], d50["band"]["label"]]))
@@ -7584,6 +7594,7 @@ window.TT_STUB.fnAntwoord = {};
           Object.defineProperty(navigator, 'share', { configurable: true, value: was.share });
           Object.defineProperty(navigator, 'canShare', { configurable: true, value: was.canShare });
           delete S.rpcResults.tt_get_musicians_public;
+          uit.codes = TT_STUB.deelCodes; // TT-394: welke korte code bij welk profiel
           return uit;
         }""")
         j67 = json.dumps(d67, ensure_ascii=False)
@@ -7592,8 +7603,8 @@ window.TT_STUB.fnAntwoord = {};
               and d67["standaard"]["stap"] == {"view": "profiel", "id": "m3"} and d67["standaard"]["deelRpc"] == 0, j67)
         check("verversen houdt het profiel",
               d67["naVervers"]["naam"] == "sanne" and not d67["naVervers"]["leeg"], j67)
-        check("Delen via link is weg (7c): het deelicoon op je eigen profiel vraagt niets vooraf en deelt #profiel/<id>",
-              d67["vraag"] is False and (d67["gedeeld"] or "").endswith("#profiel/m3"), j67)
+        check("Delen via link is weg (7c): het deelicoon op je eigen profiel vraagt niets vooraf en deelt de korte link #p/<code> (TT-394)",
+              d67["vraag"] is False and korte_link(d67["gedeeld"], "profiel", "m3", d67["codes"]), j67)
         check("een profiel dat er niet is: 'Dit profiel bestaat niet meer' met één knop naar Zoeken (de tekst 'niet beschikbaar' is weg)",
               d67["weg"]["leeg"] and d67["weg"]["kop"] == "Dit profiel bestaat niet meer"
               and d67["weg"]["tekst"] == "Het account is verwijderd, of de link klopt niet." and d67["weg"]["knop"] == "Naar Zoeken", j67)
@@ -7698,6 +7709,7 @@ window.TT_STUB.fnAntwoord = {};
           delete S.rpcResults.tt_get_bands_public;
           hasOwnProfile = was.hasOwnProfile; myMusicianId = was.myMusicianId;
           showView('about');
+          uit.codes = TT_STUB.deelCodes; // TT-394: welke korte code bij welk profiel
           return uit;
         }""")
         j68 = json.dumps(d68, ensure_ascii=False)
@@ -7714,8 +7726,8 @@ window.TT_STUB.fnAntwoord = {};
         check("beheerder, lid en bezoeker openen de band via een link, elk met deelicoon; de beheerder heeft geen ⋯-menu (1d)",
               all(d68[k]["naam"] == "Zoutwater" and not d68[k]["leeg"] and d68[k]["deel"] == 1 for k in ("beheerderLink", "lidLink", "bezoekerLink"))
               and d68["beheerderLink"]["menu"] == [], j68)
-        check("delen vraagt niets meer vooraf en deelt #band/<id>; de app vraagt de delen-stand niet meer op (tt_band_delen)",
-              d68["vraag"] is False and (d68["gedeeld"] or "").endswith("#band/b8") and d68["deelRpc"] == 0, j68)
+        check("delen vraagt niets meer vooraf en deelt de korte link #b/<code> (TT-394); de app vraagt de delen-stand niet meer op (tt_band_delen)",
+              d68["vraag"] is False and korte_link(d68["gedeeld"], "band", "b8", d68["codes"]) and d68["deelRpc"] == 0, j68)
         check("terug van een band naar Zoeken (history.back) doet wat bij een muzikant",
               d68["terug"]["view"] == "search", j68)
         src68 = "".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ["index.html"] + JS_FILES)
@@ -13017,6 +13029,7 @@ def blok_tt517_fase8():
           const d = window.__gedeeld[0] || {}; return { url: d.url, files: (d.files || []).length, ms: Math.round(performance.now() - t0) }; }""")
         page.wait_for_timeout(1500)
         staat.update(wacht=0)
+        res["codes"] = page.evaluate("() => TT_STUB.deelCodes")  # TT-394: welke korte code bij welk profiel
         ctx.close()
         # 5. Computer zonder deelmenu: de link naar het klembord, de kaart bij de downloads.
         ctx, page = nieuw(1280, False)
@@ -13057,7 +13070,7 @@ def blok_tt517_fase8():
     check("de hoes draagt de tekst van de kaart: naam, leeftijd en plaats, instrumenten, genres",
           t["kaart"] == {"id": "m2", "naam": "noorbas", "regel": "15 jaar · Den Haag", "wat": ["Basgitaar"], "onder": ["Funk", "Jazz", "Pop"]}, json.dumps(t["kaart"]))
     check("telefoon: één tik opent het deelmenu met de kaart en de link samen",
-          t["aantal"] == 1 and t["url"] and t["url"].endswith("#profiel/m2") and t["bestand"] == {"naam": "talenttent-noorbas.jpg", "type": "image/jpeg"}
+          t["aantal"] == 1 and korte_link(t["url"], "profiel", "m2", res["codes"]) and t["bestand"] == {"naam": "talenttent-noorbas.jpg", "type": "image/jpeg"}
           and t["tekst"] == "Bekijk het profiel van noorbas op TalentTent." and t["klembord"] == 0, json.dumps({k: t[k] for k in ("aantal", "url", "bestand", "tekst", "klembord")}))
     check("de kaart is vierkant, 1080 x 1080", bool(t["meting"]) and t["meting"]["maat"] == [1080, 1080], json.dumps(t["meting"] and t["meting"]["maat"]))
     a = res["anon"]
@@ -13069,18 +13082,18 @@ def blok_tt517_fase8():
           bool(t["echteFoto"] and "ruit" in t["echteFoto"] and t["meting"] and t["meting"]["sprong"] < 10 and res["echt"]["sprong"] > 60),
           json.dumps({"wazig": t["meting"] and t["meting"]["sprong"], "echt": res["echt"]["sprong"]}))
     b = res["band"]
-    check("de band: genres, plaats en wat hij zoekt op de hoes; de link #band/b2 en de kaart talenttent-ypenburg-groove.jpg",
+    check("de band: genres, plaats en wat hij zoekt op de hoes; de korte link #b/<code> van b2 (TT-394) en de kaart talenttent-ypenburg-groove.jpg",
           b["kaart"] == {"id": "b2", "naam": "Ypenburg Groove", "regel": "Den Haag", "wat": ["Funk", "Rock"], "onder": [], "zoekt": ["Keyboard", "Zang"]}
-          and b["url"] and b["url"].endswith("#band/b2") and b["bestand"] == "talenttent-ypenburg-groove.jpg", json.dumps(b)[:400])
+          and korte_link(b["url"], "band", "b2", res["codes"]) and b["bestand"] == "talenttent-ypenburg-groove.jpg", json.dumps(b)[:400])
     check("de band die iemand zoekt: de pil in warmgeel onder de genres; zonder foto de schijnwerper in de hoes",
           bool(b["meting"]) and b["meting"]["geel"] > 150 and b["meting"]["geelHoes"] > 200, json.dumps(b["meting"] and {k: b["meting"][k] for k in ("geel", "geelHoes")}))
     check("lukt de kaart niet, dan gaat de link zonder kaart, zoals eerder (geen stille knop)",
-          res["fout"]["aantal"] == 1 and res["fout"]["url"].endswith("#profiel/m2") and res["fout"]["files"] == 0, json.dumps(res["fout"]))
+          res["fout"]["aantal"] == 1 and korte_link(res["fout"]["url"], "profiel", "m2", res["codes"]) and res["fout"]["files"] == 0, json.dumps(res["fout"]))
     check("duurt de kaart te lang, dan gaat na 3 seconden de link zonder kaart",
           res["traag"]["url"] and res["traag"]["files"] == 0 and 2900 <= res["traag"]["ms"] <= 3600, json.dumps(res["traag"]))
     c = res["computer"]
     check("computer zonder deelmenu: de link op het klembord, de kaart bij de downloads, de melding van het besluit",
-          len(c["klembord"]) == 1 and c["klembord"][0].endswith("#profiel/m2") and c["naam"] == "talenttent-noorbas.jpg"
+          len(c["klembord"]) == 1 and korte_link(c["klembord"][0], "profiel", "m2", res["codes"]) and c["naam"] == "talenttent-noorbas.jpg"
           and c["bytes"] == "ffd8ff" and c["toast"] == "Link gekopieerd. Je kaart staat bij je downloads.", json.dumps(c))
     cf = res["computerFout"]
     check("computer, de kaart lukt niet: de link op het klembord met \"Link gekopieerd naar klembord\"",
@@ -22490,8 +22503,8 @@ S.data.prikbord_zoek = [];
           and mj["hoogO8"] == [44, 44, 44, 44], j(mj))
     check("TT-396 deel 4: de melding na Verlengen noemt geen datum (besluit Ronald 26-11-2026, sessie 221: \"ja,\")",
           mj["melding"] == "Verlengd. Je oproep staat weer bovenaan.", j(mj["melding"]))
-    check("TT-396 deel 4 en 5: Oproep bekijken opent je oproep zoals hij online staat, zonder Bekijk de kandidaten (deel 5: \"ja, want die staan dan al in je lijst\"); terug naar Mijn Oproepen, de kaart nog open",
-          mj["bekijk"]["laag"] == "oproep" and mj["bekijk"]["knop"] == "" and mj["terug"] == [None, "mijn", True]
+    check("TT-396 deel 4 en 5: Oproep bekijken opent je oproep zoals hij online staat, zonder Bekijk de kandidaten (deel 5: \"ja, want die staan dan al in je lijst\"; TT-394, 06-12-2026: alleen \"Deel je oproep\"); terug naar Mijn Oproepen, de kaart nog open",
+          mj["bekijk"]["laag"] == "oproep" and mj["bekijk"]["knop"] == "Deel je oproep" and mj["terug"] == [None, "mijn", True]
           and (mj.get("bekijkVraag") or {}).get("p_id") == "o9", j([mj["bekijk"], mj["terug"], mj.get("bekijkVraag")]))
     check("TT-396 deel 4: op de oproep na verlengen \"Geplaatst op\" met de dag van verlengen, nooit de afloopdatum",
           mj["datumVerlengd"][0] == mj["datumVerlengd"][1] and "Verlengd" not in mj["datumVerlengd"][0] and "Verlengd" not in (mj["bekijk"]["datum"] or "x"), j(mj["datumVerlengd"]))
@@ -22838,8 +22851,8 @@ S.data.prikbord_zoek = [];
     check("TT-396 sessie 212: je eigen oproep staat niet in de lijst op het prikbord; een oproep van je band van een ander bandlid wel (besluiten Ronald 25-11-2026: \"waarom staat mijn oproep tussen oproepen van anderen?\" en \"ad 1. ja\")",
           "o20" not in u["lijst"]["ids"] and "o21" in u["lijst"]["ids"] and u["lijst"]["aantal"] == "%d oproepen" % len(u["lijst"]["ids"])
           and u["lijst"]["duiding"] == "Oproepen van anderen.", j(u["lijst"]))
-    check("TT-396 sessie 212: onder een oproep van je band die een ander bandlid plaatste, staat geen knop; je eigen oproep (van buiten geopend) houdt Bekijk de kandidaten",
-          u["bandAnder"]["knoppen"] == 0 and u["eigenVanBuiten"] == ["Bekijk de kandidaten"], j([u["bandAnder"], u["eigenVanBuiten"]]))
+    check("TT-396 sessie 212: onder een oproep van je band die een ander bandlid plaatste, alleen \"Deel je oproep\" (TT-394, 06-12-2026); je eigen oproep (van buiten geopend) houdt Bekijk de kandidaten, onder \"Deel je oproep\"",
+          u["bandAnder"]["knoppen"] == 1 and u["eigenVanBuiten"] == ["Deel je oproep", "Bekijk de kandidaten"], j([u["bandAnder"], u["eigenVanBuiten"]]))
     check("TT-396 sessie 212 ad 3: een dubbele oproep geeft bij de knop onder het formulier een fout onder Instrument met de titel van je oproep; geen melding bovenin (\"eens. maar niet een kleine popup bovenin\")",
           u["dubbel"]["laag"] == "plaatsen" and u["dubbel"]["fout"] and not u["dubbel"]["toast"]
           and u["dubbel"]["tekst"] == 'Je hebt al de oproep "%s". Pas die aan bij Mijn Oproepen.' % u["dubbel"]["titel"], j(u["dubbel"]))
@@ -24090,6 +24103,225 @@ def blok_tt736():
     check("geen paginafouten in blok 189", not fouten, "; ".join(fouten)[:300])
 
 
+def blok_tt394():
+    # TT-394 (besluiten Ronald 06-12-2026: "ja" en "A"): een oproep doorsturen. Onder de hoofdknop "Deel deze oproep",
+    # omlijnd, over de hele breedte, 12 eronder (zoals "Deel TalentTent" onder "Doe mee"). Bij je eigen oproep (en een
+    # oproep van je band) is "Deel je oproep" de hoofdknop; van buiten geopend staat "Bekijk de kandidaten" eronder.
+    # Een tik deelt de kaart met de link #prikbord/<id>, zoals een profiel; een tweede tik tijdens het maken doet niets.
+    print("\nBlok 190 — TT-394: een oproep doorsturen, de knoppen, de kaart en de link")
+    stub_js = open(STUB, encoding="utf-8").read()
+    init = r"""
+const S = window.TT_STUB;
+const L = [{id:'o1', soort:'gezocht', doelen:['band','jammen'], instrumenten:['Basgitaar'], elk_instrument:false, zang_vorm:null,
+  leeftijden:[], vakken:{wie:'Wij zijn Kortsluiting, een rockband uit Delft.'}, media_gewenst:false,
+  geplaatst_op:new Date(Date.now()-864e5).toISOString(), verlengd_op:null, loopt_tot:new Date(Date.now()+59*864e5).toISOString(),
+  plaatser_id:'m2', band_id:'b1', naam:'Kortsluiting', plaatser_naam:'Kees', plaatser_instrument:'Elektrische gitaar', leeftijd:null, leden_min:17, leden_max:19,
+  plaats:'Delft', km:null, straal_km:null, foto:null, genres:['Rock','Indie'], band_soort:'beide', gedeeld:0, eigen:false, gereageerd:false},
+ {id:'o2', soort:'beschikbaar', doelen:['invallen'], instrumenten:['Basgitaar'], elk_instrument:false, zang_vorm:null,
+  leeftijden:[], vakken:{wie:'Ik val graag in.'}, media_gewenst:false, geplaatst_op:new Date().toISOString(), verlengd_op:null,
+  loopt_tot:new Date(Date.now()+59*864e5).toISOString(), plaatser_id:'m3', band_id:null, naam:'Mila', plaatser_naam:'Mila', plaatser_instrument:'Basgitaar',
+  leeftijd:22, plaats:'Rijswijk', km:null, straal_km:null, foto:null, genres:['Funk'], band_soort:null, gedeeld:0, eigen:false, gereageerd:false}];
+S.rpcResults.tt_prikbord = (a) => a.p_id ? L.filter(x => x.id === a.p_id) : L;
+window.__L = L;
+"""
+    fouten, u = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (360, 390):
+            ctx = browser.new_context(viewport={"width": breed, "height": 800}, color_scheme="dark", is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            # Het beeld van de kaart: de openbare functie van de database (zonder foto).
+            ctx.route("**/rest/v1/rpc/tt_get_bands_public**", lambda r: r.fulfill(status=200, content_type="application/json", body='[{"id":"b1","avatar_url":null}]'))
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js + init))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html#prikbord/o1", wait_until="load")
+            pg.wait_for_timeout(1800)
+            u[breed] = pg.evaluate(r"""async () => {
+              const w = (ms = 300) => new Promise(r => setTimeout(r, ms)), L = window.__L, u = {};
+              const knoppen = () => [...document.querySelectorAll('#pbOproepInhoud .pb-knop')];
+              const vorm = () => knoppen().map(k => { const r = k.getBoundingClientRect();
+                return { t: k.textContent.trim(), hoofd: k.classList.contains('btn-primary'), rand: k.classList.contains('btn-ghost'),
+                         l: Math.round(r.left), b: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), onder: Math.round(r.bottom) }; });
+              const open = async (id) => { pbOpenOproep(id); await w(200); return vorm(); };
+              u.link = { laag: pbLaag, knoppen: vorm() };
+              u.beschikbaar = await open('o2');
+              myMusicianId = 'm2'; pbTab = 'mijn'; u.eigenMijn = await open('o1');
+              pbTab = 'alle'; u.eigenBuiten = await open('o1');
+              myMusicianId = 'm9'; const o1 = pbLijst.find(x => x.id === 'o1'); o1.eigen = true; u.bandEigen = await open('o1'); o1.eigen = false;
+              u.voorbeeld = pbOproepHTML(L[0], true).includes('pbDelen');
+              u.kaart = [pbKaart(L[0]), pbKaart(L[1]), pbKaart(Object.assign({}, L[0], { elk_instrument: true, instrumenten: [] }))];
+              const doek = document.createElement('canvas').getContext('2d');
+              // Een lange regel: de kaart zelf, en de tekst zoals hij getekend wordt.
+              const echt = CanvasRenderingContext2D.prototype.fillText, getekend = [];
+              CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { getekend.push([t, this.measureText(t).width]); return echt.call(this, t, ...r); };
+              await kaartMaken({ naam: 'Kortsluiting', regel: ['Singer-songwriter', 'Hip-hop', 'Rock', 'Alphen aan den Rijn'], wat: ['Band'], pil: 'Zoekt bassist' }, null);
+              CanvasRenderingContext2D.prototype.fillText = echt;
+              const rg = getekend.find(([t]) => t.includes('Alphen')) || ['', 9999];
+              u.regel = { tekst: rg[0], past: rg[1] <= 1080 - 2 * 48 };
+              // Een tik: het deelmenu krijgt de kaart en de link; een tweede tik tijdens het maken doet niets.
+              Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+              const gedeeld = [];
+              Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { gedeeld.push(d); return Promise.resolve(); } });
+              await open('o1');
+              const deel = knoppen().find(k => k.textContent.trim() === 'Deel deze oproep');
+              deel.click(); deel.click();
+              for (let i = 0; i < 80 && !gedeeld.length; i++) await w(50);
+              await w(300);
+              const d = gedeeld[0] || {};
+              u.delen = { aantal: gedeeld.length, url: d.url, title: d.title, text: d.text,
+                          bestand: d.files && d.files[0] ? [d.files[0].name, d.files[0].type, d.files[0].size > 5000] : null };
+              // Een profiel deelt zoals voorheen.
+              gedeeld.length = 0;
+              await shareProfile('profiel', 'm3', 'Sanne'); await w(100);
+              u.profiel = gedeeld[0] ? [gedeeld[0].text, (gedeeld[0].url || '').split('#')[1]] : null;
+              u.breed = document.documentElement.scrollWidth <= innerWidth;
+              return u;
+            }""")
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    for breed in (360, 390):
+        m = u[breed]
+        j = lambda x: json.dumps(x, ensure_ascii=False)
+        k = m["link"]["knoppen"]
+        check(f"{breed}: via de link opent de oproep; onder Reageren (geel) de omlijnde knop \"Deel deze oproep\" (besluit Ronald 06-12-2026: \"A\")",
+              m["link"]["laag"] == "oproep" and [x["t"] for x in k] == ["Reageren", "Deel deze oproep"] and k[0]["hoofd"] and k[1]["rand"], j(m["link"]))
+        check(f"{breed}: de deelknop over de hele breedte, even breed en recht onder de hoofdknop, 44 hoog, 12 ertussen",
+              len(k) == 2 and k[0]["l"] == k[1]["l"] and k[0]["b"] == k[1]["b"] and k[0]["h"] == k[1]["h"] == 44
+              and k[1]["top"] - k[0]["onder"] == 12 and k[0]["l"] + k[0]["b"] <= breed - 16, j(k))
+        check(f"{breed}: een oproep \"beschikbaar\": Stuur een bericht, daaronder Deel deze oproep",
+              [x["t"] for x in m["beschikbaar"]] == ["Stuur een bericht", "Deel deze oproep"], j(m["beschikbaar"]))
+        check(f"{breed}: je eigen oproep via Mijn Oproepen: alleen de hoofdknop \"Deel je oproep\"",
+              [x["t"] for x in m["eigenMijn"]] == ["Deel je oproep"] and m["eigenMijn"][0]["hoofd"], j(m["eigenMijn"]))
+        check(f"{breed}: je eigen oproep van buiten geopend: \"Deel je oproep\" (geel), daaronder Bekijk de kandidaten",
+              [x["t"] for x in m["eigenBuiten"]] == ["Deel je oproep", "Bekijk de kandidaten"] and m["eigenBuiten"][0]["hoofd"] and m["eigenBuiten"][1]["rand"], j(m["eigenBuiten"]))
+        check(f"{breed}: een oproep van je band (een ander bandlid plaatste hem): \"Deel je oproep\"",
+              [x["t"] for x in m["bandEigen"]] == ["Deel je oproep"], j(m["bandEigen"]))
+        check(f"{breed}: het voorbeeld vóór Plaatsen heeft geen deelknop", m["voorbeeld"] is False, "")
+        check(f"{breed}: de kaart: naam, genres en plaats, waarvoor, en de pil (Zoekt bassist, Beschikbaar als bassist, Zoekt muzikanten)",
+              m["kaart"][0] == {"id": "o1", "naam": "Kortsluiting", "regel": ["Rock", "Indie", "Delft"], "wat": ["Band", "jammen"], "pil": "Zoekt bassist"}
+              and m["kaart"][1]["pil"] == "Beschikbaar als bassist" and m["kaart"][1]["wat"] == ["Invallen"] and m["kaart"][2]["pil"] == "Zoekt muzikanten", j(m["kaart"]))
+        check(f"{breed}: een lange regel op de kaart past: de plaats altijd achteraan, met zoveel genres ervoor als er heel passen",
+              m["regel"]["past"] and m["regel"]["tekst"].endswith("Alphen aan den Rijn") and m["regel"]["tekst"] != "Alphen aan den Rijn", j(m["regel"]))
+        check(f"{breed}: een tik deelt één keer de kaart met de korte link naar de oproep (besluit Ronald 06-12-2026: \"B\"), ook na twee snelle tikken",
+              m["delen"]["aantal"] == 1 and (m["delen"]["url"] or "").endswith("#o/k7Q222")
+              and m["delen"]["title"] == "Kortsluiting zoekt een bassist op TalentTent"
+              and m["delen"]["text"] == "Kortsluiting zoekt een bassist. Bekijk de oproep op TalentTent."
+              and m["delen"]["bestand"] == ["talenttent-kortsluiting.jpg", "image/jpeg", True], j(m["delen"]))
+        check(f"{breed}: een profiel deelt dezelfde tekst, met de korte link (besluit Ronald 06-12-2026: \"ad 1. ja\")",
+              m["profiel"] == ["Bekijk het profiel van Sanne op TalentTent.", "p/k7Q223"], j(m["profiel"]))
+        check(f"{breed}: niets breder dan het scherm", m["breed"], "")
+    check("TT-394: geen JS-fouten in blok 190", not fouten, "; ".join(fouten)[:600])
+
+
+def blok_tt394_kort():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 191 — TT-394: de korte link (besluiten Ronald 06-12-2026: "B" en
+    # "ad 1. ja"). Delen geeft #o/<code>, #p/<code> of #b/<code>; openen gaat
+    # zoals de lange link; een onbekende code zoals een lange link naar iets
+    # dat weg is; een fout bij de code geeft de lange link en een regel in het
+    # foutenlog. De oude lange links blijven werken (blok 190).
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 191 — TT-394: de korte link naar een oproep, profiel of band")
+    stub_js = open(STUB, encoding="utf-8").read()
+    init = r"""
+const S = window.TT_STUB;
+const L = [{id:'o1', soort:'gezocht', doelen:['band'], instrumenten:['Basgitaar'], elk_instrument:false, zang_vorm:null,
+  leeftijden:[], vakken:{wie:'Wij zijn Kortsluiting.'}, media_gewenst:false,
+  geplaatst_op:new Date().toISOString(), verlengd_op:null, loopt_tot:new Date(Date.now()+59*864e5).toISOString(),
+  plaatser_id:'m2', band_id:'b1', naam:'Kortsluiting', plaatser_naam:'Kees', plaatser_instrument:'Gitaar', leeftijd:null, leden_min:17, leden_max:19,
+  plaats:'Delft', km:null, straal_km:null, foto:null, genres:['Rock'], band_soort:'beide', gedeeld:0, eigen:false, gereageerd:false}];
+S.rpcResults.tt_prikbord = (a) => a.p_id ? L.filter(x => x.id === a.p_id) : L;
+S.deelCodes = { abcDEF: { soort: 'oproep', id: 'o1' }, pqRS23: { soort: 'profiel', id: 'm3' }, bnD456: { soort: 'band', id: 'b1' } };
+"""
+    fouten, u = [], {}
+    httpd, port = serve()
+
+    def pagina(browser, hash, extra="", ingelogd=False):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        ctx.route("**/rest/v1/rpc/tt_get_bands_public**", lambda r: r.fulfill(status=200, content_type="application/json", body='[{"id":"b1","avatar_url":null}]'))
+        ctx.route("**/rest/v1/rpc/tt_get_musicians_public**", lambda r: r.fulfill(status=200, content_type="application/json", body='[{"id":"m3","avatar_url":null}]'))
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(f"{hash}: {e}"))
+        body = stub_js + init + extra + ("\nS.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n" if ingelogd else "")
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+        for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+            pg.route(pat, lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html#{hash}", wait_until="load")
+        pg.wait_for_timeout(1800)
+        return ctx, pg
+
+    staat = r"""() => ({ view: huidigeView, laag: typeof pbLaag !== 'undefined' ? pbLaag : null, open: pbOpen && pbOpen.id,
+      profiel: huidigProfielId, band: huidigBandId, hash: location.hash,
+      toast: document.getElementById('appToast').classList.contains('visible') ? document.getElementById('appToast').textContent : '',
+      leeg: (document.querySelector('#profielSchermContent .empty-state, #profielSchermContent [class*=leeg]') || {}).textContent || '',
+      inhoud: (document.getElementById('profielSchermContent') || {}).textContent || '',
+      vragen: TT_STUB.calls.filter(c => c.kind === 'rpc' && c.name === 'tt_deellink_open').map(c => c.params.p_code) })"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for naam, hash, ingelogd in (("oproep", "o/abcDEF", False), ("oproep_in", "o/abcDEF", True), ("profiel", "p/pqRS23", False),
+                                     ("band", "b/bnD456", False), ("oproep_weg", "o/abcdef", False), ("profiel_weg", "p/zzzz22", False),
+                                     ("band_weg", "b/zzzz22", False)):
+            ctx, pg = pagina(browser, hash, ingelogd=ingelogd)
+            u[naam] = pg.evaluate(staat)
+            ctx.close()
+        # Delen: de korte link per soort, twee keer dezelfde code; een fout geeft de lange link en een regel in het foutenlog.
+        ctx, pg = pagina(browser, "prikbord/o1")
+        u["delen"] = pg.evaluate(r"""async () => {
+          const w = (ms = 300) => new Promise(r => setTimeout(r, ms)), gedeeld = [], log = [];
+          Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+          Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { gedeeld.push(d.url); return Promise.resolve(); } });
+          const oudLog = window.logCaught; window.logCaught = (waar, e) => { log.push(waar); oudLog(waar, e); };
+          await shareProfile('oproep', 'o1', 'Kortsluiting zoekt een bassist');
+          await shareProfile('oproep', 'o1', 'Kortsluiting zoekt een bassist');
+          await shareProfile('profiel', 'm3', 'Sanne');
+          await shareProfile('band', 'b1', 'Van Delft');
+          TT_STUB.rpcErrors.tt_deellink = { code: 'XX000', message: 'proef', details: null, hint: null };
+          await shareProfile('oproep', 'o1', 'Kortsluiting zoekt een bassist');
+          await shareProfile('profiel', 'm3', 'Sanne');
+          await w(100);
+          return { links: gedeeld.map(x => x.split('#')[1]), vol: gedeeld[0], log };
+        }""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)
+    o = u["oproep"]
+    check("TT-394: #o/<code> opent de oproep op het prikbord, zoals de lange link",
+          o["view"] == "search" and o["laag"] == "oproep" and o["open"] == "o1" and o["vragen"] == ["abcDEF"], j(o))
+    o = u["oproep_in"]
+    check("TT-394: #o/<code> opent de oproep ook ingelogd (niet naar Mijn Profiel)",
+          o["view"] == "search" and o["laag"] == "oproep" and o["open"] == "o1", j(o))
+    o = u["profiel"]
+    check("TT-394: #p/<code> opent het profiel; daarna staat de lange link in de adresregel (verversen werkt)",
+          o["view"] == "profiel" and o["profiel"] == "m3" and o["hash"] == "#profiel/m3", j(o))
+    o = u["band"]
+    check("TT-394: #b/<code> opent de bandpagina; daarna #band/<id> in de adresregel",
+          o["view"] == "profiel" and o["band"] == "b1" and o["hash"] == "#band/b1", j(o))
+    o = u["oproep_weg"]
+    check("TT-394: een onbekende code (ook alleen een andere hoofdletter) bij #o/: het prikbord met \"Deze oproep staat niet meer op het prikbord.\"",
+          o["view"] == "search" and o["laag"] != "oproep" and o["toast"] == "Deze oproep staat niet meer op het prikbord." and o["vragen"] == ["abcdef"], j(o))
+    o = u["profiel_weg"]
+    check("TT-394: een onbekende code bij #p/: \"Dit profiel bestaat niet meer\", zoals een lange link naar een verwijderd profiel",
+          o["view"] == "profiel" and "Dit profiel bestaat niet meer" in o["inhoud"], j(o))
+    o = u["band_weg"]
+    check("TT-394: een onbekende code bij #b/: \"Deze bandpagina bestaat niet meer\"",
+          o["view"] == "profiel" and "Deze bandpagina bestaat niet meer" in o["inhoud"], j(o))
+    d = u["delen"]
+    check("TT-394: delen geeft de bestaande korte link: #o/ voor een oproep, #p/ voor een profiel, #b/ voor een band; twee keer delen dezelfde code",
+          d["links"][:4] == ["o/abcDEF", "o/abcDEF", "p/pqRS23", "b/bnD456"], j(d))
+    check("TT-394: de korte link is het adres van de app plus #o/ en zes tekens",
+          (d["vol"] or "") == f"http://127.0.0.1:{port}/index.html#o/abcDEF", j(d))
+    check("TT-394: lukt de code niet, dan de lange link (werkt ook) en een regel in het foutenlog",
+          d["links"][4:] == ["prikbord/o1", "profiel/m3"] and d["log"].count("deelLink") == 2, j(d))
+    check("TT-394: geen JS-fouten in blok 191", not fouten, "; ".join(fouten)[:600])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -24177,6 +24409,8 @@ BLOKKEN = [
     blok_tt735,
     blok_tt737,
     blok_tt736,
+    blok_tt394,
+    blok_tt394_kort,
 ]
 
 

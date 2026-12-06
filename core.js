@@ -325,6 +325,7 @@ function viewUitHash() {
   const v = location.hash.replace('#', '');
   if (/^(profiel|band)\/./.test(v)) return 'profiel';
   if (/^prikbord(\/.+)?$/.test(v)) return 'search';
+  if (/^[opb]\/./.test(v)) return 'search';
   if (!HERSTELBARE_VIEWS.includes(v)) return hoogsteScherm();
   if (AFGESCHERMDE_VIEWS.includes(v) && !currentUser) return 'auth';
   if (currentUser && ['auth', 'register'].includes(v)) return hoogsteScherm();
@@ -402,7 +403,7 @@ async function appInit() {
 
 
     opstartHerstelt = !!session?.user && (herstelLinkBijStart || !!gesprekMatch ||
-      /^(profiel|band|toestemming|bevestig)\//.test(hashView) || /^prikbord(\/.+)?$/.test(hashView) ||
+      /^(profiel|band|toestemming|bevestig|o|p|b)\//.test(hashView) || /^prikbord(\/.+)?$/.test(hashView) ||
       (HERSTELBARE_VIEWS.includes(hashView) && !['auth', 'register'].includes(hashView)));
 
 
@@ -504,6 +505,9 @@ async function appInit() {
 
     const bevestigMatch = hashView.match(/^bevestig\/(.+)$/);
     const prikbordMatch = hashView.match(/^prikbord(?:\/(.+))?$/);
+
+
+    const deelCodeMatch = hashView.match(/^([opb])\/(.+)$/);
     if (herstelLinkVerlopen) {
 
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { }
@@ -538,10 +542,11 @@ async function appInit() {
       const open = doelSoort === 'band' ? openBandScherm : openProfielScherm;
       if (zelfdeStap) open(doelId, { redirect: true });
       else open(doelId);
-    } else if (prikbordMatch) {
+    } else if (prikbordMatch || deelCodeMatch) {
       showView('search', 'redirect');
       if (currentUser) await configureSearchAccess();
-      await pbOpenVanLink(prikbordMatch[1] ? decodeURIComponent(prikbordMatch[1]) : null);
+      if (deelCodeMatch) await deelLinkOpenen(deelCodeMatch[1], decodeURIComponent(deelCodeMatch[2]));
+      else await pbOpenVanLink(prikbordMatch[1] ? decodeURIComponent(prikbordMatch[1]) : null);
     } else if (gesprekMatch) {
 
 

@@ -418,14 +418,20 @@ function pbOproepHTML(o, voorbeeld) {
   if (!voorbeeld) {
 
 
-    if (pbVanMij(o)) knop = pbTab === 'mijn' ? '' : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbOpenMijn('${jsAttr(o.id)}')">Bekijk de kandidaten</button>`;
-    else if (o.eigen) knop = '';
+    const delen = eigen => eigen
+      ? `<button type="button" class="btn btn-primary pb-knop" onclick="pbDelen('${jsAttr(o.id)}')">Deel je oproep</button>`
+      : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbDelen('${jsAttr(o.id)}')">Deel deze oproep</button>`;
+
+
+    if (pbVanMij(o)) knop = delen(true) + (pbTab === 'mijn' ? '' : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbOpenMijn('${jsAttr(o.id)}')">Bekijk de kandidaten</button>`);
+    else if (o.eigen) knop = delen(true);
 
 
     else if (!currentUser || !hasOwnProfile) knop = `<button type="button" class="btn btn-primary pb-knop" onclick="profielKeuzeOpen({ soort: 'oproep', id: '${jsAttr(o.id)}' })">${o.soort === 'beschikbaar' ? 'Stuur een bericht' : 'Reageren'}</button>`;
     else if (o.soort === 'beschikbaar') knop = `<button type="button" class="btn btn-primary pb-knop" data-bericht-id="${escHtml(o.plaatser_id)}" onclick="pbBerichtOproep('${jsAttr(o.id)}')">Stuur een bericht</button>`;
     else if (o.gereageerd) knop = `<button type="button" class="btn btn-primary pb-knop" disabled>Je hebt gereageerd</button>`;
     else knop = `<button type="button" class="btn btn-primary pb-knop" id="pbReagerenKnop" onclick="pbReagerenOpen()">Reageren</button>`;
+    if (!pbVanMij(o) && !o.eigen) knop += delen(false);
   }
   return `
     <div class="pb-oproep">
@@ -462,6 +468,21 @@ async function pbOpenBandOproep(bandId, instrument) {
   }
 }
 
+
+
+
+async function pbDelen(id) {
+  const o = pbOpen && pbOpen.id === id ? pbOpen : null;
+  if (o) await shareProfile('oproep', id, pbTitel(o));
+}
+
+function pbKaart(o) {
+  const wie = pbSpelers(o.instrumenten, o.elk_instrument, o.zang_vorm);
+  const doelen = pbDoelenTekst(o.doelen).toLowerCase().split(' · ').filter(Boolean);
+  if (doelen.length) doelen[0] = pbHoofd(doelen[0]);
+  return { id: o.id, naam: o.naam || '', regel: [...(o.genres || []), o.plaats].filter(Boolean), wat: doelen,
+           pil: o.soort === 'beschikbaar' ? `Beschikbaar als ${wie}` : `Zoekt ${wie}` };
+}
 
 function pbOpenVanBuiten(o) {
   pbLijst = pbLijst.filter(x => x.id !== o.id).concat(o);
@@ -1718,3 +1739,4 @@ pbVerlengen = slotOm(pbVerlengen);
 pbUitnodigen = slotOm(pbUitnodigen);
 pbNaarVoorbeeld = slotOm(pbNaarVoorbeeld, 'pbNaarVoorbeeldKnop');
 pbWegBevestigen = slotOm(pbWegBevestigen, 'pbWegKnop');
+pbDelen = slotOm(pbDelen);

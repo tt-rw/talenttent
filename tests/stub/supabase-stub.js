@@ -87,6 +87,10 @@
       tt_weergavenamen(p) { return TT_STUB.weergavenamen(p); },
       // TT-454: de eigen voor- en achternaam, zoals de databasefunctie tt_mijn_naam().
       tt_mijn_naam() { return TT_STUB.mijnNaam(); },
+      // TT-394: de korte link. Zoals de database: elke soort en id krijgt de eerste keer een code, daarna
+      // dezelfde; openen geeft soort en id, een onbekende code geen rij.
+      tt_deellink(p) { return TT_STUB.deelCode(p.p_soort, p.p_id); },
+      tt_deellink_open(p) { const d = TT_STUB.deelCodes[p.p_code]; return d ? [d] : []; },
       // TT-543 onderdeel 6, blok 4: de stand van één muzikant (Actief, Tijdelijk
       // niet beschikbaar, Inactief). Leest musicians.stand uit de testdata; een
       // ontbrekende waarde telt als actief, een onbekend id geeft null.
@@ -182,6 +186,19 @@
     updateUserError: null,
     // TT-420: het antwoord van tt_weergavenamen, ook los te gebruiken door een
     // test die rpcResults zelf vervangt.
+    // TT-394: de korte codes die tt_deellink gaf (code → { soort, id }).
+    deelCodes: {},
+    deelCode(soort, id) {
+      if (!id || !['oproep', 'profiel', 'band'].includes(soort)) return null;
+      const al = Object.keys(TT_STUB.deelCodes).find(c => TT_STUB.deelCodes[c].soort === soort && TT_STUB.deelCodes[c].id === id);
+      if (al) return al;
+      const abc = '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+      let n = Object.keys(TT_STUB.deelCodes).length, code = '';
+      for (let i = 0; i < 3; i++) { code = abc[n % abc.length] + code; n = Math.floor(n / abc.length); }
+      code = 'k7Q' + code; // de eerste: k7Q222
+      TT_STUB.deelCodes[code] = { soort, id };
+      return code;
+    },
     weergavenamen(p) {
       return (p.ids || []).map(id => {
         const r = (TT_STUB.data.musicians || []).find(x => x.id === id);

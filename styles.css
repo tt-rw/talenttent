@@ -5490,6 +5490,7 @@
   }
   .pb-oproep-gedeeld { color: var(--accent); font-weight: 700; }
   .pb-knop { width: 100%; margin-top: 16px; }
+  .pb-knop + .pb-knop { margin-top: 12px; }
   .pb-form .segmented-btn[disabled] { opacity: .4; pointer-events: none; }
   .pb-uit { opacity: .4; }
   .pb-mijn-knoppen { margin-top: 12px; }
