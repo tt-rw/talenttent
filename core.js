@@ -1108,10 +1108,17 @@ function opTabbladBovenkant() {
 
 
 
+
+function gesprekInBeeld() {
+  const draad = document.getElementById('messagesThreadPanel');
+  return huidigeView === 'messages' && !!draad && draad.style.display !== 'none' && !!activeConversationId;
+}
+
+
+
 function heeftTerugLaag() {
   if (document.querySelector('.modal-overlay.visible')) return true;
-  const draad = document.getElementById('messagesThreadPanel');
-  if (draad && draad.style.display !== 'none' && activeConversationId) return true;
+  if (gesprekInBeeld()) return true;
   if (activeTegelScreen !== 'overview') return true;
   if (bandWizardOpen()) return true;
   if (huidigeView === 'search' && zoekScherm !== 'start') return true;
@@ -1897,8 +1904,9 @@ function appTerug() {
     return;
   }
 
-  const draad = document.getElementById('messagesThreadPanel');
-  if (draad && draad.style.display !== 'none' && activeConversationId) {
+
+
+  if (gesprekInBeeld()) {
 
 
     if (gesprekVanuit) {

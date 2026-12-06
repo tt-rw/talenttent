@@ -2920,7 +2920,10 @@
   .landing-knop { width: 100%; }
 
 
-  .landing-knop, .landing-wat-knop { font-size: 17px; line-height: var(--regel-17); }
+
+
+  .landing-knop, .landing-wat-knop { font-size: 17px; line-height: var(--regel-17); padding-top: 11px; padding-bottom: 11px; }
+  .landing-wat-knop.btn-ghost { padding-top: calc(11px - var(--line)); padding-bottom: calc(11px - var(--line)); }
   .landing-login { margin: 0; text-align: center; font-size: 12px; line-height: var(--regel-12); color: var(--muted); }
 
   .landing-acties { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }

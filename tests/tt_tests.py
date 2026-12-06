@@ -23899,6 +23899,99 @@ def blok_tt735():
     check("geen paginafouten in blok 187", not [f for f in fouten if "musician_songs is not iterable" not in f], "; ".join(fouten)[:300])
 
 
+def blok_tt737():
+    # TT-737 (gemeld door Ronald 06-12-2026, met drie schermafdrukken): in een gesprek "Naar de
+    # oproep", dan terug: twee tikken nodig, en daarna stond de bovenste tegel van Berichten onder
+    # de bovenbalk. Oorzaak: terug sloot eerst het gesprek dat onder de oproep openstond (een tik
+    # voor niets); Berichten kreeg daarna de scrollstand van het gesprek. Nu telt een gesprek als
+    # stap terug alleen op Berichten; sluit het op een ander scherm, dan begint de lijst bovenaan.
+    print("\nBlok 188 — TT-737: terug vanaf de oproep of een profiel komt in één tik in het gesprek; de lijst begint bovenaan")
+    core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
+    def lichaam(naam):
+        i = core.index("function " + naam + "(")
+        return core[i:core.index("\n}\n", i)]
+    check("appTerug en heeftTerugLaag kijken naar het gesprek via gesprekInBeeld (alleen op Berichten)",
+          "gesprekInBeeld()" in lichaam("appTerug") and "gesprekInBeeld()" in lichaam("heeftTerugLaag")
+          and "messagesThreadPanel" not in lichaam("appTerug") and "messagesThreadPanel" not in lichaam("heeftTerugLaag")
+          and "huidigeView === 'messages'" in lichaam("gesprekInBeeld"))
+    stub_js = open(STUB, encoding="utf-8").read()
+    init = r"""
+const S = window.TT_STUB;
+S.session = { user: { id: 'u1', email: 'a@talenttent.org' } };
+S.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.weergavenaam || m.first_name, musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] }));
+S.rpcResults.tt_prikbord = () => [{ id: 'o1', plaatser_id: 'm2', naam: 'Daan', instrumenten: ['Drums'], elk_instrument: false, soort: 'beschikbaar', genres: [], km: 1 }];
+"""
+    fouten, u = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js + init))
+        for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+            pg.route(pat, lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(1500)
+        u = pg.evaluate(r"""async () => {
+          const w = (ms = 700) => new Promise(r => setTimeout(r, ms)), S = window.TT_STUB, u = {};
+          myMusicianId = 'm1'; hasOwnProfile = true;
+          const mid = await getMyMusicianId(), nu = Date.now(), t = n => new Date(nu - n * 60000).toISOString();
+          S.data.messages = [];
+          for (let i = 0; i < 14; i++) S.data.messages.push({ id: 'g' + i, sender_id: i % 2 ? 'm2' : mid, recipient_id: i % 2 ? mid : 'm2',
+            body: 'Bericht ' + i + ' met wat tekst om de draad te vullen zodat hij scrollt.', created_at: t(100 - i), read_at: t(1), oproep_id: i === 13 ? 'o1' : null });
+          const st = () => ({ view: huidigeView, gesprek: activeConversationId, y: Math.round(scrollY) });
+          const gesprek = async () => { showView('messages'); await w(400); await openConversation('m2', 'Daan', null, false, false); await w(); };
+          const naarOproep = async () => { document.querySelector('#messagesThreadList .tt-meer').click(); await w(900); };
+          // 1. de pijl linksboven
+          await gesprek(); u.y = Math.round(scrollY);
+          await naarOproep(); u.oproep = Object.assign(st(), { pbLaag });
+          terugKnop(); await w(); u.pijl1 = st();
+          terugKnop(); await w(); u.pijl2 = st();
+          // 2. de terugknop van het toestel
+          await gesprek(); await naarOproep();
+          history.back(); await w(900); u.toestel1 = st();
+          history.back(); await w(900); u.toestel2 = st();
+          // 3. de naam in het gesprek opent het profiel
+          await gesprek(); openProfielScherm('m2'); await w(900);
+          terugKnop(); await w(); u.profiel1 = st();
+          // 4. gesprek vanuit Zoeken (Stuur een bericht): oproep, gesprek, Zoeken
+          showView('search'); await w(400); openMessageComposer('m2', 'Daan'); await w(900);
+          await naarOproep(); terugKnop(); await w(); u.zoek1 = st();
+          terugKnop(); await w(); u.zoek2 = Object.assign(st(), { zoekScherm });
+          // 5. bericht van TalentTent: Naar het prikbord, terug
+          await gesprek(); openPrikbordVanuitBericht('alle'); await w(900);
+          terugKnop(); await w(); u.prikbord1 = st();
+          // 6. sluit het gesprek op een ander scherm, dan begint Berichten bovenaan (TT-393)
+          await gesprek(); const vak = document.createElement('div'); vak.id = 'tt737vak'; vak.style.height = '2400px';
+          document.getElementById('messagesInboxPanel').appendChild(vak);
+          openProfielScherm('m2'); await w(900);
+          closeConversation(true); popNavStap(); await w();
+          u.lijst = Object.assign(st(), { kopOnder: Math.round(document.querySelector('header').getBoundingClientRect().bottom),
+            lijstBoven: Math.round(document.getElementById('messagesInboxPanel').getBoundingClientRect().top) });
+          vak.remove();
+          return u; }""")
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    y = u["y"]
+    check("het gesprek staat onderaan (de proef scrolt echt)", y > 300, j(u))
+    check("Naar de oproep opent de oproep", u["oproep"]["view"] == "search" and u["oproep"]["pbLaag"] == "oproep", j(u["oproep"]))
+    check("pijl: één tik terug is het gesprek, op dezelfde plek", u["pijl1"] == {"view": "messages", "gesprek": "m2", "y": y}, j(u))
+    check("pijl: de tweede tik is de lijst, bovenaan", u["pijl2"] == {"view": "messages", "gesprek": None, "y": 0}, j(u))
+    check("toestelknop: één keer terug is het gesprek, op dezelfde plek; daarna de lijst bovenaan",
+          u["toestel1"] == {"view": "messages", "gesprek": "m2", "y": y} and u["toestel2"] == {"view": "messages", "gesprek": None, "y": 0}, j(u))
+    check("profiel vanuit een gesprek: één tik terug is het gesprek", u["profiel1"]["view"] == "messages" and u["profiel1"]["gesprek"] == "m2", j(u["profiel1"]))
+    check("gesprek vanuit Zoeken: oproep, terug naar het gesprek, terug naar Zoeken",
+          u["zoek1"]["view"] == "messages" and u["zoek1"]["gesprek"] == "m2"
+          and u["zoek2"]["view"] == "search" and u["zoek2"]["gesprek"] is None and u["zoek2"]["zoekScherm"] == "start", j(u))
+    check("Naar het prikbord uit een bericht: één tik terug is het gesprek", u["prikbord1"]["view"] == "messages" and u["prikbord1"]["gesprek"] == "m2", j(u["prikbord1"]))
+    check("sluit het gesprek op een ander scherm, dan begint de lijst bovenaan, onder de bovenbalk",
+          u["lijst"]["view"] == "messages" and u["lijst"]["y"] == 0 and u["lijst"]["lijstBoven"] >= u["lijst"]["kopOnder"], j(u["lijst"]))
+    check("geen paginafouten in blok 188", not fouten, "; ".join(fouten)[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -23984,6 +24077,7 @@ BLOKKEN = [
     blok_tt716_links,
     blok_tt720,
     blok_tt735,
+    blok_tt737,
 ]
 
 

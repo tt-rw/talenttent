@@ -1009,7 +1009,10 @@ function closeConversation(stil) {
   document.getElementById('messagesThreadPanel').style.display = 'none';
   document.getElementById('messagesThreadPanel').classList.remove('gesprek-open');
   werkTerugKnopBij();
-  window.scrollTo({ top: 0, behavior: 'instant' });
+
+
+  if (huidigeView === 'messages') window.scrollTo({ top: 0, behavior: 'instant' });
+  else viewScrollStand.messages = 0;
   if (!stil) loadInbox();
 }
 
