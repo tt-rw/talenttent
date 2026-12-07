@@ -171,7 +171,7 @@ function openPrikbord(tab) {
 
 const PB_DUIDING = {
   alle: 'Oproepen van anderen.',
-  mijn: 'Jouw oproepen. Tik op een oproep voor de kandidaten.',
+  mijn: 'Jouw oproepen. Tik op een oproep voor de reacties.',
   reacties: 'Oproepen waarop je reageerde. Tik op een oproep voor je bericht.'
 };
 function pbZetTab(tab) {
@@ -427,7 +427,7 @@ function pbOproepHTML(o, voorbeeld) {
       : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbDelen('${jsAttr(o.id)}')">Deel deze oproep</button>`;
 
 
-    if (pbVanMij(o)) knop = delen(true) + (pbTab === 'mijn' ? '' : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbOpenMijn('${jsAttr(o.id)}')">Bekijk de kandidaten</button>`);
+    if (pbVanMij(o)) knop = delen(true) + (pbTab === 'mijn' ? '' : `<button type="button" class="btn btn-ghost pb-knop" onclick="pbOpenMijn('${jsAttr(o.id)}')">Bekijk de reacties</button>`);
     else if (o.eigen) knop = delen(true);
 
 
@@ -1057,7 +1057,7 @@ function pbDubbeleOproep(f) {
     && ((f.elk && o.elk_instrument) || (o.instrumenten || []).some(i => f.instrumenten.includes(i))));
   return m ? m.oproep : null;
 }
-function pbDubbelTekst(o) { return `Je hebt al de oproep "${pbTitel(o)}". Pas die aan bij Mijn Oproepen.`; }
+function pbDubbelTekst(o) { return `Je hebt al de oproep "${pbTitel(o)}". Pas die aan bij Mijn oproepen.`; }
 function pbDubbelWeg() {
   if (!pbForm || !pbForm.dubbel) return;
   pbForm.dubbel = false;
@@ -1200,11 +1200,20 @@ function pbRasterPassen(root) {
 function pbKnoppenRaster(knoppen) {
   return `<div class="pb-mijn-knoppen pb-knoppen-raster">${knoppen.join('')}</div>`;
 }
+
+
+
+function pbMijnTitelHTML(o) {
+  if (o.band_id) return pbTitelHTML(o);
+  const kort = escHtml(pbTitelKort(o));
+  return `<span class="result-row-naam pb-titel" data-kort="${kort}">${kort}</span>`;
+}
 function pbMijnHTML(m) {
   const o = m.oproep;
   const reacties = m.reacties || [];
   const open = pbMijnOpen === o.id;
-  const telling = !reacties.length ? 'Geen reacties' : reacties.length === 1 ? '1 kandidaat' : `${reacties.length} kandidaten`;
+
+  const telling = !reacties.length ? 'Nog geen reacties' : reacties.length === 1 ? '1 reactie' : `${reacties.length} reacties`;
 
 
   const nieuw = reacties.filter(r => r.nieuw).length;
@@ -1213,9 +1222,8 @@ function pbMijnHTML(m) {
     <div class="result-row pb-kaart-oproep${open ? ' open' : ''}" id="pbMijn-${escHtml(o.id)}">
       <div class="pb-klap" role="button" tabindex="0" aria-expanded="${open}" onclick="pbMijnKlap('${jsAttr(o.id)}')">
         <div class="result-row-top">
-          <div class="result-row-avatar${o.band_id ? ' result-vierkant' : ''}">${fotoHTML(o.foto, o.naam) || ZONDER_FOTO_HTML}</div>
           <div class="result-row-main">
-            <div class="result-row-name pb-eenregel">${pbTitelHTML(o)}${nieuw ? `<span class="pb-getal">${nieuw}</span>` : ''}<span class="pb-pijl">${PB_PIJL_OMLAAG}</span></div>
+            <div class="result-row-name pb-eenregel">${pbMijnTitelHTML(o)}${nieuw ? `<span class="pb-getal">${nieuw}</span>` : ''}<span class="pb-pijl">${PB_PIJL_OMLAAG}</span></div>
             <div class="result-row-meta pb-eenregel"><span class="pb-regel-kort">${escHtml(telling)}</span><span class="pb-rechts">${escHtml(pbVerlengTekst(o))}</span></div>
           </div>
         </div>
@@ -1244,6 +1252,9 @@ function pbMijnKlap(id) {
 
 
 
+
+
+
 function pbReactieHTML(o, r) {
   const wie = [r.leeftijd != null ? r.leeftijd + ' jaar' : '', afstandTekst(r.km)].filter(Boolean).map(escHtml).join(' · ');
   const rechts = r.status === 'uitgenodigd'
@@ -1257,11 +1268,11 @@ function pbReactieHTML(o, r) {
   return `
     <div class="pb-kandidaat${open ? ' open' : ''}" role="button" tabindex="0" onclick="pbKandidaatKlap('${jsAttr(r.id)}','${jsAttr(o.id)}')">
       <div class="result-row-top">
-        <div class="result-row-avatar">${fotoHTML(r.foto, r.naam) || ZONDER_FOTO_HTML}</div>
         <div class="result-row-main">
           <div class="result-row-name pb-eenregel"><span class="result-row-naam">${escHtml(r.naam)}</span>${r.nieuw ? '<span class="pb-nieuw">Nieuw</span><span class="pb-getal">1</span>' : ''}</div>
-          <div class="result-row-meta pb-eenregel"><span class="pb-regel-kort">${wie}</span>${rechts}</div>
+          <div class="result-row-meta pb-eenregel"><span class="pb-regel-kort">${wie}</span></div>
         </div>
+        ${rechts}
       </div>
       ${open ? `<div class="pb-kandidaat-vak">
         ${extra ? `<p class="pb-extra">${escHtml(extra)}</p>` : ''}
@@ -1409,6 +1420,13 @@ async function pbReactiesLaden() {
   pbReacties = data || [];
   pbReactiesTekenen();
 }
+
+
+function pbWatTitel(o) {
+  const wie = pbSpelers(o.instrumenten, o.elk_instrument, o.zang_vorm);
+  if (o.soort === 'beschikbaar') return `Beschikbaar als ${wie}`;
+  return wie === 'muzikanten' ? 'Zoekt muzikanten' : `Zoekt een ${wie}`;
+}
 function pbReactiesTekenen() {
   const vak = document.getElementById('pbReactiesLijst');
   if (!vak) return;
@@ -1429,10 +1447,9 @@ function pbReactiesTekenen() {
       <div class="result-row pb-kaart-oproep${open ? ' open' : ''}">
         <div class="pb-klap" role="button" tabindex="0" aria-expanded="${open}" onclick="pbReactieKlap('${jsAttr(r.id)}')">
           <div class="result-row-top">
-            <div class="result-row-avatar${o.band_id ? ' result-vierkant' : ''}">${fotoHTML(o.foto, o.naam) || ZONDER_FOTO_HTML}</div>
             <div class="result-row-main">
-              <div class="result-row-name pb-eenregel">${pbTitelHTML(o)}<span class="pb-pijl">${PB_PIJL_OMLAAG}</span></div>
-              <div class="result-row-meta pb-eenregel"><span class="pb-regel-kort"></span><span class="pb-rechts">${escHtml(stand)}</span></div>
+              <div class="result-row-name pb-eenregel"><span class="result-row-naam">${escHtml(o.naam)}</span><span class="pb-pijl">${PB_PIJL_OMLAAG}</span></div>
+              <div class="result-row-meta pb-eenregel"><span class="pb-regel-kort">${escHtml(pbWatTitel(o))}</span><span class="pb-rechts">${escHtml(stand)}</span></div>
             </div>
           </div>
         </div>
@@ -1484,17 +1501,17 @@ async function pbOpenKaartje(id) {
 const PB_TT = {
   oproep_bedankt: 'De oproep "{titel}" is afgesloten. Bedankt voor je interesse en succes met zoeken.',
   reactie_ingetrokken: '{naam} doet niet meer mee met je oproep "{titel}".',
-  oproep_loopt_af: 'Je oproep "{titel}" loopt over 10 dagen af. Ben je nog op zoek? Verleng de oproep bij Mijn Oproepen. Heb je iemand gevonden? Verwijder dan de oproep, dan krijgen de andere kandidaten bericht.',
-  nieuwe_reacties: '{aantal} nieuwe kandidaten voor "{titel}".',
-  nieuwe_reactie: '1 nieuwe kandidaat voor "{titel}".',
-  nieuwe_reacties_meer: 'Nieuwe kandidaten: {lijst}.',
-  reacties_op: '{aantal} voor "{titel}"',
+  oproep_loopt_af: 'Je oproep "{titel}" loopt over 10 dagen af. Ben je nog op zoek? Verleng de oproep bij Mijn oproepen. Heb je iemand gevonden? Verwijder dan de oproep, dan krijgen de anderen die reageerden bericht.',
+  nieuwe_reacties: '{aantal} nieuwe reacties op "{titel}".',
+  nieuwe_reactie: '1 nieuwe reactie op "{titel}".',
+  nieuwe_reacties_meer: 'Nieuwe reacties: {lijst}.',
+  reacties_op: '{aantal} op "{titel}"',
   oproepen: 'Er zijn {aantal} nieuwe oproepen bij jou in de buurt.',
   oproep: 'Er is 1 nieuwe oproep bij jou in de buurt.',
   knopPrikbord: 'Naar het prikbord',
 
-  knopMijn: 'Naar Mijn Oproepen',
-  knopReacties: 'Naar Mijn Reacties',
+  knopMijn: 'Naar Mijn oproepen',
+  knopReacties: 'Naar Mijn reacties',
 
 
   uitnodigen: 'Hoi {naam}, leuk dat je reageerde op mijn oproep. Zullen we binnenkort afspreken? Wat denk je van …?',

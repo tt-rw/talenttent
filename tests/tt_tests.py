@@ -12004,8 +12004,8 @@ def blok_tt517_fase3():
           re.search(r'<div class="logo"[^>]*onclick', kop) is None and "cursor:pointer" not in kop, "")
     check("de te lange titel heet nu \"Toestemming\" (besluit a)",
           ">Toestemming</div>" in html and "Je hebt toestemming van thuis nodig" not in html, "")
-    check("Mijn profiel en Berichten geven hun titel via data-kop",
-          'id="view-myprofile" data-kop="Mijn Profiel"' in html and 'id="view-messages" data-kop="Berichten"' in html, "")
+    check("Mijn profiel en Berichten geven hun titel via data-kop (kleine letter: besluit Ronald 07-12-2026)",
+          'id="view-myprofile" data-kop="Mijn profiel"' in html and 'id="view-messages" data-kop="Berichten"' in html, "")
 
     SC = [
       ("landing", 0, [], ""), ("auth", 0, ["showView('auth')"], "Inloggen"), ("reset", 0, ["showView('reset')"], "Nieuw wachtwoord"),
@@ -12015,9 +12015,9 @@ def blok_tt517_fase3():
       ("zoeken", 0, ["showView('search')"], "Zoeken"), ("muzikanten", 0, ["showView('search')", "openZoekScherm('muzikanten')"], "Muzikanten"),
       ("mixmatch", 0, ["showView('search')", "openZoekScherm('mixmatch')"], "Mix & Match"), ("ouderpagina", 0, ["showView('toestemming')"], ""),
       ("profiel", 0, ["window.TT_STUB.rpcResults.tt_get_musicians_public=()=>[{id:'m2',username:'dylan',age:30,city:'Delft',bio:'',goal:null,avatar_url:null,instrument_levels:[],genres:[],songs:[],media:[]}]", "openProfielScherm('m2')"], "dylan"),
-      ("mijnprofiel", 1, ["showView('myprofile')"], "Mijn Profiel"), ("berichten", 1, ["showView('messages')"], "Berichten"),
+      ("mijnprofiel", 1, ["showView('myprofile')"], "Mijn profiel"), ("berichten", 1, ["showView('messages')"], "Berichten"),
       ("gesprek", 1, ["showView('messages')", "openConversation('m2','Dylan de Vries','',false,false)"], "Berichten"),
-      ("bands", 1, ["showView('bands')"], "Mijn Bands"), ("bandaanmaken", 1, ["showView('bands')", "showCreateBandForm()"], "Band aanmaken"),
+      ("bands", 1, ["showView('bands')"], "Mijn bands"), ("bandaanmaken", 1, ["showView('bands')", "showCreateBandForm()"], "Band aanmaken"),
       ("instellingen", 1, ["showView('instellingen')"], "Instellingen"), ("tegels", 1, ["showView('profieltegels')"], "Profiel bewerken"),
       ("tegel", 1, ["showView('profieltegels')", "openTegelScreen('wieBenJe')"], "Wie ben je"),
       ("band", 1, ["openBandScherm('b1')"], "Van Delft"),
@@ -21920,10 +21920,10 @@ window.TT_STUB.data.prikbord_zoek = [{ musician_id: 'm1', soort: 'gezocht', doel
     check("TT-396: Mijn Oproepen en Mijn Reacties: hoogstens één aan, nog eens tikken = alle oproepen",
           u["k1"] == ["mijn", True, False] and u["k2"] == ["reacties", False, True] and u["k3"] == ["alle", False, False], json.dumps([u["k1"], u["k2"], u["k3"]]))
     check("TT-396: tip over de eerste afspraak alleen tot en met 21 jaar", u["tip19"] is True and u["tip22"] is False, json.dumps([u["tip19"], u["tip22"]]))
-    check("TT-396 cluster 2: bericht over nieuwe kandidaten op één oproep, de titel tussen aanhalingstekens (besluit Ronald 24-11-2026, sessie 206: \"meer nieuwe reacties: voorstel akkoord\")",
-          u["tt1"] == '3 nieuwe kandidaten voor "Nachtploeg zoekt een bassist of toetsenist".', u["tt1"])
-    check("TT-396 cluster 2: één bericht over nieuwe kandidaten op twee oproepen (sessie 206: \"Reacties op twee oproepen: voorstel akkoord\")",
-          u["tt2"] == 'Nieuwe kandidaten: 3 voor "Nachtploeg zoekt een bassist of toetsenist" en 1 voor "Kees zoekt een drummer".', u["tt2"])
+    check("TT-396 cluster 2: bericht over nieuwe reacties op één oproep, de titel tussen aanhalingstekens (besluit Ronald 24-11-2026, sessie 206; \"reactie\" in plaats van \"kandidaat\": besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ja\")",
+          u["tt1"] == '3 nieuwe reacties op "Nachtploeg zoekt een bassist of toetsenist".', u["tt1"])
+    check("TT-396 cluster 2: één bericht over nieuwe reacties op twee oproepen (sessie 206; besluit Ronald 07-12-2026, sessie \"prikbord rust\")",
+          u["tt2"] == 'Nieuwe reacties: 3 op "Nachtploeg zoekt een bassist of toetsenist" en 1 op "Kees zoekt een drummer".', u["tt2"])
     check("TT-396 cluster 2: bedankje na afsluiten (sessie 206: \"alleen vervang 'reactie' voor 'interesse'\")",
           u["tt3"] == 'De oproep "Nachtploeg zoekt een zanger" is afgesloten. Bedankt voor je interesse en succes met zoeken.', u["tt3"])
     check("TT-396 cluster 2: bericht over nieuwe oproepen heeft een rij per oproep, met de titel en de regel van het prikbord",
@@ -22280,7 +22280,7 @@ S.data.prikbord_zoek = [];
           // Het kader: de eerste tik met lege vakken, daarna "Toch plaatsen".
           await pbNaarVoorbeeld(); await w(200);
           u.kader = { er: !!$('pbKader'), tekst: tekst($('pbKader')), knop: tekst($('pbNaarVoorbeeldKnop')), laag: pbLaag,
-            rand: getComputedStyle($('pbKader')).borderTopColor === getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || getComputedStyle($('pbKader')).borderTopColor };
+            rand: getComputedStyle($('pbKader')).borderTopColor, grijs: (() => { const r = document.createElement('span'); r.style.color = 'var(--muted)'; document.body.appendChild(r); const c = getComputedStyle(r).color; r.remove(); return c; })() };
           await pbNaarVoorbeeld(); await w(300);
           u.voorbeeld = { laag: pbLaag, titel: tekst(document.querySelector('#pbVoorbeeldInhoud .pb-titel')) };
           await pbPlaatsen(); await w(300);
@@ -22297,6 +22297,21 @@ S.data.prikbord_zoek = [];
           u.mijn.kandidaten = kand().map(k => [tekst(k.querySelector('.result-row-naam')), !!k.querySelector('.pb-nieuw'), tekst(k.querySelector('.pb-rechts, .pb-uitnodigen'))]);
           u.mijn.knoppen = [...document.querySelectorAll('#pbMijn-o9 .pb-mijn-knoppen .btn')].map(b => [tekst(b), b.disabled, (b.getBoundingClientRect().width > b.parentElement.getBoundingClientRect().width * 0.75)]);
           u.mijn.kolommen = getComputedStyle(document.querySelector('#pbMijn-o9 .pb-mijn-knoppen')).gridTemplateColumns.split(' ').length;
+          // Sessie "prikbord rust" (07-12-2026): je eigen oproep zonder foto en met de korte titel (band: met de bandnaam);
+          // een reactie zonder foto en vlak, geel streepje, ingesprongen, Uitnodigen of Uitgenodigd in het midden.
+          u.mijn.rust = (() => {
+            const kaart = $('pbMijn-o9'), titel = kaart.querySelector('.pb-klap .result-row-name').getBoundingClientRect();
+            const kleur = v => { const r = document.createElement('span'); r.style.color = v; document.body.appendChild(r); const c = getComputedStyle(r).color; r.remove(); return c; };
+            const rijen = kand().map(k => { const st = getComputedStyle(k), kb = k.getBoundingClientRect(), r = k.querySelector('.pb-uitnodigen, .pb-rechts').getBoundingClientRect();
+              return { vlak: st.backgroundColor, streep: [st.borderLeftWidth, st.borderLeftStyle, st.borderLeftColor === kleur('var(--merk)')],
+                midden: Math.abs((r.top + r.height / 2) - (kb.top + kb.height / 2)) <= 1, inspring: Math.round(kb.left - titel.left) }; });
+            const titels = [...document.querySelectorAll('#pbMijnLijst .pb-kaart-oproep')].map(k => {
+              const m = pbMijn.find(x => 'pbMijn-' + x.oproep.id === k.id), t = tekst(k.querySelector('.pb-klap .pb-titel'));
+              return { band: !!m.oproep.band_id, ok: m.oproep.band_id ? [pbTitel(m.oproep), pbTitelKort(m.oproep)].includes(t) && t.length > 0 : t === pbTitelKort(m.oproep) }; });
+            return { eigenFoto: document.querySelectorAll('#pbMijnLijst .pb-klap .result-row-avatar').length,
+              kandFoto: document.querySelectorAll('#pbMijnLijst .pb-kandidaat .result-row-avatar').length, rijen, titels,
+              tabs: [tekst($('pbTab-mijn')).replace(/\d+$/, ''), tekst($('pbTab-reacties'))] };
+          })();
           // Deel 4 (sessie 221): de verlengdatum, los van de app berekend.
           const pbKortTest = t => { const d = new Date(new Date(t).getTime() - 10 * 864e5); return 'Verlengen vanaf ' + d.getDate() + ' ' + ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]; };
           u.mijn.verwacht = pbMijn.map(m => pbKortTest(m.oproep.loopt_tot));
@@ -22358,7 +22373,9 @@ S.data.prikbord_zoek = [];
           // --- Mijn Reacties ---
           pbZetTab('reacties'); await w(500);
           u.duiding.reacties = $('pbDuiding').textContent;
-          u.reacties = [...document.querySelectorAll('#pbReactiesLijst .pb-kaart-oproep')].map(k => [tekst(k.querySelector('.pb-titel')), tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]);
+          u.reacties = [...document.querySelectorAll('#pbReactiesLijst .pb-kaart-oproep')].map(k => [tekst(k.querySelector('.result-row-naam')), tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]);
+          u.reactiesVerwacht = pbReacties.map(r => [r.oproep.naam, pbWatTitel(r.oproep)]);
+          u.reactiesFoto = document.querySelectorAll('#pbReactiesLijst .result-row-avatar').length;
           pbReactieKlap('x2'); await w(100);
           u.reactieOpen = { bericht: tekst(document.querySelector('#pbReactiesLijst .pb-kaart-oproep.open .message-bubble.own')),
             knoppen: [...document.querySelectorAll('#pbReactiesLijst .pb-kaart-oproep.open .btn')].map(tekst),
@@ -22424,7 +22441,7 @@ S.data.prikbord_zoek = [];
     check("TT-396 cluster 2: het getal met nieuwe kandidaten staat op de tegel Prikbord (8D sessie 208: pbTegelGetal werd nooit aangeroepen)",
           u["getalTegel"] == {"zichtbaar": True, "tekst": "2"}, j(u["getalTegel"]))
     check("TT-396 cluster 2: de zin boven elke plek (besluit Ronald 24-11-2026, sessie 205: \"ja, de zin boven iedere plek voor de duiding\")",
-          u["duiding"] == {"alle": "Oproepen van anderen.", "mijn": "Jouw oproepen. Tik op een oproep voor de kandidaten.", "reacties": "Oproepen waarop je reageerde. Tik op een oproep voor je bericht."}, j(u["duiding"]))
+          u["duiding"] == {"alle": "Oproepen van anderen.", "mijn": "Jouw oproepen. Tik op een oproep voor de reacties.", "reacties": "Oproepen waarop je reageerde. Tik op een oproep voor je bericht."}, j(u["duiding"]))
     check("TT-396 cluster 2: elke titel en elke regel op één regel, 360 breed (besluit Ronald 24-11-2026, sessie 205: \"nergens gaat een regel door op een tweede regel\")",
           all(x["titelEen"] and x["regelEen"] and x["vastHeel"] for x in u["rijen"]), j(u["rijen"]))
     check("TT-396 cluster 2: past de zin niet, dan de korte vorm; past ook die niet, dan één keer … (sessie 205: \"ja\"; \"niet 2 keer afkorten\")",
@@ -22473,8 +22490,9 @@ S.data.prikbord_zoek = [];
     check("TT-396 sessie 235: Lees dit eerst punt 2 in de nieuwe toon (\"ad 2. ik weet niet wat je denkt, dus ik laat me verassen?\"); geen \"neutrale toon\" meer",
           "Schrijf zoals je praat. Dan leest het fijn en reageren mensen die bij je passen." in u["lees"][1] and not any("neutrale" in x for x in u["lees"]), j(u["lees"]))
     check("TT-396 cluster 2: een plaats die de lijst niet kent, gaat niet door", "Deze plaats herkennen we niet." in u["plaatsFout"], j(u["plaatsFout"]))
-    check("TT-396 cluster 2: bij lege vakken eerst het rode kader met de zin van Ronald, de knop wordt Toch plaatsen; de tweede tik plaatst (sessie 205: \"Een volledige oproep zorgt voor betere reacties.\")",
+    check("TT-396 cluster 2: bij lege vakken eerst het kader met de zin van Ronald, met een grijze rand; de knop wordt Toch plaatsen; de tweede tik plaatst (sessie 205: \"Een volledige oproep zorgt voor betere reacties.\"; grijs: besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"de tekst van nu is goed. alleen met een grijs kader.\")",
           u["kader"]["er"] and "Een volledige oproep zorgt voor betere reacties." in u["kader"]["tekst"] and u["kader"]["knop"] == "Toch plaatsen" and u["kader"]["laag"] == "plaatsen"
+          and u["kader"]["rand"] == u["kader"]["grijs"]
           and u["voorbeeld"]["laag"] == "voorbeeld", j([u["kader"], u["voorbeeld"]]))
     op = u["opslaan"] or {}
     check("TT-396 cluster 2: opslaan stuurt de lijst Waarvoor, de vakken, zangeres, de genres, de plaats met ligging en de afstand",
@@ -22482,15 +22500,23 @@ S.data.prikbord_zoek = [];
           and op.get("vakken", {}).get("wie", "").startswith("Dylan") and op.get("plaats") == "Delft" and op.get("lat") == 52.01 and op.get("straal_km") == 10
           and "tekst" not in op and "toevoeging" not in op and "doel" not in op, j(op))
     mj = u["mijn"]
-    check("TT-396 cluster 2 en deel 4: Mijn Oproepen dicht; \"3 kandidaten\" / \"Geen reacties\" met rechts alleen de verlengdatum (besluit Ronald 26-11-2026, sessie 221: \"gebruik dat als enige datum\")",
-          mj["dicht"] and mj["regels"][0] == ["3 kandidaten", mj["verwacht"][0]] and mj["regels"][1] == ["Geen reacties", mj["verwacht"][1]]
+    check("TT-396 cluster 2 en deel 4: Mijn oproepen dicht; \"3 reacties\" / \"Nog geen reacties\" met rechts alleen de verlengdatum (besluit Ronald 26-11-2026, sessie 221: \"gebruik dat als enige datum\"; besluit Ronald 07-12-2026, sessie \"prikbord rust\")",
+          mj["dicht"] and mj["regels"][0] == ["3 reacties", mj["verwacht"][0]] and mj["regels"][1] == ["Nog geen reacties", mj["verwacht"][1]]
           and all(r[1].startswith("Verlengen vanaf ") for r in mj["regels"]), j(mj))
     check("TT-396 cluster 2: open: de kandidaten ingesprongen, Nieuw tot je hem opent, rechts Uitnodigen of Uitgenodigd, geen sterren",
           [k[0] for k in mj["kandidaten"]] == ["Mila", "Tom", "Maximiliaan"] and mj["kandidaten"][0][1] and not mj["kandidaten"][1][1]
           and mj["kandidaten"][0][2] == "Uitnodigen" and mj["kandidaten"][1][2] == "Uitgenodigd" and not mj["sterren"] and mj["ingesprongen"] >= 20, j(mj))
-    check("TT-396 cluster 2: een kandidaat openen: grijs video en gezamenlijke nummers, zijn bericht met dag en tijd, Profiel bekijken, aan de linkerrand; Nieuw weg, ook in de database",
+    rs = mj.get("rust") or {}
+    check("TT-396: je eigen oproep zonder foto, met de korte titel (\"Drummer gezocht\"); een oproep van je band houdt de bandnaam (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"in wiens profiel ben ik eigenlijk\" en \"ja\")",
+          rs.get("eigenFoto") == 0 and rs.get("titels") and all(t["ok"] for t in rs["titels"]), j(rs.get("titels")))
+    check("TT-396: de tabbladen heten \"Mijn oproepen\" en \"Mijn reacties\" (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"waarom niet mijn oproepen ... en mijn reacties\" en \"ja\")",
+          rs.get("tabs") == ["Mijn oproepen", "Mijn reacties"], j(rs.get("tabs")))
+    check("TT-396: een reactie onder je eigen oproep: geen foto en geen vlak, een geel streepje van 3 links, 16 ingesprongen, Uitnodigen of Uitgenodigd in het midden (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ad 2. C2. dit is het rustigst.\" en \"het woord 'uitnodigen' zou ik verticaal centreren.\")",
+          rs.get("kandFoto") == 0 and len(rs.get("rijen") or []) == 3
+          and all(r["vlak"] == "rgba(0, 0, 0, 0)" and r["streep"] == ["3px", "solid", True] and r["midden"] and r["inspring"] == 16 for r in rs["rijen"]), j(rs))
+    check("TT-396 cluster 2: een kandidaat openen: grijs video en gezamenlijke nummers, zijn bericht met dag en tijd, Profiel bekijken, recht onder de naam (geel streepje 3 plus 12, besluit Ronald 07-12-2026, sessie \"prikbord rust\"); Nieuw weg, ook in de database",
           mj["open"]["extra"] == "Video · 4 gezamenlijke nummers" and mj["open"]["bericht"].startswith("Hoi! Ik kan op vrijdag.") and "Vandaag" in mj["open"]["bericht"]
-          and mj["open"]["profiel"] == "Profiel bekijken" and mj["open"]["nieuwWeg"] and mj["open"]["gezien"] == 1 and mj["open"]["vakLinks"] <= 12, j(mj["open"]))
+          and mj["open"]["profiel"] == "Profiel bekijken" and mj["open"]["nieuwWeg"] and mj["open"]["gezien"] == 1 and mj["open"]["vakLinks"] == 15, j(mj["open"]))
     check("TT-396 sessie 235 ad 2: een uitgenodigde kandidaat heeft open de knop Naar het gesprek (tweede knop, 44 hoog, over de breedte van zijn vak, 12 onder Profiel bekijken); een niet uitgenodigde niet (besluit Ronald 28-11-2026: \"ad 2. B\")",
           mj["open"]["gesprekMila"] is False and (mj.get("gesprekTom") or {}).get("tekst") == "Naar het gesprek" and "btn-ghost" in mj["gesprekTom"]["soort"]
           and mj["gesprekTom"]["hoog"] == 44 and mj["gesprekTom"]["breed"] and mj["gesprekTom"]["onder"] == 12 and "openMessageComposer('m5','Tom')" in mj["gesprekTom"]["actie"], j(mj.get("gesprekTom")))
@@ -22519,7 +22545,9 @@ S.data.prikbord_zoek = [];
           and wg["gesprek"]["typvak"] == "Hoi Mila, ik wil graag met je verder. Zullen we snel afspreken? Wat denk je van …?", j(wg))
     check("TT-396 cluster 2: zonder kandidaten: Oproep verwijderen? en de knop kan meteen", wg["zonder"] == {"kop": "Oproep verwijderen?", "zin": "Er zijn geen reacties. Je oproep verdwijnt.", "knopAan": True, "keuzes": 0}, j(wg["zonder"]))
     check("TT-396 cluster 2 en deel 4: Mijn Reacties zonder datum, rechts Reactie verstuurd · Je bent uitgenodigd · Gesloten (sessie 206: \"ad 1. rechts\"; sessie 221: de afloopdatum nergens)",
-          [x[1:] for x in u["reacties"]] == [["", "Reactie verstuurd"], ["", "Je bent uitgenodigd"], ["", "Gesloten"]], j(u["reacties"]))
+          [x[2:] for x in u["reacties"]] == [["Reactie verstuurd"], ["Je bent uitgenodigd"], ["Gesloten"]], j(u["reacties"]))
+    check("TT-396 Mijn reacties: bovenaan de naam van wie de oproep plaatste, daaronder wat hij zoekt; geen foto (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ja\" en \"ja, laat de foto weg.\")",
+          [x[:2] for x in u["reacties"]] == u["reactiesVerwacht"] and u["reactiesFoto"] == 0, j([u["reacties"], u.get("reactiesVerwacht"), u.get("reactiesFoto")]))
     check("TT-396 cluster 2, deel 4 en sessie 235 ad 1 (360 breed): Mijn Reacties open: je eigen bericht en de knoppen, Oproep bekijken breed; Naar het gesprek past niet naast Intrekken, dus onder elkaar; geen tekst op twee regels; een gesloten oproep zonder knoppen",
           u["reactieOpen"]["bericht"].startswith("Ik zing al twee jaar.") and u["reactieOpen"]["knoppen"] == ["Oproep bekijken", "Naar het gesprek", "Intrekken"]
           and u["reactieOpen"]["breed"] == [True, True, True] and u["reactieOpen"]["hoog"] == [44, 44, 44] and u["reactieGesloten"] == 0, j(u["reactieOpen"]))
@@ -22536,12 +22564,12 @@ S.data.prikbord_zoek = [];
           no["eerste"] == {"typvak": "Hoi Daan, ik zag je oproep. Zullen we binnenkort afspreken? Wat denk je van …?", "oproep": "o6"}
           and no["tweede"] == {"typvak": "", "oproep": None}, j(no))
     check("TT-396 cluster 2: de herinnering noemt Verwijderen (besluit Ronald 24-11-2026, sessie 208: \"maak ervan: Het je iemand gevonden? …\")",
-          u["tt"]["loopt"] == 'Je oproep "Nachtploeg zoekt een bassist" loopt over 10 dagen af. Ben je nog op zoek? Verleng de oproep bij Mijn Oproepen. Heb je iemand gevonden? Verwijder dan de oproep, dan krijgen de andere kandidaten bericht.', u["tt"]["loopt"])
+          u["tt"]["loopt"] == 'Je oproep "Nachtploeg zoekt een bassist" loopt over 10 dagen af. Ben je nog op zoek? Verleng de oproep bij Mijn oproepen. Heb je iemand gevonden? Verwijder dan de oproep, dan krijgen de anderen die reageerden bericht.', u["tt"]["loopt"])
     check("TT-396 cluster 2: de andere zinnen van TalentTent (sessie 206)",
-          u["tt"]["weg"] == 'Jesse doet niet meer mee met je oproep "Nachtploeg zoekt een zangeres".' and u["tt"]["een"] == '1 nieuwe kandidaat voor "Kees zoekt een drummer".' and u["tt"]["knop"] == "Naar Mijn Oproepen", j(u["tt"]))
+          u["tt"]["weg"] == 'Jesse doet niet meer mee met je oproep "Nachtploeg zoekt een zangeres".' and u["tt"]["een"] == '1 nieuwe reactie op "Kees zoekt een drummer".' and u["tt"]["knop"] == "Naar Mijn oproepen", j(u["tt"]))
     zicht = re.sub(r"<!--.*?-->", "", bron["index.html"], flags=re.S) + "\n".join(re.sub(r"//[^\n]*", "", bron[f]) for f in ["prikbord.js", "messages.js", "wizard.js"])
-    check("TT-396 cluster 2: overal een hoofdletter na Mijn (besluit Ronald 24-11-2026, sessie 206: \"ad 2. A\")",
-          not re.search(r"Mijn (oproepen|reacties|profiel|bands)\b", zicht) and "naar mijn profiel" not in zicht.lower().replace("naar mijn profiel'", ""), "")
+    check("TT-396: overal een kleine letter na Mijn: Mijn oproepen, Mijn reacties, Mijn profiel, Mijn bands (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ja\" en \"ja\"; vervangt sessie 206 ad 2)",
+          not re.search(r"Mijn (Oproepen|Reacties|Profiel|Bands)\b", zicht), "")
     check("TT-396 cluster 2: een keuzeknop staat op 15 in de standaard; geen eigen display voor .pb-keuzes (sessie 206: \"gebruik zoveel mogelijk letters uit de standaard\")",
           re.search(r"\.segmented-btn \{[^}]*font-size: 15px", bron["styles.css"]) is not None and ".pb-keuzes { display: flex; }" not in bron["styles.css"], "")
     # 8D sessie 208, D7: pbTegelGetal() en tt_reacties_gezien stonden er, maar niets riep ze aan. Elke functie in de app
@@ -22674,8 +22702,8 @@ S.data.talent_tent_berichten = [
           u["mijnTik"]["vragen"] >= 1 and u["mijnTik"]["zichtbaar"], j(u["mijnTik"]))
     check("Tegel Prikbord: \"Vinden en gevonden worden\", op één regel op 360, ook met het getal nieuwe kandidaten (besluiten Ronald 25-11-2026, sessie 209: \"zodat de zin op 1 regel past\" en \"ad 2. Vinden en gevonden worden\")",
           u["tegel"]["tekst"] == "Vinden en gevonden worden" and u["tegel"]["getal"] and u["tegel"]["hoogte"] <= u["tegel"]["regel"] + 1, j(u["tegel"]))
-    check("Bericht van TalentTent: de knop zegt \"Naar Mijn Oproepen\" over je oproep en \"Naar Mijn Reacties\" over je reactie, en opent die plek (besluit Ronald 25-11-2026, sessie 209: \"ad 1. ja\")",
-          u["knoppen"] == [["Naar Mijn Oproepen", "mijn"], ["Naar Mijn Reacties", "reacties"], ["Naar het prikbord", "alle"]], j(u["knoppen"]))
+    check("Bericht van TalentTent: de knop zegt \"Naar Mijn oproepen\" over je oproep en \"Naar Mijn reacties\" over je reactie, en opent die plek (besluit Ronald 25-11-2026, sessie 209: \"ad 1. ja\"; kleine letter: besluit Ronald 07-12-2026, sessie \"prikbord rust\")",
+          u["knoppen"] == [["Naar Mijn oproepen", "mijn"], ["Naar Mijn reacties", "reacties"], ["Naar het prikbord", "alle"]], j(u["knoppen"]))
     check("TT-396 (8D sessie 209): na Wie is het geworden? met een keuze staat de gesloten oproep niet meer in Mijn Oproepen",
           u["weg"]["view"] == "messages" and u["weg"]["typvak"] == "Hoi Mila," and "o9" not in u["weg"]["lijst"] and u["weg"]["kaarten"] == 1, j(u["weg"]))
     check("TT-396 (8D sessie 209): terug uit het gesprek staat Mijn Oproepen er meteen goed: zonder de gesloten oproep, en past de titel niet, dan de korte vorm",
@@ -22851,11 +22879,11 @@ S.data.prikbord_zoek = [];
     check("TT-396 sessie 212: je eigen oproep staat niet in de lijst op het prikbord; een oproep van je band van een ander bandlid wel (besluiten Ronald 25-11-2026: \"waarom staat mijn oproep tussen oproepen van anderen?\" en \"ad 1. ja\")",
           "o20" not in u["lijst"]["ids"] and "o21" in u["lijst"]["ids"] and u["lijst"]["aantal"] == "%d oproepen" % len(u["lijst"]["ids"])
           and u["lijst"]["duiding"] == "Oproepen van anderen.", j(u["lijst"]))
-    check("TT-396 sessie 212: onder een oproep van je band die een ander bandlid plaatste, alleen \"Deel je oproep\" (TT-394, 06-12-2026); je eigen oproep (van buiten geopend) houdt Bekijk de kandidaten, onder \"Deel je oproep\"",
-          u["bandAnder"]["knoppen"] == 1 and u["eigenVanBuiten"] == ["Deel je oproep", "Bekijk de kandidaten"], j([u["bandAnder"], u["eigenVanBuiten"]]))
+    check("TT-396 sessie 212: onder een oproep van je band die een ander bandlid plaatste, alleen \"Deel je oproep\" (TT-394, 06-12-2026); je eigen oproep (van buiten geopend) houdt Bekijk de reacties, onder \"Deel je oproep\"",
+          u["bandAnder"]["knoppen"] == 1 and u["eigenVanBuiten"] == ["Deel je oproep", "Bekijk de reacties"], j([u["bandAnder"], u["eigenVanBuiten"]]))
     check("TT-396 sessie 212 ad 3: een dubbele oproep geeft bij de knop onder het formulier een fout onder Instrument met de titel van je oproep; geen melding bovenin (\"eens. maar niet een kleine popup bovenin\")",
           u["dubbel"]["laag"] == "plaatsen" and u["dubbel"]["fout"] and not u["dubbel"]["toast"]
-          and u["dubbel"]["tekst"] == 'Je hebt al de oproep "%s". Pas die aan bij Mijn Oproepen.' % u["dubbel"]["titel"], j(u["dubbel"]))
+          and u["dubbel"]["tekst"] == 'Je hebt al de oproep "%s". Pas die aan bij Mijn oproepen.' % u["dubbel"]["titel"], j(u["dubbel"]))
     check("TT-396 sessie 212 ad 3: de fout gaat weg als je Waarvoor of Instrument wijzigt; een ander instrument gaat door",
           u["dubbel"]["naWaarvoor"] is False and u["dubbel"]["weer"] and u["dubbel"]["naInstrument"] is False and u["dubbel"]["andersDoor"] == "voorbeeld", j(u["dubbel"]))
     check("TT-396 sessie 212 ad 3: weigert de database alsnog, dan terug naar het formulier met de fout onder Instrument, geen melding bovenin",
@@ -23457,8 +23485,8 @@ S.data.prikbord_zoek = [];
     check("TT-704: na de tik op de kandidaat verdwijnt het getal van zijn kaart; de andere kaart houdt het zijne",
           k.get("kaartGetal") == {"pbMijn-o9": "1", "pbMijn-o8": ""}, j(k))
     vb = uit.get("vanBericht", {})
-    check("TT-704: \"Naar Mijn Oproepen\" onder \"1 nieuwe kandidaat\" opent die oproep met de kandidaten, de kandidaat dicht",
-          vb.get("nieuw", {}).get("tekst") == "Naar Mijn Oproepen" and vb.get("nieuw", {}).get("tab") == "mijn"
+    check("TT-704: \"Naar Mijn oproepen\" onder \"1 nieuwe reactie\" opent die oproep met de reacties, de reactie dicht",
+          vb.get("nieuw", {}).get("tekst") == "Naar Mijn oproepen" and vb.get("nieuw", {}).get("tab") == "mijn"
           and vb.get("nieuw", {}).get("open") == "o9" and vb.get("nieuw", {}).get("kaartOpen") == ["pbMijn-o9"]
           and vb.get("nieuw", {}).get("kandidaatOpen") is None, j(vb.get("nieuw")))
     check("TT-704: dezelfde knop onder \"loopt over 10 dagen af\" en \"doet niet meer mee\" opent de oproep uit dat bericht",
@@ -24197,8 +24225,8 @@ window.__L = L;
               [x["t"] for x in m["beschikbaar"]] == ["Stuur een bericht", "Deel deze oproep"], j(m["beschikbaar"]))
         check(f"{breed}: je eigen oproep via Mijn Oproepen: alleen de hoofdknop \"Deel je oproep\"",
               [x["t"] for x in m["eigenMijn"]] == ["Deel je oproep"] and m["eigenMijn"][0]["hoofd"], j(m["eigenMijn"]))
-        check(f"{breed}: je eigen oproep van buiten geopend: \"Deel je oproep\" (geel), daaronder Bekijk de kandidaten",
-              [x["t"] for x in m["eigenBuiten"]] == ["Deel je oproep", "Bekijk de kandidaten"] and m["eigenBuiten"][0]["hoofd"] and m["eigenBuiten"][1]["rand"], j(m["eigenBuiten"]))
+        check(f"{breed}: je eigen oproep van buiten geopend: \"Deel je oproep\" (geel), daaronder Bekijk de reacties",
+              [x["t"] for x in m["eigenBuiten"]] == ["Deel je oproep", "Bekijk de reacties"] and m["eigenBuiten"][0]["hoofd"] and m["eigenBuiten"][1]["rand"], j(m["eigenBuiten"]))
         check(f"{breed}: een oproep van je band (een ander bandlid plaatste hem): \"Deel je oproep\"",
               [x["t"] for x in m["bandEigen"]] == ["Deel je oproep"], j(m["bandEigen"]))
         check(f"{breed}: het voorbeeld vóór Plaatsen heeft geen deelknop", m["voorbeeld"] is False, "")

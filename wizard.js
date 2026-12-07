@@ -692,7 +692,7 @@ async function bevestigPaginaOpenen(code) {
     return;
   }
   const knop = currentUser
-    ? { tekst: 'Naar Mijn Profiel', actie: 'naarHoogsteScherm()' }
+    ? { tekst: 'Naar Mijn profiel', actie: 'naarHoogsteScherm()' }
     : { tekst: 'Inloggen', actie: "showView('auth')" };
   if (uit.stand === 'bevestigd') {
     toestemmingMeldingTonen('Je e-mailadres is bevestigd',

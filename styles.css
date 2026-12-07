@@ -1,9 +1,6 @@
   :root {
     --bg: #0d0d0d;
     --surface: #161616;
-
-
-    --kandidaat-vlak: var(--surface);
     --surface2: #1e1e1e;
     --border: #2a2a2a;
 
@@ -203,7 +200,6 @@
     --bg: #F6F3EC;
     --surface: #FFFEFA;
     --surface2: #EFEBE2;
-    --kandidaat-vlak: var(--bg);
     --border: #D2CCBF;
     --accent: #1E1E1E;
     --steun: #2F7A50;
@@ -5543,7 +5539,9 @@
   .pb-kaart-oproep .result-row-main { display: flex; flex-direction: column; gap: 2px; }
 
   .pb-kandidaten { padding: 0 0 0 16px; }
-  .pb-kandidaat { background: var(--kandidaat-vlak); border-radius: var(--radius-field); padding: 12px; margin-bottom: 8px; cursor: pointer; }
+
+
+  .pb-kandidaat { border-left: 3px solid var(--merk); padding: 8px 0 8px 12px; margin-bottom: 8px; cursor: pointer; }
   .pb-kandidaat .result-row-main { display: flex; flex-direction: column; gap: 2px; }
   .pb-kandidaat-vak { margin-top: 12px; }
   .pb-extra { font-size: var(--fs-sm); line-height: var(--regel-12); color: var(--muted); margin: 0 0 16px; }
@@ -5564,7 +5562,7 @@
   .vb-wie { font-size: var(--fs-sm); line-height: var(--regel-12); color: var(--muted); margin: 0 0 4px; }
   .vb-tekst { font-size: 15px; line-height: var(--regel-15); color: var(--text); margin: 0 0 12px; }
   .vb-knop { width: 100%; }
-  .melding.pb-kader { border-color: var(--danger); margin: 0 0 16px; }
+  .melding.pb-kader { border-color: var(--muted); margin: 0 0 16px; }
 
   .pb-weg-keuzes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
   .pb-weg-keuzes:empty { display: none; }
