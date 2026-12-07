@@ -128,15 +128,18 @@ const PB_MIJ = { instrumenten: [], instrumentenNiveau: [], bands: [], leeftijd: 
 
 async function pbMijLaden() {
   if (!currentUser || !hasOwnProfile) return;
-  if (PB_MIJ.voor === currentUser.id) return;
+  const wie = gebruikerId();
+  if (PB_MIJ.voor === wie) return;
   try {
     const mid = await getMyMusicianId();
+    if (gebruikerId() !== wie) return;
     const [ik, instr, geb, bands] = await Promise.all([
       db.from('musicians').select('weergavenaam, username, avatar_url, city').eq('id', mid).maybeSingle(),
       db.from('musician_instruments').select('instrument, niveau').eq('musician_id', mid),
       db.rpc('tt_get_my_birth_date'),
       db.from('bands').select('id, name, city, soort, avatar_url, band_members(musician_id, status, rollen)').eq('founder_id', mid)
     ]);
+    if (gebruikerId() !== wie) return;
     const leeftijd = d => { if (!d) return null; const g = new Date(d), n = new Date(); let a = n.getFullYear() - g.getFullYear(); if (n < new Date(n.getFullYear(), g.getMonth(), g.getDate())) a--; return a; };
     PB_MIJ.naam = ik.data ? (ik.data.weergavenaam || ik.data.username || '') : '';
     PB_MIJ.foto = ik.data ? ik.data.avatar_url : '';
@@ -148,14 +151,15 @@ async function pbMijLaden() {
     const leden = [...new Set(PB_MIJ.bands.flatMap(b => (b.band_members || []).filter(x => x.status === 'bevestigd').map(x => x.musician_id)))];
     if (leden.length) {
       const { data: ages } = await db.rpc('tt_musicians_ages', { ids: leden });
+      if (gebruikerId() !== wie) return;
       const per = Object.fromEntries((ages || []).map(a => [a.id, a.age]));
       PB_MIJ.bands.forEach(b => {
         const l = (b.band_members || []).filter(x => x.status === 'bevestigd').map(x => per[x.musician_id]).filter(x => x != null);
         b.leden_min = l.length ? Math.min(...l) : null; b.leden_max = l.length ? Math.max(...l) : null;
       });
     }
-    PB_MIJ.voor = currentUser.id;
-  } catch (e) { logCaught('pbMijLaden', e); }
+    PB_MIJ.voor = wie;
+  } catch (e) { if (gebruikerId() === wie) logCaught('pbMijLaden', e); }
 }
 
 
@@ -1587,14 +1591,18 @@ let pbOnthoudTimer = null;
 function pbOnthoudVink(aan) { const v = document.getElementById('pbOnthoud'); if (v) v.checked = !!aan; }
 async function pbOnthoudHerstellen() {
   if (!currentUser || !hasOwnProfile) { pbOnthoudVink(false); return; }
-  if (pbBewaardVoor === currentUser.id) { pbOnthoudVink(!!pbBewaard); return; }
+  const wie = gebruikerId();
+  if (pbBewaardVoor === wie) { pbOnthoudVink(!!pbBewaard); return; }
   try {
     const mid = await getMyMusicianId();
+    if (gebruikerId() !== wie) return;
     const { data, error } = await db.from('prikbord_zoek').select('*').eq('musician_id', mid).maybeSingle();
+    if (gebruikerId() !== wie) return;
     if (error) throw error;
     pbBewaard = data || null;
-    pbBewaardVoor = currentUser.id;
+    pbBewaardVoor = wie;
   } catch (e) {
+    if (gebruikerId() !== wie) return;
     logCaught('pbOnthoudHerstellen', e);
     return;
   }
@@ -1625,9 +1633,11 @@ async function pbOnthoudKlik(vink) {
   }
   if (pbOnthoudBezig) { vink.checked = !vink.checked; return; }
   const aan = vink.checked;
+  const wie = gebruikerId();
   pbOnthoudBezig = true;
   try {
     const mid = await getMyMusicianId();
+    if (gebruikerId() !== wie) return;
     if (aan) {
       if (!pbVertrek || plaatsIsOnbekend(pbVertrek.tekst, pbVertrek)) {
         vink.checked = false;
@@ -1636,15 +1646,18 @@ async function pbOnthoudKlik(vink) {
       }
       const rij = Object.assign({ musician_id: mid, bijgewerkt: new Date().toISOString() }, pbHuidigeZoek());
       const { error } = await db.from('prikbord_zoek').upsert(rij, { onConflict: 'musician_id' });
+      if (gebruikerId() !== wie) return;
       if (error) throw error;
       pbBewaard = rij;
     } else {
       const { error } = await db.from('prikbord_zoek').delete().eq('musician_id', mid);
+      if (gebruikerId() !== wie) return;
       if (error) throw error;
       pbBewaard = null;
     }
-    pbBewaardVoor = currentUser.id;
+    pbBewaardVoor = wie;
   } catch (e) {
+    if (gebruikerId() !== wie) return;
     logCaught('pbOnthoudKlik', e);
     vink.checked = !aan;
     showToast(friendlyErrorMessage(e, aan ? 'je zoekopdracht onthouden' : 'je zoekopdracht vergeten'));
@@ -1659,14 +1672,17 @@ function pbOnthoudBijwerken() {
   if (!vink || !vink.checked || !pbBewaard || !pbVertrek || plaatsIsOnbekend(pbVertrek.tekst, pbVertrek)) return;
   pbOnthoudTimer = setTimeout(async () => {
     if (!pbBewaard || pbOnthoudBezig) return;
+    const wie = gebruikerId();
     const nu = pbHuidigeZoek();
     if (Object.keys(nu).every(k => (pbBewaard[k] ?? null) === nu[k])) return;
     try {
       const { error } = rijenGeraakt(await db.from('prikbord_zoek').update(Object.assign({ bijgewerkt: new Date().toISOString() }, nu))
         .eq('musician_id', pbBewaard.musician_id).select('musician_id'));
+      if (gebruikerId() !== wie) return;
       if (error) throw error;
       pbBewaard = Object.assign({}, pbBewaard, nu);
     } catch (e) {
+      if (gebruikerId() !== wie) return;
       logCaught('pbOnthoudBijwerken', e);
     }
   }, 800);

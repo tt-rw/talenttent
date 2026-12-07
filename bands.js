@@ -678,8 +678,9 @@ function mijnBandsVerversen() {
 async function loadMyBands(opties) {
   const el = document.getElementById('myBandsList');
   if (!el) return;
+  const wie = gebruikerId();
 
-  if (!(opties && opties.behoud && currentUser && el.dataset.klaar === currentUser.id)) {
+  if (!(opties && opties.behoud && wie && el.dataset.klaar === wie)) {
     delete el.dataset.klaar;
     ladenTonen(el);
   }
@@ -697,6 +698,7 @@ async function loadMyBands(opties) {
   })();
 
   const mid = await getMyMusicianId();
+  if (gebruikerId() !== wie) return;
   if (!mid && myMusicianIdFout) {
     el.innerHTML = foutStaatHTML(myMusicianIdFout, 'je bands laden', 'loadMyBands()');
     return;
@@ -714,6 +716,7 @@ async function loadMyBands(opties) {
 
   const [{ data: memberships, error: lidFout }] = await Promise.all([
     db.from('band_members').select('band_id').eq('musician_id', mid).eq('status', 'bevestigd'), verval]);
+  if (gebruikerId() !== wie) return;
   if (lidFout) {
     logCaught('loadMyBands/leden', lidFout);
     el.innerHTML = foutStaatHTML(lidFout, 'je bands laden', 'loadMyBands()');
@@ -735,6 +738,7 @@ async function loadMyBands(opties) {
   const { data: bands, error: bandFout } = await db.from('bands')
     .select(`*, band_members(musician_id, role, status, founder_offer, musicians(weergavenaam, username)), band_wanted(instrument)`)
     .in('id', bandIds).order('updated_at', { ascending: false });
+  if (gebruikerId() !== wie) return;
   if (bandFout) {
     logCaught('loadMyBands/bands', bandFout);
     el.innerHTML = foutStaatHTML(bandFout, 'je bands laden', 'loadMyBands()');
@@ -777,7 +781,7 @@ async function loadMyBands(opties) {
     if (pil) hoes.style.setProperty('--hoes-tekst-rechts', (pil.offsetWidth + 24) + 'px');
   });
   fitProfileName(el);
-  if (currentUser) el.dataset.klaar = currentUser.id;
+  if (wie) el.dataset.klaar = wie;
 }
 
 

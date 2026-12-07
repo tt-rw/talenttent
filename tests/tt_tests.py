@@ -24322,6 +24322,89 @@ S.deelCodes = { abcDEF: { soort: 'oproep', id: 'o1' }, pqRS23: { soort: 'profiel
     check("TT-394: geen JS-fouten in blok 191", not fouten, "; ".join(fouten)[:600])
 
 
+
+def blok_tt738():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 192 — TT-738 (07-12-2026, besluit Ronald: "ik ben allergisch voor
+    # foutmeldingen. dat kost vertrouwen van de gebruiker. dit pakken we nu
+    # op."). Uitloggen terwijl een scherm nog op de database wacht, gaf in
+    # productie twee regels "Cannot read properties of null (reading 'id')"
+    # (Mijn profiel en de melding "bevestig je e-mailadres"). Elke vraag wacht
+    # hier 300 ms; tijdens dat wachten logt de gebruiker uit. Daarna: geen
+    # regel in het foutenlog, geen fout in de pagina. Bij uitloggen en meteen
+    # inloggen als een ander blijft niets van de vorige staan, ook niet als
+    # "geladen" voor de nieuwe (dataset.klaar).
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 192 — TT-738: uitloggen terwijl een scherm laadt geeft geen fout en geen regel in het foutenlog")
+    stub_js = open(STUB, encoding="utf-8").read() + r"""
+const S = window.TT_STUB;
+S.session = { user: { id: 'u1', email: 'a@talenttent.org' } };
+S.rpcResults.tt_get_my_birth_date = '2007-05-01';
+S.rpcResults.tt_nieuwe_reacties = 0;
+S.data.prikbord_zoek = [];
+S.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.weergavenaam || m.first_name, musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] }));
+"""
+    fouten, u = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+        pg.route("**/itunes.apple.com/**", lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html#myprofile", wait_until="load")
+        pg.wait_for_timeout(1800)
+        u = pg.evaluate(r"""async () => {
+          const w = ms => new Promise(r => setTimeout(r, ms)); const S = window.TT_STUB;
+          let vertraag = 0;
+          const proto = Object.getPrototypeOf(db.from('musicians')); const oudThen = proto.then;
+          proto.then = function (a, c) { const t = this; return new Promise(r => setTimeout(r, vertraag)).then(() => oudThen.call(t, a, c)); };
+          const oudRpc = db.rpc.bind(db);
+          db.rpc = (...x) => { const q = oudRpc(...x); const ot = q.then.bind(q); q.then = (a, c) => new Promise(r => setTimeout(r, vertraag)).then(() => ot(a, c)); return q; };
+          const inloggen = async (id) => { S.session = { user: { id, email: id + '@talenttent.org' } }; S.authCallback('SIGNED_IN', S.session); await w(1200); };
+          const uit = {};
+          const scenario = async (naam, start) => {
+            await inloggen('u1'); vertraag = 300;
+            const log = S.data.app_error_log.length, vragen = S.calls.length;
+            await start(); await w(60);
+            await signOut(); await w(1500); vertraag = 0;
+            uit[naam] = { log: S.data.app_error_log.slice(log).map(r => r.source + ': ' + r.message), vragen: S.calls.length - vragen, view: huidigeView };
+          };
+          await scenario('mijnProfiel', () => showView('myprofile'));
+          await scenario('bevestigMelding', () => { const el = document.getElementById('emailBevestigBanner'); delete el.dataset.bevestigd; renderEmailBevestigBanner(); });
+          await scenario('mijnBands', () => showView('bands'));
+          await scenario('berichten', () => showView('messages'));
+          await scenario('prikbord', () => { hasOwnProfile = true; PB_MIJ.voor = null; pbMijLaden(); });
+          await scenario('onthoudHerstellen', () => { hasOwnProfile = true; pbBewaardVoor = null; pbOnthoudHerstellen(); });
+          await scenario('onthoudKlik', () => { hasOwnProfile = true; pbVertrek = { tekst: 'Delft', lat: 52, lng: 4.3 }; const v = document.getElementById('pbOnthoud'); v.checked = true; pbOnthoudKlik(v); });
+          await scenario('eigenId', () => { myMusicianId = null; myMusicianIdVraag = null; getMyMusicianId(); });
+          // Uit en meteen in als een ander, terwijl Mijn profiel, Mijn bands en Berichten van de vorige laden.
+          for (const [v, id] of [['myprofile', 'myProfileContent'], ['bands', 'myBandsList'], ['messages', 'messagesInboxList']]) {
+            await inloggen('u1'); vertraag = 300; const log = S.data.app_error_log.length;
+            showView(v); await w(60);
+            await signOut(); S.session = { user: { id: 'u2', email: 'u2@talenttent.org' } }; S.authCallback('SIGNED_IN', S.session);
+            await w(1500); vertraag = 0;
+            const el = document.getElementById(id);
+            uit['wissel_' + v] = { log: S.data.app_error_log.slice(log).map(r => r.source + ': ' + r.message), klaar: el.dataset.klaar || null };
+            await signOut(); await w(300);
+          }
+          return uit; }""")
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
+    for naam in ("mijnProfiel", "bevestigMelding", "mijnBands", "berichten", "prikbord", "onthoudHerstellen", "onthoudKlik", "eigenId"):
+        r = u.get(naam, {})
+        check(f"TT-738: uitloggen terwijl '{naam}' laadt: de vraag liep, geen regel in het foutenlog, de startpagina staat er",
+              r.get("vragen", 0) > 0 and r.get("log") == [] and r.get("view") == "landing", j(r))
+    for v in ("myprofile", "bands", "messages"):
+        r = u.get("wissel_" + v, {})
+        check(f"TT-738: uitloggen en inloggen als een ander terwijl '{v}' laadt: geen regel in het foutenlog, niets van de vorige als geladen voor de nieuwe",
+              r.get("log") == [] and r.get("klaar") in (None, "u2"), j(r))
+    check("TT-738: geen JS-fouten in blok 192", not fouten, "; ".join(fouten)[:600])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -24411,6 +24494,7 @@ BLOKKEN = [
     blok_tt736,
     blok_tt394,
     blok_tt394_kort,
+    blok_tt738,
 ]
 
 

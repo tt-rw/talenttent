@@ -196,6 +196,12 @@ let currentUser = null;
 
 
 
+
+
+function gebruikerId() { return currentUser ? currentUser.id : null; }
+
+
+
 let myMusicianId = null;
 
 
@@ -217,7 +223,7 @@ async function getMyMusicianId() {
     try {
 
       const { data, error } = await db.from('musicians').select('id, city').eq('user_id', vraag.user).single();
-      if (!currentUser || currentUser.id !== vraag.user) return null;
+      if (gebruikerId() !== vraag.user) return null;
 
       if (error && error.code !== 'PGRST116') {
         myMusicianIdFout = error;
@@ -257,9 +263,10 @@ async function emailWachtOpBevestiging() {
   const { data, error } = await db.from('musicians')
     .select('profile_complete, email_bevestigd_op, wacht_op_bevestiging')
     .eq('user_id', user).maybeSingle();
+  if (gebruikerId() !== user) return null;
   if (error) { logCaught('emailWachtOpBevestiging', error); return null; }
   if (!data || data.profile_complete || data.email_bevestigd_op) {
-    if (data && currentUser && currentUser.id === user) emailBevestigdVoor = user;
+    if (data) emailBevestigdVoor = user;
     return null;
   }
   return data.wacht_op_bevestiging ? 'wacht' : 'onaf';

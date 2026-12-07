@@ -395,13 +395,15 @@ async function loadInbox(opties) {
   const listEl = document.getElementById('messagesInboxList');
   document.getElementById('messagesInboxPanel').style.display = 'block';
   document.getElementById('messagesThreadPanel').style.display = 'none';
+  const wie = gebruikerId();
 
-  if (!(opties && opties.behoud && currentUser && listEl.dataset.klaar === currentUser.id)) {
+  if (!(opties && opties.behoud && wie && listEl.dataset.klaar === wie)) {
     delete listEl.dataset.klaar;
     ladenTonen(listEl);
   }
 
   const mid = await getMyMusicianId();
+  if (gebruikerId() !== wie) return;
 
   if (!mid && myMusicianIdFout) {
     listEl.innerHTML = foutStaatHTML(myMusicianIdFout, 'je berichten laden', 'loadInbox()');
@@ -431,6 +433,7 @@ async function loadInbox(opties) {
       laadVerborgenGesprekken(true),
       laadTalentTentBerichten(),
     ]);
+    if (gebruikerId() !== wie) return;
     if (inboxRes.error) throw inboxRes.error;
 
 
@@ -463,8 +466,10 @@ async function loadInbox(opties) {
     const { data: musiciansData, error: namenFout } = otherIds.length
       ? await inDelen(otherIds, deel => db.from('musicians').select('id, weergavenaam, username').in('id', deel))
       : { data: [], error: null };
+    if (gebruikerId() !== wie) return;
     if (namenFout) throw namenFout;
     const beeld = await beeldVraag;
+    if (gebruikerId() !== wie) return;
     const infoById = {};
     (musiciansData || []).forEach(m => { infoById[m.id] = m; });
 
@@ -495,11 +500,13 @@ async function loadInbox(opties) {
 
       const ttLaatste = ttBerichten[0];
       const ttInfo = ttLaatste.inhoud && ttLaatste.inhoud.soort ? await talentTentInfoOphalen([ttLaatste]) : null;
+      if (gebruikerId() !== wie) return;
       rijen.push({ t: new Date(ttLaatste.created_at).getTime(), html: talentTentRijHTML(ttBerichten, ttInfo) });
     }
     listEl.innerHTML = rijen.sort((a, b) => b.t - a.t).map(r => r.html).join('');
-    if (currentUser) listEl.dataset.klaar = currentUser.id;
+    if (wie) listEl.dataset.klaar = wie;
   } catch (e) {
+    if (gebruikerId() !== wie) return;
     delete listEl.dataset.klaar;
     logCaught('loadInbox', e);
     listEl.innerHTML = foutStaatHTML(e, 'je berichten laden', 'loadInbox()');

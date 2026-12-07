@@ -249,6 +249,7 @@ function voortgangsBalkHTML(pct, id) {
 
 async function loadMyProfile(opties) {
   if (!currentUser) return;
+  const wie = gebruikerId();
   renderEmailBevestigBanner();
 
 
@@ -256,7 +257,7 @@ async function loadMyProfile(opties) {
   if (uitnodigingen && uitnodigingen.dataset.mid !== String(myMusicianId)) { uitnodigingen.innerHTML = ''; delete uitnodigingen.dataset.mid; }
   const el = document.getElementById('myProfileContent');
 
-  if (!(opties && opties.behoud && el.dataset.klaar === currentUser.id)) {
+  if (!(opties && opties.behoud && el.dataset.klaar === wie)) {
     delete el.dataset.klaar;
     ladenTonen(el);
   }
@@ -282,8 +283,9 @@ async function loadMyProfile(opties) {
              musician_instruments(instrument, niveau), musician_genres(genre),
              musician_songs(song_title, song_artist, mastery_level),
              musician_media(media_type, url, platform, in_banner, created_at, uitsnede)`)
-    .eq('user_id', currentUser.id)
+    .eq('user_id', wie)
     .single();
+  if (gebruikerId() !== wie) return;
 
 
   if (error && error.code !== 'PGRST116') {
@@ -307,6 +309,7 @@ async function loadMyProfile(opties) {
 
   tegelRegelsZetten(m.id, m);
   const [{ data: myAges }, mijnBands] = await (voorafId === m.id ? vooraf : bijvragen(m.id));
+  if (gebruikerId() !== wie) return;
   m.age = (myAges && myAges[0]) ? myAges[0].age : undefined;
   m.bands = mijnBands;
 
@@ -314,7 +317,7 @@ async function loadMyProfile(opties) {
 
 
   el.innerHTML = buildMusicianDetailHTML(m, true) + renderCompletenessMeter(m);
-  el.dataset.klaar = currentUser.id;
+  el.dataset.klaar = wie;
 
 
   hoesStarten(el);
@@ -510,20 +513,22 @@ async function bevestigingStarten() {
 async function renderEmailBevestigBanner() {
   const el = document.getElementById('emailBevestigBanner');
   if (!el || !currentUser) return;
+  const wie = gebruikerId();
 
 
   if (el.dataset.bevestigd === '1') return;
   const { data, error } = await db.from('musicians')
-    .select('wacht_op_bevestiging').eq('user_id', currentUser.id).maybeSingle();
+    .select('wacht_op_bevestiging').eq('user_id', wie).maybeSingle();
+  if (gebruikerId() !== wie) return;
 
 
 
   if (error) {
     logCaught('renderEmailBevestigBanner', error);
-    if (el.dataset.uid !== currentUser.id) { el.innerHTML = ''; bevestigPeilStoppen(); }
+    if (el.dataset.uid !== wie) { el.innerHTML = ''; bevestigPeilStoppen(); }
     return;
   }
-  el.dataset.uid = currentUser.id;
+  el.dataset.uid = wie;
   if (!data?.wacht_op_bevestiging) { el.innerHTML = ''; bevestigPeilStoppen(); return; }
 
 
@@ -578,8 +583,10 @@ async function bevestigPeilen() {
   const el = document.getElementById('emailBevestigBanner');
   if (!el || !currentUser || !el.querySelector('#bevestigKnoppen')) { bevestigPeilStoppen(); return; }
   if (document.visibilityState !== 'visible' || el.offsetParent === null) return;
+  const wie = gebruikerId();
   const { data, error } = await db.from('musicians')
-    .select('wacht_op_bevestiging').eq('user_id', currentUser.id).maybeSingle();
+    .select('wacht_op_bevestiging').eq('user_id', wie).maybeSingle();
+  if (gebruikerId() !== wie) return;
   if (error) { logCaught('bevestigPeilen', error); return; }
   if (!data || data.wacht_op_bevestiging) return;
   bevestigPeilStoppen();
