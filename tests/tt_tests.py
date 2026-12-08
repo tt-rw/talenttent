@@ -5550,8 +5550,8 @@ window.TT_STUB.fnAntwoord = {};
         check("TT-731 (besluiten Ronald 06-12-2026): de tweede pagina: de tekst van Ronald (\"Wij houden van muziek maken\", dan \"Net als jij.\"), dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
               st49["wat"] == ["Wij houden van muziek maken", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
               json.dumps(st49["wat"], ensure_ascii=False))
-        check("subkop en inlogregel zoals besloten (TT-685: \"Talent zoekt Talent — bij jou in de buurt\", lange streep, zonder punt)",
-              st49["sub"] == "Talent zoekt Talent \u2014 bij jou in de buurt" and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps(st49)[:300])
+        check("subkop en inlogregel zoals besloten (TT-731, 08-12-2026: \"Waar muzikanten elkaar vinden\", zonder punt)",
+              st49["sub"] == "Waar muzikanten elkaar vinden" and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps(st49)[:300])
         # TT-685 (besluiten Ronald 21-11-2026): de zin gecentreerd en altijd op één regel,
         # onder 360 breed letter 15 (anders 17); de link "Hoe werkt het?" onder de regel
         # "Inloggen of Profiel aanmaken", tikvlak 44, opent Over ons; drummer en DJ hun nieuwe regel.
@@ -18739,8 +18739,8 @@ def blok_tt543_onderdeel9():
     man = json.loads(bron["manifest.json"])
     check("TT-547 (besluit Ronald 13-11-2026, 'ja, akkoord'): 'de Tent' blijft de bijnaam in Mix & Match",
           "Niemand in de Tent heeft een match" in bron["search.js"] and "Niemand in de Tent (binnen" in bron["search.js"], "")
-    check("TT-547: titel en manifest heten TalentTent",
-          "<title>TalentTent — Talent zoekt Talent</title>" in html and man["name"] == "TalentTent" and man["short_name"] == "TalentTent", "")
+    check("TT-547 en TT-731 (08-12-2026): titel, delen en manifest heten TalentTent; titel zonder punt en zonder 'Talent zoekt Talent'",
+          "<title>TalentTent — Waar muzikanten elkaar vinden</title>" in html and 'content="TalentTent — Waar muzikanten elkaar vinden">' in html and html.count("TalentTent — Waar muzikanten elkaar vinden") == 3 and "Talent zoekt Talent" not in html and man["name"] == "TalentTent" and man["short_name"] == "TalentTent", "")
     # V4 (besluit Ronald 13-11-2026): 8 e-mailadressen, elk een tik die kopieert; vragen naar contact@, privacy en melden naar privacy@.
     adressen = lambda deel: re.findall(r'<button type="button" class="email-kopieer" onclick="kopieerEmailadres\(this\)">([^<]+)</button>', deel)
     check("V4: Over ons 1, privacyverklaring 3, voorwaarden 2, gedragscode 2 e-mailadressen, alle als kopieerknop; geen vet e-mailadres of mailto meer",
@@ -24433,6 +24433,29 @@ S.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.weergavenaam ||
     check("TT-738: geen JS-fouten in blok 192", not fouten, "; ".join(fouten)[:600])
 
 
+def blok_tt733():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 193 — TT-733 (07-12-2026). De dikke gele streep onder het
+    # wisselende woord op de startpagina viel open rond de staart van een g
+    # (de browser laat een onderstreping standaard open rond zo'n staart).
+    # Een dikke streep (3px of meer) is beeld, geen gewone link: die loopt
+    # altijd door. Gewone dunne linkstrepen houden de standaard van de
+    # browser (beter leesbaar).
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 193 — TT-733: een dikke streep onder tekst loopt door onder een g, j, p, q of y")
+    css = re.sub(r'/\*.*?\*/', '', open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read(), flags=re.S)
+    regels = re.findall(r'([^{}]+)\{([^{}]*)\}', css)
+    dik = []
+    for sel, body in regels:
+        m = re.search(r'text-decoration-thickness:\s*(\d+(?:\.\d+)?)px', body)
+        if m and float(m.group(1)) >= 3:
+            dik.append((sel.strip(), "text-decoration-skip-ink: none" in body))
+    check("TT-733: het wisselende woord heeft een dikke streep die doorloopt",
+          any(".landing-woord" in s and ok for s, ok in dik), str(dik)[:300])
+    check("TT-733: elke dikke streep onder tekst (3px of meer) loopt door",
+          bool(dik) and all(ok for _, ok in dik), str([s for s, ok in dik if not ok])[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -24523,6 +24546,7 @@ BLOKKEN = [
     blok_tt394,
     blok_tt394_kort,
     blok_tt738,
+    blok_tt733,
 ]
 
 
