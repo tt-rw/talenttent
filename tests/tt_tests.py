@@ -430,6 +430,7 @@ def blok1_statisch():
         "http://www.w3.org",               # naamruimte van SVG
         "http://localhost",                # testadres in TT_DB_PER_ADRES
         "https://www.cultuurhuisdelft.nl", # link naar Open Studio Delft in de map Partners (TT-688)
+        "https://schema.org",              # naamruimte van de gegevens voor zoekmachines (TT-472)
     }
     # TT-699 (27-11-2026, besluit Ronald "ad 1. ja"): Google Vertalen. De melder in
     # core.js slaat deze weigeringen over; de regel laat ze nooit toe.
@@ -453,6 +454,33 @@ def blok1_statisch():
         zonder_host += [f"{f}: {x[:40]}" for x in re.findall(r"https?://\$\{[^}]*\}[^'\"`]*", tekst)]
     check("TT-483b: geen webadres waarvan de dienst pas tijdens het draaien ontstaat (https://${...})",
           not zonder_host, "; ".join(zonder_host)[:300])
+    # TT-472 (besluit Ronald 09-12-2026: "ja"): gegevens voor zoekmachines over
+    # naam en logo, en de paginalijst (sitemap.xml) met verwijzing in robots.txt.
+    ld = re.findall(r'<script type="application/ld\+json">(.*?)</script>', kop, re.S)
+    try:
+        ld_data = json.loads(ld[0]) if len(ld) == 1 else None
+    except ValueError:
+        ld_data = None
+    graaf = {d.get("@type"): d for d in (ld_data or {}).get("@graph", [])}
+    og = re.search(r'<meta property="og:image" content="([^"]+)">', kop)
+    check("TT-472: één blok gegevens voor zoekmachines in de kop, geldige JSON",
+          ld_data is not None, f"{len(ld)} blokken")
+    check("TT-472: de site heet TalentTent, ook Talent Tent, op https://talenttent.org/",
+          graaf.get("WebSite", {}).get("name") == "TalentTent"
+          and "Talent Tent" in graaf.get("WebSite", {}).get("alternateName", [])
+          and graaf.get("WebSite", {}).get("url") == "https://talenttent.org/"
+          and graaf.get("Organization", {}).get("name") == "TalentTent", str(graaf)[:300])
+    check("TT-472: het logo in de gegevens is gelijk aan og:image (zelfde ?v=)",
+          og and graaf.get("Organization", {}).get("logo") == og.group(1),
+          f"{graaf.get('Organization', {}).get('logo')} / {og.group(1) if og else None}")
+    robots = open(os.path.join(ROOT, "robots.txt"), encoding="utf-8").read()
+    sitemap_pad = os.path.join(ROOT, "sitemap.xml")
+    sitemap = open(sitemap_pad, encoding="utf-8").read() if os.path.exists(sitemap_pad) else ""
+    check("TT-472: robots.txt verwijst naar de paginalijst en laat de startpagina open",
+          "Sitemap: https://talenttent.org/sitemap.xml" in robots
+          and not re.search(r"^Disallow:\s*/\s*$", robots, re.M), robots[:200])
+    check("TT-472: sitemap.xml noemt precies de startpagina",
+          re.findall(r"<loc>([^<]+)</loc>", sitemap) == ["https://talenttent.org/"], sitemap[:200])
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     check("TT-483b: core.js meldt elke weigering aan het foutenlog (bron csp:, buiten de teller van 20)",
           "function ttCspMelden" in core and "'csp:' + soort" in core

@@ -3,3 +3,5 @@ Disallow: /tests/
 Disallow: /CHECKSUMS.txt
 Disallow: /versie.txt
 Disallow: /LICENSE
+
+Sitemap: https://talenttent.org/sitemap.xml
