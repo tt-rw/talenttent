@@ -18761,6 +18761,9 @@ def blok_tt543_onderdeel9():
             t = re.sub(r"/\*.*?\*/", "", t, flags=re.S); t = re.sub(r"(?m)^\s*//.*$", "", t); t = re.sub(r"\s//[^\n'`]*$", "", t, flags=re.M)
         else:
             t = re.sub(r"<!--.*?-->", "", t, flags=re.S); t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+            # TT-742: de gegevens voor zoekmachines zijn niet zichtbaar; "Talent Tent" staat daar bewust als tweede naam
+            # (TT-472, besluit Ronald 09-12-2026: "ja", op B: naam "TalentTent", ook "Talent Tent").
+            t = re.sub(r'<script type="application/ld\+json">.*?</script>', "", t, flags=re.S)
         return t
     oud = [f for f, t in bron.items() if re.search(r"Talent Tent", zichtbaar(f, t))]
     check("TT-547: nergens zichtbaar 'The Talent Tent' of 'Talent Tent' (app, titel, manifest, seintje)", not oud, json.dumps(oud))
