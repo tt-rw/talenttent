@@ -512,9 +512,12 @@ def blok_e():
     rdap = json.dumps({"events": [{"eventAction": "expiration",
                                    "eventDate": "2099-01-01T00:00:00Z"}]})
 
-    def draai(vraag, cert, koppen=None):
+    def draai(vraag, cert, koppen=None, eind=None):
         b.vraag, b.cert_dagen = vraag, cert
         b.koppen = koppen or (lambda url: 80 * 1024)
+        # TT-743: www en http komen uit op https://<SITE>/; zonder eigen proef volgt
+        # het antwoord de proef van vraag (kapot = kapot).
+        b.eindadres = eind or (lambda url: (vraag(url)[0], "https://%s/" % b.SITE))
         oud = os.environ.get("TT_BEWAKING_CODE")
         os.environ["TT_BEWAKING_CODE"] = "proef"
         # 8D 03-11-2026 (sessie 64): een proefronde schreef "MIS ..." in de
@@ -665,6 +668,24 @@ def blok_e():
           code == 1 and any(r.startswith("  MIS ") and "verwijzing_zonder_index" in r for r in uit.splitlines()),
           "E10", "een verwijzing zonder index blijft groen")
 
+
+    # E11 - TT-743 (10-12-2026): www of http dat niet op de app uitkomt, geeft rood
+    import ssl
+
+    def blijft_op_www(url):
+        return 200, url
+    def certificaat_zonder_www(url):
+        if "www." in url:
+            raise ssl.SSLCertVerificationError("proef: certificaat zonder www")
+        return 200, "https://%s/" % b.SITE
+    rood = []
+    for naam, eind in (("blijft op www", blijft_op_www),
+                       ("certificaat zonder www", certificaat_zonder_www)):
+        code, uit = draai(alles_goed, lambda: 365, eind=eind)
+        if not (code == 1 and any(r.startswith("  MIS ") and "www en http" in r for r in uit.splitlines())):
+            rood.append(naam)
+    toets("E", "bewaking: www of http dat niet op de app uitkomt, geeft rood",
+          not rood, "E11", "blijft groen bij: %s" % ", ".join(rood))
 
 # ============================================================ afdruk
 

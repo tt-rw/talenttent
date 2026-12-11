@@ -139,6 +139,31 @@ def supabase_antwoordt():
     return status == 200
 
 
+def eindadres(url):
+    """Status en het adres waar een aanvraag uitkomt, na elke doorverwijzing."""
+    req = urllib.request.Request(url, headers={"User-Agent": "TalentTent-bewaking/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.status, r.geturl()
+
+
+# Wie www of http typt, moet op https://talenttent.org/ uitkomen (TT-743, 10-12-2026:
+# www had geen DNS-regel en gaf een foutpagina). Vangt ook een certificaat zonder
+# www en Enforce HTTPS dat uit staat.
+ANDERE_ADRESSEN = ("https://www.%s/", "http://www.%s/", "http://%s/")
+
+
+def andere_adressen():
+    """De adressen die niet op de app uitkomen, als lijst. Leeg = goed."""
+    doel = "https://%s/" % SITE
+    afwijkend = []
+    for vorm in ANDERE_ADRESSEN:
+        adres = vorm % SITE
+        status, eind = eindadres(adres)
+        if status != 200 or eind != doel:
+            afwijkend.append("%s -> %s (%s)" % (adres, eind, status))
+    return afwijkend
+
+
 def cert_dagen():
     ctx = ssl.create_default_context()
     with socket.create_connection((SITE, 443), timeout=20) as s:
@@ -252,6 +277,9 @@ def main():
         return waarde
 
     stap("site antwoordt (%s)" % SITE, site_antwoordt)
+    stap("www en http naar de app", andere_adressen,
+         lambda a: (not a, "alle %d naar https://%s/" % (len(ANDERE_ADRESSEN), SITE)
+                    if not a else "AFWIJKEND: %s" % ", ".join(a)))
     stap("Supabase antwoordt", supabase_antwoordt)
     stap("certificaat", cert_dagen,
          lambda d: (d >= CERT_MIN_DAGEN, "%d dagen" % d))
