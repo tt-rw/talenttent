@@ -5564,9 +5564,10 @@ window.TT_STUB.fnAntwoord = {};
           woorden: LANDING_WOORDEN.map(w => w.woord), tempo: LANDING_TEMPO,
           dias: document.querySelectorAll('#landingDias .landing-dia').length,
           knoppen: [...document.querySelectorAll('#view-landing button')].map(b => b.textContent.trim()),
-          wat: document.querySelector('.landing-wat') ? [document.querySelector('.landing-wat-kop').textContent, ...[...document.querySelectorAll('.landing-wat-lijst b')].map(b => b.textContent)] : null,
+          wat: document.querySelector('.landing-wat') ? [document.querySelector('.landing-wat-kop').textContent, document.querySelector('.landing-wat-intro').textContent, ...[...document.querySelectorAll('.landing-wat-lijst b')].map(b => b.textContent)] : null,
           chips: document.querySelectorAll('#view-landing .chip, #view-landing .tag').length,
-          sub: document.querySelector('.landing-sub').textContent,
+          sub: document.querySelector('.landing-sub'), tagline: document.querySelector('.tagline'),
+          ot: document.querySelector('.landing-ondertitel').textContent,
           login: document.querySelector('.landing-login').textContent,
           klok: !!landingKlok })""")
         check("de kop leest \"Zoek een gitarist\", zonder punt, met \"Voor een jam op zondag.\" eronder",
@@ -5575,24 +5576,31 @@ window.TT_STUB.fnAntwoord = {};
               st49["woorden"] == WOORDEN49 and st49["dias"] == 10 and st49["tempo"] == 4000, json.dumps(st49)[:300])
         check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
               st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
-        check("TT-731 (besluiten Ronald 06-12-2026): de tweede pagina: de tekst van Ronald (\"Wij houden van muziek maken\", dan \"Net als jij.\"), dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
-              st49["wat"] == ["Wij houden van muziek maken", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
+        check("TT-731 (besluiten Ronald 12-12-2026: \"ad 1. dat is prima. behalve: Samen klinkt het beter. die past niet, dus haal die zin weg.\"): de tweede pagina: \"Wij maken muziek. Jij ook?\", \"Hier vind je muzikanten om mee te spelen.\", dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
+              st49["wat"] == ["Wij maken muziek. Jij ook?", "Hier vind je muzikanten om mee te spelen.", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
               json.dumps(st49["wat"], ensure_ascii=False))
-        check("subkop en inlogregel zoals besloten (TT-731, 08-12-2026: \"Waar muzikanten elkaar vinden\", zonder punt)",
-              st49["sub"] == "Waar muzikanten elkaar vinden" and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps(st49)[:300])
-        # TT-685 (besluiten Ronald 21-11-2026): de zin gecentreerd en altijd op één regel,
-        # onder 360 breed letter 15 (anders 17); de link "Hoe werkt het?" onder de regel
-        # "Inloggen of Profiel aanmaken", tikvlak 44, opent Over ons; drummer en DJ hun nieuwe regel.
-        # De tikvlakken van Inloggen en "Hoe werkt het?" raken elkaar, zonder overlap: 44 van midden tot midden
-        # (huisstijl §2.5, zoals de covers in Onze muziek; blok 63 zakte bij 8).
+        check("TT-731 (besluiten Ronald 12-12-2026): de regel boven de knop is weg; \"Waar muzikanten elkaar vinden\" (zonder punt) staat onder het woordmerk; de verborgen regel in de kop is weg; de inlogregel blijft",
+              st49["sub"] is None and st49["tagline"] is None and st49["ot"] == "Waar muzikanten elkaar vinden"
+              and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps({k: st49[k] for k in ("sub", "tagline", "ot", "login")}, ensure_ascii=False))
+        # TT-731 (besluiten Ronald 12-12-2026: "neem dit mee in de voorbeelden. maar wel gecentreerd onder het woordmerk.",
+        # "ad 1. ja." op de rand om de letters en "ad 1. ja" op letter 12): de kleine regel onder het woordmerk, op één regel,
+        # met het midden onder het midden van het woordmerk, letter 12 vet, wit met de zachte donkere rand, 12 tussen
+        # het woordmerk en de letters (zoals op het besloten beeld); op elke breedte.
         for b685 in (320, 340, 359, 360, 375, 390, 430):
             p49.set_viewport_size({"width": b685, "height": 844}); p49.wait_for_timeout(80)
-            m685 = p49.evaluate("""() => { const e = document.querySelector('.landing-sub'), r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), cs = getComputedStyle(e);
-              return { hoog: Math.round(r.height), regel: parseFloat(cs.lineHeight), font: cs.fontSize, links: Math.round((t.left - r.left) * 10) / 10, rechts: Math.round((r.right - t.right) * 10) / 10,
-                       binnen: t.left >= r.left - 0.5 && t.right <= r.right + 0.5 }; }""")
-            check(f"TT-685, {b685} breed: de zin onder de foto op één regel, gecentreerd, letter {'15' if b685 < 360 else '17'}",
-                  m685["hoog"] == m685["regel"] and m685["binnen"] and abs(m685["links"] - m685["rechts"]) <= 1
-                  and m685["font"] == ("15px" if b685 < 360 else "17px"), json.dumps(m685))
+            m685 = p49.evaluate("""() => { const e = document.querySelector('.landing-ondertitel'), r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), cs = getComputedStyle(e);
+              const l = document.querySelector('header .logo').getBoundingClientRect();
+              return { hoog: Math.round(r.height), regel: parseFloat(cs.lineHeight), font: cs.fontSize, dik: cs.fontWeight, kleur: cs.color, rand: cs.textShadow,
+                       midden: Math.round(((t.left + t.right) / 2 - (l.left + l.right) / 2) * 10) / 10, links: Math.round((t.left - l.left) * 100) / 100, rechts: Math.round((t.right - l.right) * 100) / 100, spatie: cs.letterSpacing, top: Math.round(r.top * 10) / 10, logoOnder: Math.round(l.bottom * 10) / 10,
+                       binnen: t.left >= 0 && t.right <= innerWidth }; }""")
+            # Ronald 12-12-2026: "vergeet de uitlijning niet van de onderregel" en "zolang het leesbaar blijft en recht onder het woordmerk blijft":
+            # de letters van de linker- tot de rechterrand van het woordmerk (de inkt gemeten op 4x: 0px verschil; de tekstvakken 0,2 breder aan elke kant).
+            check(f"TT-731, {b685} breed: de kleine regel op één regel, precies van rand tot rand onder het woordmerk, letter 12 vet, wit met de rand om de letters",
+                  m685["hoog"] == m685["regel"] == 16 and m685["binnen"] and abs(m685["midden"]) <= 0.5
+                  and abs(m685["links"]) <= 0.25 and abs(m685["rechts"]) <= 0.25 and m685["spatie"] == "-0.28px"
+                  and m685["font"] == "12px" and m685["dik"] == "700" and m685["kleur"] == "rgb(255, 255, 255)"
+                  and m685["rand"] == "rgba(0, 0, 0, 0.85) 0px 1px 2px, rgba(0, 0, 0, 0.7) 0px 0px 10px, rgba(0, 0, 0, 0.5) 0px 0px 18px"
+                  and m685["top"] == 52 and m685["logoOnder"] == 56, json.dumps(m685))
         p49.set_viewport_size({"width": 390, "height": 844}); p49.wait_for_timeout(80)
         check("TT-685: drummer \"Voor een stabiele basis van je band.\" en DJ \"Voor een set met live muzikanten.\"",
               p49.evaluate("() => [LANDING_WOORDEN[2].waarvoor, LANDING_WOORDEN[9].waarvoor]") == ["Voor een stabiele basis van je band.", "Voor een set met live muzikanten."], "")
@@ -5601,8 +5609,8 @@ window.TT_STUB.fnAntwoord = {};
           [...document.querySelectorAll('.landing-wat button')].find(b => b.textContent.trim() === 'Deel TalentTent').click();
           await new Promise(r => setTimeout(r, 50)); Object.defineProperty(navigator, 'share', { configurable: true, value: oud });
           return { gedeeld, zin: document.querySelector('.landing-deel-zin')?.textContent }; }""")
-        check("TT-731 (Ronald 06-12-2026: \"zet op de 2e pagina een deel-knop\"): de zin \"We zijn nieuw, dus we hebben je hulp nodig ...\" en Deel TalentTent deelt https://talenttent.org/ via het deelmenu",
-              dl731["zin"] == "We zijn nieuw, dus we hebben je hulp nodig om iedere muzikant in Nederland te bereiken." and dl731["gedeeld"]
+        check("TT-731 (Ronald 06-12-2026: \"zet op de 2e pagina een deel-knop\"; 12-12-2026: \"ad 2. ja\"): de zin \"Hoe meer muzikanten, hoe beter.\" en Deel TalentTent deelt https://talenttent.org/ via het deelmenu",
+              dl731["zin"] == "Hoe meer muzikanten, hoe beter." and dl731["gedeeld"]
               and dl731["gedeeld"].get("url") == "https://talenttent.org/" and dl731["gedeeld"].get("title") == "TalentTent", json.dumps(dl731, ensure_ascii=False))
         check("TT-731: Doe mee op de tweede pagina opent Profiel aanmaken",
               p49.evaluate("() => { const b = document.querySelector('.landing-wat-knop'); b.click(); const id = document.querySelector('.app-view.active').id; showView('landing'); return id; }") == "view-register", "")
@@ -5692,8 +5700,20 @@ window.TT_STUB.fnAntwoord = {};
                     tekstHoog: Math.round(r('.landing-wat').height), lv: document.getElementById('view-landing').scrollHeight, snap: getComputedStyle(document.getElementById('view-landing')).scrollSnapType,
                     navZichtbaar: getComputedStyle(nav).display !== 'none', onderkant: innerHeight,
                     var: getComputedStyle(document.documentElement).getPropertyValue('--onderbalk-hoogte').trim(),
-                    foto: Math.round(r('.landing-foto').height) }; }""")
-                ok = (m["scroll"] <= 0 and m["scherm"] == m["onderkant"] and m["tekst"] == m["onderkant"] and m["tekstHoog"] >= m["onderkant"] and m["lv"] == m["onderkant"] + m["tekstHoog"]
+                    foto: Math.round(r('.landing-foto').height), fotoOnder: Math.round(r('.landing-foto').bottom), knopTop: Math.round(r('.landing-knop').top),
+                    vlak: getComputedStyle(document.querySelector('.landing-onder')).backgroundColor,
+                    verloop: getComputedStyle(document.querySelector('.landing-verloop')).backgroundImage,
+                    regelKleur: getComputedStyle(document.querySelector('.landing-onder .landing-login')).color,
+                    linkKleur: getComputedStyle(document.querySelector('.landing-onder .landing-inloggen')).color,
+                    midden: [...document.querySelectorAll('.landing-wat, .landing-wat > *')].every(e => getComputedStyle(e).textAlign === 'center') }; }""")
+                # TT-731 (besluiten Ronald 12-12-2026: "ad 1. ja" op pagina 1 v2 en op pagina 2 in het midden): de foto even hoog als
+                # vóór 12-12-2026 (het scherm min 190; 654 op 390×844), onderaan verloop naar het donkere vlak (#0d0d0d) in licht en
+                # donker, de knop 32 onder de foto, de regel en de links in de kleuren van tekst op een foto; pagina 2 in het midden.
+                ok731 = (m["foto"] == m["onderkant"] - 190 and m["fotoOnder"] == m["foto"] and m["knopTop"] == m["fotoOnder"] + 32
+                         and m["vlak"] == "rgb(13, 13, 13)" and m["verloop"].startswith("linear-gradient(rgba(13, 13, 13, 0) 56%, rgb(13, 13, 13) 83%)")
+                         and m["regelKleur"] == "rgb(243, 231, 214)" and m["linkKleur"] == "rgb(255, 255, 255)" and m["midden"])
+                if (w, h) == (390, 844) and m["foto"] != 654: ok731 = False
+                ok = (ok731 and m["scroll"] <= 0 and m["scherm"] == m["onderkant"] and m["tekst"] == m["onderkant"] and m["tekstHoog"] >= m["onderkant"] and m["lv"] == m["onderkant"] + m["tekstHoog"]
                       and m["snap"].startswith("y") and m["knop"] < m["onderkant"] and m["login"] <= m["onderkant"]
                       and not m["navZichtbaar"] and m["var"] == "0px" and m["foto"] > 300 and not fo)
                 if not ok: past49.append({"w": w, "h": h, "thema": thema, **m, "fouten": fo})
@@ -5708,7 +5728,7 @@ window.TT_STUB.fnAntwoord = {};
             c.close()
         check("TT-731: de kop van de tweede pagina staat altijd onder het woordmerk, ook op een lage telefoon (360×520, 390×600)",
               not laag731, json.dumps(laag731))
-        check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\")",
+        check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\"); TT-731 (12-12-2026): de foto even hoog als vóór (654 op 390×844), verloop naar het donkere vlak, in licht en donker gelijk, de knop 32 onder de foto, pagina 2 in het midden",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
         c, pg, fo, _ = ctx49(390, 844, reduced_motion="reduce")
@@ -20349,7 +20369,7 @@ def blok_bundel_b_start():
     MAAT = """() => { const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect();
         return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
       const zicht = s => { const e = document.querySelector(s); return e ? [getComputedStyle(e).display, getComputedStyle(e).visibility] : null; };
-      return { titel: r('.landing-title'), knop: r('.landing-knop'), sub: r('.landing-sub'), kop: r('header'), logo: zicht('header > .logo'),
+      return { titel: r('.landing-title'), knop: r('.landing-knop'), ot: r('.landing-ondertitel'), kop: r('header'), logo: zicht('header > .logo'),
         logoMaat: r('header > .logo'), kopTitel: zicht('#kopTitel'), terug: zicht('#navTerugBtn'), balk: zicht('#appBottomNav'),
         hamburger: r('#navMenuBtn') }; }"""
     fouten, u = [], {}

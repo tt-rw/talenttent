@@ -108,7 +108,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261207a">
+<link rel="stylesheet" href="styles.css?v=20261212a">
 </head>
 <body class="landing-op-foto">
 
@@ -161,7 +161,6 @@
       <svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
     </button>
   </div>
-  <div class="tagline">Waar muzikanten elkaar vinden</div>
 </header>
 
 
@@ -322,6 +321,8 @@
       })();
     </script>
     <div class="landing-verloop" aria-hidden="true"></div>
+
+    <p class="landing-ondertitel">Waar muzikanten elkaar vinden</p>
     <div class="landing-kop">
       <h1 class="landing-title">Zoek een<br><span class="landing-woord" id="landingWoord">gitarist</span></h1>
       <p class="landing-waarvoor" id="landingWaarvoor">Voor een jam op zondag.</p>
@@ -329,7 +330,6 @@
   </div>
   <div class="landing-onder">
 
-    <h2 class="landing-sub">Waar muzikanten elkaar vinden</h2>
 
     <button class="btn btn-primary landing-knop" onclick="showView('search', 'behoud')">Zoek muzikanten</button>
     <p class="landing-login">Zoeken kan zonder profiel. <span class="landing-acties"><button type="button" class="landing-inloggen" onclick="showView('auth')">Inloggen</button> of <button type="button" class="landing-inloggen" onclick="showView('register')">Profiel aanmaken</button></span></p>
@@ -337,8 +337,9 @@
   </div>
 
   <section class="landing-wat" aria-label="Over TalentTent">
-    <h2 class="landing-wat-kop">Wij houden van muziek maken</h2>
-    <p class="landing-wat-intro">Net als jij. Samen muziek maken is nog veel mooier. TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Dit vind je onder andere op TalentTent</p>
+
+    <h2 class="landing-wat-kop">Wij maken muziek. Jij ook?</h2>
+    <p class="landing-wat-intro">Hier vind je muzikanten om mee te spelen.</p>
     <ul class="landing-wat-lijst">
       <li><b>Muzikanten bij jou in de buurt</b>Zie wie je nog niet kent.</li>
       <li><b>Wie jouw nummers speelt</b>Zie met wie je meteen kunt spelen.</li>
@@ -346,7 +347,7 @@
       <li><b>Je eigen pagina</b>Laat zien en horen wat je speelt.</li>
     </ul>
     <button class="btn btn-primary landing-wat-knop" onclick="showView('register')">Doe mee</button>
-    <p class="landing-deel-zin">We zijn nieuw, dus we hebben je hulp nodig om iedere muzikant in Nederland te bereiken.</p>
+    <p class="landing-deel-zin">Hoe meer muzikanten, hoe beter.</p>
     <button class="btn btn-ghost landing-wat-knop" onclick="deelTalentTent()">Deel TalentTent</button>
   </section>
 </div>
