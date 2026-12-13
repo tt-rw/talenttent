@@ -382,7 +382,7 @@ async function laadInstellingen() {
     const { data, error } = await db.from('musicians').select('stand, weergavenaam, username, email_digest_frequency').eq('id', mid).single();
     if (error) throw error;
     if (STANDEN.some(x => x.waarde === data.stand)) myStand = data.stand;
-    instellingenDigest = { mid, waarde: data.email_digest_frequency || 'daily' };
+    instellingenDigest = { mid, waarde: data.email_digest_frequency || 'weekly' };
 
 
     if (regel) regel.textContent = `permanent verwijderen van ${displayNameOf(data)}`;

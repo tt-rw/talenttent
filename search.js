@@ -40,7 +40,7 @@ function leeftijdOpGroepen(min, max) {
 
 
 
-let digestFrequencyValue = 'daily';
+let digestFrequencyValue = 'weekly';
 
 let instellingenDigest = { mid: null, waarde: null };
 let instellingenNaam = { mid: null, naam: '' };

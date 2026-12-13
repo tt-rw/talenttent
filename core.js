@@ -897,7 +897,7 @@ async function openSearchPrefsModal() {
       .select('email_digest_frequency, oproepen_melden').eq('id', mid).single();
     if (musicianRes.error) throw musicianRes.error;
     if (volg === meldingenVolg) pbOproepenTonen(musicianRes.data?.oproepen_melden !== false);
-    const waarde = musicianRes.data?.email_digest_frequency || 'daily';
+    const waarde = musicianRes.data?.email_digest_frequency || 'weekly';
     instellingenDigest = { mid, waarde };
     if (volg === meldingenVolg && !meldingenGetikt) selectDigestFrequency(waarde);
   } catch (e) {

@@ -245,6 +245,17 @@ def blok1_statisch():
         brontekst = open(os.path.join(ROOT, f), encoding="utf-8").read()
         check(f"TT-483: {f} gebruikt escAttr niet meer", "escAttr" not in re.sub(r"//[^\n]*", "", brontekst), "escAttr komt nog voor")
 
+    # TT-744 (besluit Ronald 13-12-2026): "ik wil de email standaard op 1 x per week
+    # zetten. en als de gebruiker dit op dgelijks wil zetten dan moet dat een eigen
+    # keuze zijn." De database geeft een nieuw profiel 'weekly'; de app valt nergens
+    # terug op 'daily'.
+    s744 = {f: re.sub(r"//[^\n]*", "", open(os.path.join(ROOT, f), encoding="utf-8").read()) for f in ("core.js", "wizard.js", "search.js")}
+    check("TT-744: Meldingen valt terug op Wekelijks, nergens op Dagelijks (besluit Ronald 13-12-2026)",
+          "email_digest_frequency || 'weekly'" in s744["core.js"] and "email_digest_frequency || 'weekly'" in s744["wizard.js"]
+          and "let digestFrequencyValue = 'weekly';" in s744["search.js"]
+          and not any(re.search(r"email_digest_frequency \|\| 'daily'|digestFrequencyValue = 'daily'", t) for t in s744.values()),
+          json.dumps({f: re.findall(r"(?:email_digest_frequency \|\| |digestFrequencyValue = )'\w+'", t) for f, t in s744.items()}))
+
     # TT-532: een lijst id's in het webadres wordt vanaf ongeveer 650 id's geweigerd
     # (gemeten 27-10-2026). Zoeken vraagt daarom in delen van 200 (inDelen in utils.js).
     s532 = open(os.path.join(ROOT, "search.js"), encoding="utf-8").read()
