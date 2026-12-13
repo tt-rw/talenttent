@@ -146,7 +146,7 @@ async function deblokkeerMuzikant(id, naam) {
     return;
   }
   blokkadeDoorMij.delete(id);
-  naBlokkadeWijziging(id);
+  naBlokkadeWijziging(id, true);
   showToast(`${naam || 'Deze muzikant'} is niet meer geblokkeerd.`);
   if (document.getElementById('geblokkeerdModal')?.classList.contains('visible')) {
     renderGeblokkeerdLijst();
@@ -156,7 +156,7 @@ async function deblokkeerMuzikant(id, naam) {
 
 
 
-function naBlokkadeWijziging(id) {
+function naBlokkadeWijziging(id, opgeheven) {
 
   if (huidigeView === 'profiel' && huidigProfielId === id) {
     popNavStap('search');
@@ -167,15 +167,24 @@ function naBlokkadeWijziging(id) {
     loadInbox();
   }
   refreshUnreadBadge();
-  veiligheidVerversZoeklijsten();
+  veiligheidVerversZoeklijsten(opgeheven);
 }
 
 
 
 
 
-function veiligheidVerversZoeklijsten() {
+
+
+
+
+function veiligheidVerversZoeklijsten(opgeheven) {
   try {
+    if (opgeheven) {
+      if (document.getElementById('searchResults')?.innerHTML.trim()) runSearch();
+      if (setlistWantedSongs.length && document.getElementById('setlistSearchResults')?.innerHTML.trim()) runSetlistSearch();
+      return;
+    }
 
 
     if (typeof lastZoekResultaten !== 'undefined' && lastZoekResultaten.length) {
@@ -389,9 +398,11 @@ async function renderGeblokkeerdLijst() {
 
 
 
+
+
     el.innerHTML = emptyStateHTML(
       'Je blokkeert niemand',
-      'Blokkeren kan via de knop ⋯ op een profiel of in een gesprek.'
+      'Blokkeren kan via de knop ⋮ op een profiel of in een gesprek.'
     );
     return;
   }

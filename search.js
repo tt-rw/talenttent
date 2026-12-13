@@ -592,18 +592,48 @@ function zoekMeervoud() {
 
 
 function resetMusicianSearch() {
+  zoekFiltersLeeg();
+  runSearch();
+}
+
+
+
+function zoekFiltersLeeg(ookPlaats) {
   document.getElementById('filterName').value = '';
 
 
   setWheelFieldValues('leeftijd', ['', ''], false);
   setWheelFieldValues('niveau',   ['', ''], false);
+  if (ookPlaats) {
+    document.getElementById('filterCity').value = '';
+    document.getElementById('filterCityStatus').textContent = '';
+    setWheelFieldValues('radius', [STRAAL_STANDAARD], false);
+  }
   filterInstruments.length = 0;
   filterGenres.length = 0;
-  renderPickerBadges(PICKERS.filterInstruments);
-  renderPickerBadges(PICKERS.filterGenres);
+  if (PICKERS.filterInstruments) renderPickerBadges(PICKERS.filterInstruments);
+  if (PICKERS.filterGenres) renderPickerBadges(PICKERS.filterGenres);
   selectSortModeByValue('filterSortMode', 'score');
   refreshChoiceField('sorteren');
-  runSearch();
+}
+
+
+
+
+
+
+function zoekenWissenBijUitloggen() {
+  musicianSearchSeq++; setlistSearchSeq++; gedeeldSearchSeq++;
+  zoekFiltersLeeg(true);
+  zetFiltersTeller();
+  lastZoekResultaten = [];
+  zoekVerruimd = null;
+  document.getElementById('searchResults').innerHTML = '';
+  resetSetlistSearch();
+  document.getElementById('filterSetlistCity').value = '';
+  document.getElementById('filterSetlistCityStatus').textContent = '';
+  setWheelFieldValues('setlist-straal', [STRAAL_STANDAARD], false);
+  resetGedeeldSearch();
 }
 
 

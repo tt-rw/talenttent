@@ -714,6 +714,7 @@ function onUserLoggedOut() {
   hasOwnProfile = false;
   wisBlokkades();
   wisBewaardeZoek();
+  zoekenWissenBijUitloggen();
 
   if (typeof pbAllesWissen === 'function') pbAllesWissen();
   bezoekerZetten(true);

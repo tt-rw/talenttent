@@ -156,9 +156,11 @@ function ttSeintjeVraagHTML() {
   return '<div class="message-bubble other tt-bericht tt-seintje-vraag" id="ttSeintjeVraag">' +
     '<div class="tt-bericht-kop">Wil je een seintje op dit toestel bij nieuwe matches?</div>' +
     '<p class="tt-seintje-tekst">Een stil seintje met een stip op het icoon. Zet je het later uit, dan kan dat in Instellingen.</p>' +
-    '<div class="tt-seintje-knoppen">' +
-      '<button type="button" class="btn btn-primary" onclick="ttSeintjeVraagAan()">Zet aan</button>' +
+
+
+    '<div class="btn-row">' +
       '<button type="button" class="btn btn-ghost" onclick="ttSeintjeVraagNietNu()">Niet nu</button>' +
+      '<button type="button" class="btn btn-primary" onclick="ttSeintjeVraagAan()">Zet aan</button>' +
     '</div></div>';
 }
 

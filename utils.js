@@ -1110,9 +1110,23 @@ function jsAttr(s) {
 
 const LANG_WOORD_TEKENS = 20;
 function tekstMetMeerHTML(tekst) {
-  return String(tekst ?? '').split(/(\s+)/).map(w => w.length >= LANG_WOORD_TEKENS && !/\s/.test(w)
-    ? `<span class="lang-woord"><span class="lang-woord-tekst">${escHtml(w)}</span><button type="button" class="lang-woord-meer" onclick="langWoordOpen(this)" aria-label="Toon het hele woord">(meer)</button></span>`
-    : escHtml(w)).join('');
+  return String(tekst ?? '').split(/(\s+)/).map(w => {
+
+
+    const link = /^https?:\/\//i.test(w) && w.match(/^(\S+?)([.,;:!?)\]]*)$/);
+    if (link && safeUrl(link[1])) return tekstLinkHTML(link[1]) + escHtml(link[2]);
+    return w.length >= LANG_WOORD_TEKENS && !/\s/.test(w)
+      ? `<span class="lang-woord"><span class="lang-woord-tekst">${escHtml(w)}</span><button type="button" class="lang-woord-meer" onclick="langWoordOpen(this)" aria-label="Toon het hele woord">(meer)</button></span>`
+      : escHtml(w);
+  }).join('');
+}
+
+
+
+
+function tekstLinkHTML(url) {
+  const toon = url.replace(/^https?:\/\/(www\.)?/i, '');
+  return `<button type="button" class="tekst-link" onclick="openMediaSpeler('${jsAttr(url)}', 'link')">${escHtml(toon)}</button>`;
 }
 function langWoordOpen(knop) { knop.parentElement.classList.add('open'); }
 

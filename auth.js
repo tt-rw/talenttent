@@ -488,7 +488,7 @@ async function wijzigEmail() {
   const fouten = [];
   if (!nieuw) fouten.push([el, 'Vul je e-mailadres in']);
   else if (!emailFormaatGeldig(nieuw)) fouten.push([el, 'Vul een geldig e-mailadres in, bijvoorbeeld jouw@email.nl']);
-  else if (nieuw.toLowerCase() === huidig.toLowerCase()) fouten.push([el, 'Dit is het adres dat je nu al gebruikt']);
+  else if (nieuw.toLowerCase() === huidig.toLowerCase()) fouten.push([el, 'Dit is het e-mailadres dat je nu al gebruikt']);
   if (showFieldErrors(fouten)) return;
 
 

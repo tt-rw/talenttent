@@ -3179,8 +3179,6 @@
   .tt-bericht .bb-rij { padding: 6px 0; }
 
   .tt-seintje-tekst { margin: 0 0 12px; font-size: 12px; line-height: var(--regel-12); color: var(--muted); }
-  .tt-seintje-knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tt-seintje-knoppen .btn { flex: 1 1 auto; min-height: 44px; }
 
 
   .tt-meer {
@@ -4199,6 +4197,15 @@
 
 
 
+  .tekst-link {
+    display: inline-block; max-width: 100%; vertical-align: top;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: inherit; color: var(--accent); text-decoration: underline;
+    background: none; border: 0; padding: 12px 0; margin: -12px 0; cursor: pointer;
+  }
+
+
+
 
   .bezetting-open-rondje {
     border: var(--line) dashed var(--rand-knop);
@@ -4374,6 +4381,15 @@
     transition: border-color 0.2s, background 0.2s, color 0.2s;
   }
   .modal-close svg { display: block; }
+
+
+
+
+
+
+
+  .modal-close + .filter-title,
+  .modal-close + * > :is(.filter-title, .panel-title):first-child { margin-top: 24px; }
 
 
 
@@ -4568,6 +4584,9 @@
 
 
   .picker-badge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+
+  .picker-badge-row:empty { display: none; }
 
 
 
@@ -5022,7 +5041,7 @@
   .tegel-leeg { color: var(--accent); font-weight: 700; }
 
 
-  .field-status { font-size: var(--fs-sm); line-height: var(--regel-12); color: var(--muted); margin-top: 4px; min-height: 16px; }
+  .field-status { font-size: var(--fs-sm); line-height: var(--regel-12); color: var(--muted); margin-top: 4px; min-height: 16px; padding-left: var(--field-inset); }
 
 
 

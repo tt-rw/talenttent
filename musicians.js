@@ -768,6 +768,11 @@ async function executeAccountDeletion() {
 
     const authResult = await deleteOwnAuthAccountWithRetry();
 
+
+
+
+    if (!authResult.ok) logCaught('executeAccountDeletion/auth', new Error('Auth-account niet verwijderd: ' + authResult.detail));
+
     accountBands = [];
     pendingSoloBandIds = [];
     myMusicianId = null;
@@ -790,7 +795,6 @@ async function executeAccountDeletion() {
 
 
 
-      console.error('Auth-account niet verwijderd:', authResult.detail);
       showToast('Je profiel is verwijderd. Je inloggegevens konden niet automatisch verwijderd worden — mail privacy@talenttent.org als je dit ook wilt laten verwijderen.');
     }
     showView('landing');
