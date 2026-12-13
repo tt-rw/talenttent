@@ -24719,6 +24719,152 @@ def blok_groep_a():
     check("geen paginafouten in blok 194", not fouten, "; ".join(fouten)[:300])
 
 
+def blok_groep_b():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 195 — groep B (13-12-2026, sessie "groep B"; besluiten Ronald op de
+    # beelden "Mijn bands zonder band", "Postcode die niet bestaat" en "De korte
+    # melding"): "ad 1. akkoord", "ad 3. maak ervan: Kijk het na, of typ de
+    # plaatsnaam." en "ad 3. ja", "ad 5a. … maak de tekst gecentreerd …",
+    # "ad 5b. ja", "ad 5. A".
+    # TT-745 punt 1: "Band aanmaken" één keer · TT-661: de postcode die niet
+    # bestaat · TT-697: de korte melding onderin, gecentreerd, omgekeerde kleuren.
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 195 — groep B: Mijn bands zonder band, onbekende postcode, de korte melding (TT-745, TT-661, TT-697)")
+    stub_js = open(STUB, encoding="utf-8").read() + \
+        "\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n"
+    js = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("postcode.js", "musicians.js")}
+    for f, bron in js.items():
+        check(f"TT-661: {f} zegt 'Deze postcode herkennen we niet. Kijk het na, of typ de plaatsnaam.' en 'Typ de plaatsnaam' in het veld",
+              "'Deze postcode herkennen we niet. Kijk het na, of typ de plaatsnaam.'" in bron
+              and "placeholder = 'Typ de plaatsnaam'" in bron and "even niet automatisch" not in bron
+              and "Typ je plaatsnaam" not in bron, f)
+    fouten, d = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed, thema in ((360, "light"), (390, "dark"), (390, "light"), (1280, "light")):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema,
+                                      is_mobile=breed < 600, has_touch=breed < 600)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            for pat in ("**/fonts.googleapis.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**", "**/open.spotify.com/**", "**/youtube-nocookie.com/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(900)
+            fouten.clear()  # de stub geeft bij opstarten met een sessie een bekende melding (geen app-fout)
+            k = f"{breed}{thema}"
+            d[k] = pg.evaluate(r"""async () => {
+              const S = window.TT_STUB, w = (n = 300) => new Promise(r => setTimeout(r, n)), u = {};
+              const $ = id => document.getElementById(id);
+              myMusicianId = 'm1'; hasOwnProfile = true; window.getMyMusicianId = async () => 'm1';
+              const kopOnder = () => document.querySelector('header').getBoundingClientRect().bottom;
+              const knop = () => document.querySelector('#mijnBandsKop .btn');
+              const zichtbaar = e => !!e && e.getBoundingClientRect().height > 0;
+              // TT-745 punt 1: met een band de knop rechtsboven, zonder band alleen de knop in de lege staat.
+              showView('bands'); await w(700);
+              u.metBand = { knop: zichtbaar(knop()), hoezen: document.querySelectorAll('#myBandsList .band-hoes').length,
+                            rechts: Math.round(innerWidth - knop().getBoundingClientRect().right) };
+              const ledenWas = S.data.band_members; S.data.band_members = [];
+              await loadMyBands(); await w(200);
+              const leeg = document.querySelector('#myBandsList .empty-state');
+              u.zonderBand = { kopKnop: zichtbaar(knop()), knoppen: [...document.querySelectorAll('#view-bands .btn')].filter(zichtbaar).map(b => b.textContent.trim()),
+                               leegBoven: leeg ? Math.round(leeg.getBoundingClientRect().top - kopOnder()) : null,
+                               kopBoven: leeg ? Math.round(leeg.firstElementChild.getBoundingClientRect().top - kopOnder()) : null };
+              showView('messages'); S.data.messages = []; await w(700);
+              const lb = [...document.querySelectorAll('#messagesInboxList .empty-state')].find(zichtbaar);
+              u.berichtenLeeg = lb ? [Math.round(lb.getBoundingClientRect().top - kopOnder()), Math.round(lb.firstElementChild.getBoundingClientRect().top - kopOnder())] : null;
+              S.data.band_members = ledenWas;
+              showView('bands'); await loadMyBands(); await w(200);
+              u.terug = zichtbaar(knop());
+              // TT-697: de korte melding.
+              const t = $('appToast');
+              const meet = () => { const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
+                return { onder: Math.round(innerHeight - r.bottom), links: Math.round(r.left), rechts: Math.round(innerWidth - r.right),
+                         hoog: Math.round(r.height), vlak: cs.backgroundColor, tekst: cs.color, uitlijning: cs.textAlign,
+                         letter: cs.fontSize + '/' + cs.lineHeight + '/' + cs.fontWeight, rand: cs.borderTopWidth,
+                         rol: t.getAttribute('role'), live: t.getAttribute('aria-live') }; };
+              const balk = sel => { const e = [...document.querySelectorAll(sel)].find(zichtbaar); return e ? Math.round(innerHeight - e.getBoundingClientRect().top) : 0; };
+              const app = $('appRoot').getBoundingClientRect();
+              u.app = [Math.round(app.left), Math.round(innerWidth - app.right)];
+              const root = getComputedStyle(document.documentElement);
+              u.kleuren = { pagina: getComputedStyle(document.body).backgroundColor, tekst: getComputedStyle(document.body).color };
+              t.style.transition = 'none';
+              showToast('Wijzigingen opgeslagen.', 60000); await w(80);
+              u.bands = { ...meet(), balk: balk('.app-bottom-nav') };
+              showToast('De server reageert nu niet. Wacht een minuut en probeer het opnieuw. Wat je invulde blijft staan.', 60000); await w(80);
+              u.lang = meet();
+              t.classList.remove('visible');
+              // Boven de balk met Opslaan van een tegel.
+              showView('profieltegels'); await w(300); await openTegelScreen('wieBenJe'); await w(400);
+              showToast('Sla eerst je wijzigingen op.', 60000); await w(80);
+              u.tegel = { ...meet(), balk: balk('.wizard-action-bar') };
+              t.classList.remove('visible');
+              // Boven het veld van een gesprek.
+              showView('messages'); await w(300);
+              const l = []; for (let i = 0; i < 30; i++) l.push({ id: 'g' + i, sender_id: i % 2 ? 'm1' : 'm2', recipient_id: i % 2 ? 'm2' : 'm1', body: 'Bericht ' + i, created_at: new Date(Date.now() - (30 - i) * 60000).toISOString(), read_at: null });
+              S.data.messages = l; await openConversation('m2', 'Dylan de Vries', '', false, false); await w(500);
+              showToast('Vul een bericht in.', 60000); await w(80);
+              u.gesprek = { ...meet(), balk: balk('#messagesThreadPanel .messages-thread-footer') };
+              t.classList.remove('visible');
+              // 8D 13-12-2026 (besluit Ronald "ik denk dt het goed is." op het beeld
+              // "De korte melding onderin"): een balk telt alleen als hij bovenop ligt.
+              closeConversation(); showView('bands'); await w(300);
+              await openGeblokkeerdModal(); await w(400);
+              showToast('Dylan is niet meer geblokkeerd.', 60000); await w(80);
+              u.venster = { ...meet(), onderbalk: balk('.app-bottom-nav') };
+              t.classList.remove('visible'); closeGeblokkeerdModal(); await w(300);
+              // Na Opslaan in een tegel: terug op Profiel bewerken telt dat scherm.
+              showView('profieltegels'); await w(300); await openTegelScreen('wieBenJe'); await w(400);
+              showToast('Wijzigingen opgeslagen.', 60000); terugNaOpslaan('wieBenJe'); await w(80);
+              u.naTegel = { ...meet(), onderbalk: balk('.app-bottom-nav'), opslaanBalk: balk('.wizard-action-bar') };
+              t.classList.remove('visible');
+              return u; }""")
+            pg.close(); ctx.close()
+        browser.close()
+    httpd.shutdown()
+    for k, u in d.items():
+        mobiel = not k.startswith("1280")
+        check(f"TT-745 punt 1 ({k}): met een band staat 'Band aanmaken' rechtsboven, 16 van de rand van de app",
+              u["metBand"]["knop"] and u["metBand"]["hoezen"] > 0 and u["metBand"]["rechts"] == u["app"][1] + 16, json.dumps(u["metBand"]))
+        check(f"TT-745 punt 1 ({k}): zonder band één keer 'Band aanmaken' (in de lege staat), niet in de kop",
+              not u["zonderBand"]["kopKnop"] and u["zonderBand"]["knoppen"] == ["Band aanmaken"], json.dumps(u["zonderBand"]))
+        check(f"TT-745 punt 1 ({k}): de lege staat begint even hoog als 'Nog geen berichten'",
+              u["berichtenLeeg"] is not None and [u["zonderBand"]["leegBoven"], u["zonderBand"]["kopBoven"]] == u["berichtenLeeg"],
+              json.dumps([u["zonderBand"], u["berichtenLeeg"]]))
+        check(f"TT-745 punt 1 ({k}): met weer een band staat de knop er weer", u["terug"], "")
+        b = u["bands"]
+        check(f"TT-697 ({k}): de korte melding staat onderin, 16 boven de onderbalk", b["onder"] == b["balk"] + 16, json.dumps(b))
+        check(f"TT-697 ({k}): over de breedte van de app, 16 van beide randen",
+              b["links"] == u["app"][0] + 16 and b["rechts"] == u["app"][1] + 16, json.dumps([b, u["app"]]))
+        check(f"TT-697 ({k}): omgekeerde kleuren: vlak in de tekstkleur, tekst in de paginakleur, geen rand",
+              b["vlak"] == u["kleuren"]["tekst"] and b["tekst"] == u["kleuren"]["pagina"] and b["rand"] == "0px", json.dumps([b, u["kleuren"]]))
+        check(f"TT-697 ({k}): tekst gecentreerd, letter 15 gewoon (15px/20px/400), één regel 44 hoog",
+              b["uitlijning"] == "center" and b["letter"] == "15px/20px/400" and b["hoog"] == 44, json.dumps(b))
+        check(f"TT-697 ({k}): een lange melding blijft binnen de app, onderkant gelijk",
+              u["lang"]["onder"] == b["onder"] and u["lang"]["links"] == b["links"] and u["lang"]["hoog"] in (64, 84), json.dumps(u["lang"]))
+        check(f"TT-697 ({k}): de schermlezer leest de melding voor (role=alert, aria-live=assertive)",
+              b["rol"] == "alert" and b["live"] == "assertive", json.dumps(b))
+        if mobiel:
+            check(f"TT-697 ({k}): in een tegel staat de melding 16 boven de balk met Opslaan",
+                  u["tegel"]["balk"] > 0 and u["tegel"]["onder"] == u["tegel"]["balk"] + 16, json.dumps(u["tegel"]))
+            check(f"TT-697 ({k}): in een gesprek staat de melding 16 boven het veld",
+                  u["gesprek"]["balk"] > b["balk"] and u["gesprek"]["onder"] == u["gesprek"]["balk"] + 16, json.dumps(u["gesprek"]))
+        # 8D 13-12-2026: een venster vult de hele hoogte van de app (ook op 1280) en bedekt de
+        # onderbalk. Na Opslaan in een tegel telt Profiel bewerken.
+        check(f"TT-697 8D ({k}): in een venster staat de melding 16 boven de onderrand (de onderbalk ligt onder het venster)",
+              u["venster"]["onder"] == 16 and u["venster"]["onderbalk"] > 0, json.dumps(u["venster"]))
+        check(f"TT-697 8D ({k}): na Opslaan in een tegel staat de melding 16 boven wat er op Profiel bewerken onderin staat",
+              u["naTegel"]["opslaanBalk"] == 0 and u["naTegel"]["onder"] == u["naTegel"]["onderbalk"] + 16, json.dumps(u["naTegel"]))
+    helder = lambda c: sum(int(x) for x in re.findall(r"\d+", c)[:3]) / 3
+    check("TT-697: licht en donker zijn elkaars omgekeerde (licht: donker vlak met lichte tekst; donker: licht vlak met donkere tekst)",
+          helder(d["390light"]["bands"]["vlak"]) < 64 < 192 < helder(d["390light"]["bands"]["tekst"])
+          and helder(d["390dark"]["bands"]["vlak"]) > 192 > 64 > helder(d["390dark"]["bands"]["tekst"]),
+          json.dumps([d["390light"]["bands"], d["390dark"]["bands"]]))
+    check("geen paginafouten in blok 195", not fouten, "; ".join(fouten)[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -24811,6 +24957,7 @@ BLOKKEN = [
     blok_tt738,
     blok_tt733,
     blok_groep_a,
+    blok_groep_b,
 ]
 
 

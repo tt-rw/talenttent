@@ -675,6 +675,15 @@ function mijnBandsVerversen() {
   if (huidigeView === 'bands') loadMyBands({ behoud: true });
 }
 
+
+
+
+
+
+function mijnBandsKnopTonen(aan) {
+  document.getElementById('mijnBandsKop')?.classList.toggle('zonder-band', !aan);
+}
+
 async function loadMyBands(opties) {
   const el = document.getElementById('myBandsList');
   if (!el) return;
@@ -683,6 +692,7 @@ async function loadMyBands(opties) {
   if (!(opties && opties.behoud && wie && el.dataset.klaar === wie)) {
     delete el.dataset.klaar;
     ladenTonen(el);
+    mijnBandsKnopTonen(false);
   }
 
 
@@ -775,6 +785,7 @@ async function loadMyBands(opties) {
   }).join('');
 
 
+  mijnBandsKnopTonen(true);
   hoesStarten(el);
   el.querySelectorAll('.band-hoes .hoes').forEach(hoes => {
     const pil = hoes.querySelector('.zoek-kaart-zoekt');

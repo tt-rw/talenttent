@@ -64,11 +64,12 @@ function enableManualCity(kind) {
   field.readOnly = false;
   field.style.cursor = '';
   field.value = '';
-  field.placeholder = 'Typ je plaatsnaam en kies uit de lijst';
+  field.placeholder = 'Typ de plaatsnaam';
   const statusEl = document.getElementById(statusId);
   zetUitslag(statusId, '');
   statusEl.style.color = 'var(--text)';
-  statusEl.textContent = 'We kunnen je plaats even niet automatisch ophalen — vul Plaats zelf in.';
+
+  statusEl.textContent = 'Deze postcode herkennen we niet. Kijk het na, of typ de plaatsnaam.';
   if (isBand) {
     bandPostcodeResolved = false;
     bandCitySource = 'manual';
