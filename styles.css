@@ -2192,7 +2192,7 @@
 
 
 
-  .tile.zoek-tegel { gap: 16px; }
+  .tile.zoek-tegel { gap: 16px; min-height: 128px; }
   .zoek-tegel {
     width: 100%;
     text-align: left;
@@ -2208,8 +2208,9 @@
     align-items: center;
     justify-content: center;
   }
-  .zoek-tegel-icoon svg { width: 24px; height: 24px; }
+  .zoek-tegel-icoon svg { width: 32px; height: 32px; }
   .zoek-tegel-tekst { display: flex; flex-direction: column; min-width: 0; }
+  .zoek-tegel .tile-title { font-size: 22px; line-height: var(--regel-22); }
 
 
 

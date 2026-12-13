@@ -11025,6 +11025,25 @@ window.TT_STUB.fnAntwoord = {};
           return u;
         }""")
         j95 = lambda k: json.dumps(d95.get(k), ensure_ascii=False)
+        # TT-746 (besluit Ronald 13-12-2026): de drie tegels 128 hoog, 12 ertussen, teken 32, titel 22;
+        # de regel eronder blijft 12 en staat op één regel, op 390 en 360 breed.
+        m746 = {}
+        for b746 in (390, 360):
+            p95.set_viewport_size({"width": b746, "height": 844})
+            m746[b746] = p95.evaluate(r"""async () => {
+              showView('search'); zetZoekScherm('start'); await new Promise(r => setTimeout(r, 300));
+              const t = [...document.querySelectorAll('#zoekStart .zoek-tegel')], r = e => e.getBoundingClientRect();
+              return { hoog: t.map(e => Math.round(r(e).height)),
+                tussen: t.slice(1).map((e, i) => Math.round(r(e).top - r(t[i]).bottom)),
+                teken: t.map(e => { const s = r(e.querySelector('.zoek-tegel-icoon svg')); return [Math.round(s.width), Math.round(s.height)]; }),
+                titel: t.map(e => { const c = getComputedStyle(e.querySelector('.tile-title')); return [c.fontSize, c.lineHeight]; }),
+                regel: t.map(e => { const s = e.querySelector('.tile-sub'), c = getComputedStyle(s);
+                  return [c.fontSize, Math.round(r(s).height) === Math.round(parseFloat(c.lineHeight)), s.scrollWidth <= s.clientWidth + 1]; }) }; }""")
+        p95.set_viewport_size({"width": 390, "height": 844})
+        check("TT-746: tegels op het startscherm Zoeken 128 hoog, 12 ertussen, teken 32, titel 22, regel eronder 12 op één regel (390 en 360)",
+              all(m["hoog"] == [128, 128, 128] and m["tussen"] == [12, 12] and m["teken"] == [[32, 32]] * 3
+                  and m["titel"] == [["22px", "28px"]] * 3 and m["regel"] == [["12px", True, True]] * 3 for m in m746.values()),
+              json.dumps(m746))
         check("startscherm: titel Zoeken en drie tegels met hun regel (Laag 2; sinds TT-396 Prikbord bovenaan)",
               d95["start"]["scherm"] == "start" and d95["start"]["titel"] == "Zoeken"
               and d95["start"]["tegels"] == ["Prikbord|Vinden en gevonden worden", "Muzikanten|Muzikanten en bands bij jou in de buurt", "Mix & Match|Vergelijk setlists met andere muzikanten"]
