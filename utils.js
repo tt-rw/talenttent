@@ -3004,7 +3004,8 @@ function profielHoesHTML(o) {
     ? `<button type="button" class="hoes-vlak" onclick="openMediaLightbox('${jsAttr(o.foto)}')" aria-label="Foto van ${naam} groot bekijken">` +
       `<img class="hoes-img" ${hoesBronAttr(o.foto)} alt="${naam}"></button>`
 
-    : o.wazig ? `<div class="hoes-vlak hoes-wazig" role="img" aria-label="Alleen zichtbaar met een account">${wazigHTML(o.wazig, 'hoes-img')}</div>`
+
+    : o.wazig ? `<div class="hoes-vlak hoes-wazig"${currentUser ? '' : ' role="img" aria-label="Alleen zichtbaar met een account"'}>${wazigHTML(o.wazig, 'hoes-img')}</div>`
 
 
     : `<div class="hoes-vlak hoes-leeg" role="img" aria-label="Nog geen foto"><span class="hoes-bundel"></span></div>`;

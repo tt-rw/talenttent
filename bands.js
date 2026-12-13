@@ -979,9 +979,13 @@ function profielBandsHTML(bands) {
 function bandNummerHTML(n, fotoWazig) {
 
 
+
+
+
   if (n.afgeschermd) {
-    return `<div class="band-nummer"><span class="media-mini media-mini-wazig" role="img" aria-label="Alleen zichtbaar met een account">${wazigHTML(wazigBron(fotoWazig) || WAZIG_ALGEMEEN)}</span>` +
-      `<span class="band-nummer-tekst"><span class="band-nummer-titel">${escHtml(n.titel)}</span><span class="band-nummer-sub">Alleen met een account</span></span></div>`;
+    const bezoeker = !currentUser;
+    return `<div class="band-nummer"><span class="media-mini media-mini-wazig"${bezoeker ? ' role="img" aria-label="Alleen zichtbaar met een account"' : ''}>${wazigHTML(wazigBron(fotoWazig) || WAZIG_ALGEMEEN)}</span>` +
+      `<span class="band-nummer-tekst"><span class="band-nummer-titel">${escHtml(n.titel)}</span>${bezoeker ? '<span class="band-nummer-sub">Alleen met een account</span>' : ''}</span></div>`;
   }
   const url = safeUrl(n.url);
   if (!url) return '';
@@ -999,8 +1003,9 @@ function bandSocialsHTML(b) {
     const waarde = b[soc.veld];
 
 
+
     if (b.afgeschermd && waarde === '') {
-      return `<span class="social-knop social-dicht" role="img" aria-label="${soc.naam}, alleen zichtbaar met een account">${soc.svg}</span>`;
+      return `<span class="social-knop social-dicht" role="img" aria-label="${soc.naam}${currentUser ? '' : ', alleen zichtbaar met een account'}">${soc.svg}</span>`;
     }
     const link = bandSocialLink(soc, waarde);
     if (!link) return '';

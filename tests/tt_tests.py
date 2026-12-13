@@ -23725,17 +23725,26 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
           const S = window.TT_STUB, w = (ms = 300) => new Promise(r => setTimeout(r, ms));
           S.afgeschermd = af; S.calls.length = 0;
           const r = {};
+          // TT-741: alles wat over een account zegt, zichtbaar of voor de schermlezer.
+          const account = (el) => [...el.querySelectorAll('*')].flatMap(e => [e.getAttribute('aria-label') || '',
+            [...e.childNodes].filter(t => t.nodeType === 3).map(t => t.textContent).join('')]).filter(t => /account/i.test(t)).map(t => t.trim());
           await openProfielScherm('m2'); await w();
           const vak = document.getElementById('profielSchermContent');
           r.profiel = { vlak: [...vak.querySelectorAll('.media-afgeschermd-tekst > *')].map(e => e.textContent.trim()),
             echteBeelden: [...vak.querySelectorAll('img')].filter(i => /x\\.test/.test((i.getAttribute('src') || '') + (i.dataset.groot || ''))).length,
-            wazig: vak.querySelectorAll('img.foto-wazig').length };
+            wazig: vak.querySelectorAll('img.foto-wazig').length,
+            hoesWazig: vak.querySelectorAll('.hoes-vlak.hoes-wazig').length, account: account(vak) };
           await openBandScherm('b1'); await w();
           const bv = document.getElementById('profielSchermContent');
           r.band = { vlak: bv ? [...bv.querySelectorAll('.media-afgeschermd-tekst > *')].map(e => e.textContent.trim()) : null,
             insta: bv ? bv.querySelectorAll('a[href*="instagram"]').length : null,
             echteBeelden: bv ? [...bv.querySelectorAll('img')].filter(i => /x\\.test/.test((i.getAttribute('src') || '') + (i.dataset.groot || ''))).length : null,
-            wazig: bv ? bv.querySelectorAll('img.foto-wazig').length : null };
+            wazig: bv ? bv.querySelectorAll('img.foto-wazig').length : null,
+            hoesWazig: bv ? bv.querySelectorAll('.hoes-vlak.hoes-wazig').length : null,
+            nummerDicht: bv ? bv.querySelectorAll('div.band-nummer .media-mini-wazig').length : null,
+            nummerSub: bv ? bv.querySelectorAll('div.band-nummer .band-nummer-sub').length : null,
+            socialDicht: bv ? [...bv.querySelectorAll('.social-dicht')].map(e => e.getAttribute('aria-label')) : null,
+            account: bv ? account(bv) : null };
           await loadInbox(); await w();
           const rij = document.querySelector('.messages-conv-row .messages-conv-avatar');
           r.inbox = rij ? (rij.querySelector('img.foto-wazig') ? 'wazig' : (rij.querySelector('img') ? 'foto' : 'leeg')) : 'geen rij';
@@ -23769,8 +23778,23 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
             media: [{ media_type: 'foto', url: null, platform: null, in_banner: false, afgeschermd: true, wazig: null },
                     { media_type: 'link', url: null, platform: null, in_banner: false, afgeschermd: true }] }];
           await openProfielScherm('m2'); await new Promise(r => setTimeout(r, 300));
-          return { vlak: [...document.querySelectorAll('#profielSchermContent .media-afgeschermd-tekst > *')].map(e => e.textContent.trim()),
-                   beeld: S.calls.filter(c => c.kind === 'rpc' && c.name === 'tt_beeld').length }; }""")
+          const uit = { vlak: [...document.querySelectorAll('#profielSchermContent .media-afgeschermd-tekst > *')].map(e => e.textContent.trim()),
+                   hoes: [...document.querySelectorAll('#profielSchermContent .hoes-vlak.hoes-wazig')].map(e => e.getAttribute('aria-label')) };
+          // TT-741: een bezoeker houdt de zin en de schermlezerteksten op de bandpagina.
+          S.rpcResults.tt_get_bands_public = () => [{ id: 'b7', name: 'Nachtploeg', city: 'Delft', description: 'Wij.', avatar_url: WAZIG_ALGEMEEN,
+            genres: ['Rock'], niveau: 3, wanted: [], soort: 'beide', contact_id: 'm2', instagram: '', tiktok: null, youtube: null, afgeschermd: true,
+            media: [{ media_type: 'foto', url: null, platform: null, in_banner: false, afgeschermd: true, wazig: null }],
+            nummers: [{ titel: 'Tram 11', url: null, platform: null, afgeschermd: true }], covers: [], invallers: [],
+            members: [{ id: 'm2', username: 'kim', role: 'Oprichter', avatar_url: 'afgeschermd', instruments: ['Drums'] }] }];
+          await openBandScherm('b7'); await new Promise(r => setTimeout(r, 300));
+          const bv = document.getElementById('profielSchermContent');
+          uit.band = { hoes: [...bv.querySelectorAll('.hoes-vlak.hoes-wazig')].map(e => e.getAttribute('aria-label')),
+            mini: [...bv.querySelectorAll('div.band-nummer .media-mini-wazig')].map(e => e.getAttribute('aria-label')),
+            sub: [...bv.querySelectorAll('div.band-nummer .band-nummer-sub')].map(e => e.textContent.trim()),
+            social: [...bv.querySelectorAll('.social-dicht')].map(e => e.getAttribute('aria-label')),
+            vlak: [...bv.querySelectorAll('.media-afgeschermd-tekst > *')].map(e => e.textContent.trim()) };
+          uit.beeld = S.calls.filter(c => c.kind === 'rpc' && c.name === 'tt_beeld').length;
+          return uit; }""")
         ctx.close()
         browser.close()
     httpd.shutdown()
@@ -23783,6 +23807,17 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
           wz["profiel"]["vlak"] == ["1 foto of video · 1 link"] and wz["profiel"]["echteBeelden"] == 0 and wz["profiel"]["wazig"] >= 1
           and wz["band"]["vlak"] == ["1 foto of video"] and wz["band"]["echteBeelden"] == 0 and wz["band"]["insta"] == 0
           and wz["inbox"] == "wazig" and wz["gesprek"] == "wazig" and wz.get("geblokkeerd", "wazig") == "wazig", j(wz))
+    # TT-741 (besluit Ronald 03-12-2026, bevestigd 11-12-2026): wie een account heeft, krijgt geen zin over een
+    # account, ook niet voor de schermlezer: niet bij een eigen nummer, een gesloten social-knop of de wazige hoes.
+    check("TT-741 mag niet zien (ingelogd): de wazige hoes, het eigen nummer en de gesloten Instagram-knop staan er, zonder zin of schermlezertekst over een account",
+          wz["profiel"]["hoesWazig"] == 1 and wz["profiel"]["account"] == [] and wz["band"]["hoesWazig"] == 1
+          and wz["band"]["nummerDicht"] == 1 and wz["band"]["nummerSub"] == 0 and wz["band"]["socialDicht"] == ["Instagram"]
+          and wz["band"]["account"] == [] and mag["profiel"]["account"] == [] and mag["band"]["account"] == [], j([wz["profiel"], wz["band"]]))
+    check("TT-741 bezoeker: de zin 'Alleen met een account' bij het eigen nummer en de schermlezerteksten blijven (hoes, nummer, Instagram)",
+          bz["hoes"] == ["Alleen zichtbaar met een account"] and bz["band"]["hoes"] == ["Alleen zichtbaar met een account"]
+          and bz["band"]["mini"] == ["Alleen zichtbaar met een account"] and bz["band"]["sub"] == ["Alleen met een account"]
+          and bz["band"]["social"] == ["Instagram, alleen zichtbaar met een account"]
+          and bz["band"]["vlak"] == ["1 foto of video", "Maak een profiel aan om de inhoud te bekijken."], j(bz))
     check("de app vraagt andermans media niet uit de tabellen, wel aan tt_beeld", not mag["tabel"] and not wz["tabel"] and mag["beeld"] >= 5, j([mag["tabel"], wz["tabel"], mag["beeld"]]))
     check("bezoeker: het vlak houdt de zin 'Maak een profiel aan om de inhoud te bekijken.'; geen tt_beeld (alleen ingelogd)",
           bz["vlak"] == ["1 foto of video · 1 link", "Maak een profiel aan om de inhoud te bekijken."] and bz["beeld"] == 0, j(bz))
