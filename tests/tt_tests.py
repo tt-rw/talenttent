@@ -5616,6 +5616,18 @@ window.TT_STUB.fnAntwoord = {};
         p49.set_viewport_size({"width": 390, "height": 844}); p49.wait_for_timeout(80)
         check("TT-685: drummer \"Voor een stabiele basis van je band.\" en DJ \"Voor een set met live muzikanten.\"",
               p49.evaluate("() => [LANDING_WOORDEN[2].waarvoor, LANDING_WOORDEN[9].waarvoor]") == ["Voor een stabiele basis van je band.", "Voor een set met live muzikanten."], "")
+        # TT-472 (besluit Ronald 14-12-2026: "ad 1. ja", op de tien woorden voor Google in de pagina, zonder dat op het scherm iets verandert):
+        # de lijst staat vast in index.html (zoekmachines die geen script draaien lezen hem ook), gelijk aan LANDING_WOORDEN, en is onzichtbaar.
+        al472 = p49.evaluate("""() => { const u = document.querySelector('#view-landing .landing-alle'); if (!u) return null;
+          return { tekst: [...u.querySelectorAll('li')].map(li => li.textContent),
+                   verwacht: LANDING_WOORDEN.map(w => 'Zoek een ' + w.woord + '. ' + w.waarvoor),
+                   verborgen: u.hidden && getComputedStyle(u).display === 'none' && u.getBoundingClientRect().height === 0,
+                   inKop: !!u.closest('.landing-kop'), h1: document.querySelectorAll('#view-landing h1').length }; }""")
+        html49 = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        statisch472 = re.findall(r'<li>(Zoek een [^<]*)</li>', html49[html49.index('class="landing-alle"'):html49.index('</ul>', html49.index('class="landing-alle"'))]) if 'class="landing-alle"' in html49 else []
+        check("TT-472: de tien woorden met hun zin staan vast in de pagina (ook zonder script), gelijk aan LANDING_WOORDEN en in dezelfde volgorde; de lijst is onzichtbaar en de kop blijft één h1",
+              al472 is not None and al472["tekst"] == al472["verwacht"] and len(al472["tekst"]) == 10 and statisch472 == al472["verwacht"]
+              and al472["verborgen"] and al472["inKop"] and al472["h1"] == 1, json.dumps({"dom": al472, "html": statisch472}, ensure_ascii=False)[:600])
         dl731 = p49.evaluate("""async () => { let gedeeld = null; const oud = navigator.share;
           Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { gedeeld = d; } });
           [...document.querySelectorAll('.landing-wat button')].find(b => b.textContent.trim() === 'Deel TalentTent').click();
@@ -18794,8 +18806,10 @@ def blok_tt543_onderdeel9():
     # vervangt de zin van 13-11-2026): de nieuwe tekst, vier koppen boven Contact, de zin zonder uitroepteken.
     check("Over ons belooft geen applaus; de zin is 'Hoe vollediger je profiel, hoe vaker je gevonden wordt.' (besluit Ronald 28-11-2026, TT-711)",
           "applaus" not in over and "Hoe vollediger je profiel, hoe vaker je gevonden wordt.</p>" in over, "")
-    check("TT-711: onder Wat is TalentTent? de tekst van Ronald (06-12-2026: \"de eerste alinea van 'over ons' is aangepast\"; was 29-11-2026); de oude zin over thuis oefenen is weg",
-          "<h2>Wat is TalentTent?</h2>\n      <p>TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Het is een online plek waar muzikanten elkaar kunnen vinden. Muzikanten bij jou in de buurt met wie je kan jammen, repeteren of optreden.</p>" in over
+    # TT-472 (besluit Ronald 14-12-2026: "maak ervan: Drummers, gitaristen, bassisten, zangers en andere muzikanten bij jou in de buurt, ...
+    # wijzig dit ook in regel 2. Het is een online platform waar muzikanten elkaar kunnen vinden."; vervangt de tekst van 06-12-2026).
+    check("TT-711/TT-472: onder Wat is TalentTent? de tekst van Ronald (14-12-2026: online platform, en de instrumenten in de derde zin); de oude zin over thuis oefenen is weg",
+          "<h2>Wat is TalentTent?</h2>\n      <p>TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Het is een online platform waar muzikanten elkaar kunnen vinden. Drummers, gitaristen, bassisten, zangers en andere muzikanten bij jou in de buurt, met wie je kan jammen, repeteren of optreden.</p>" in over
           and "oefenen thuis" not in over, "")
     check("TT-711: Over ons heeft de koppen Wat is TalentTent?, Voor wie?, Wat doen we?, Hoe werkt het? en Contact, in die volgorde",
           re.findall(r"<h2>(.*?)</h2>", over) == ["Wat is TalentTent?", "Voor wie?", "Wat doen we?", "Hoe werkt het?", "Contact"],
