@@ -1931,3 +1931,11 @@ saveWieBenJe = slotOm(saveWieBenJe);
 saveWatSpeelJe = slotOm(saveWatSpeelJe);
 saveJeSetlist = slotOm(saveJeSetlist);
 saveJeMediahoek = slotOm(saveJeMediahoek);
+
+
+
+
+
+
+shareProfile = slotOm(shareProfile);
+deelTalentTent = slotOm(deelTalentTent);

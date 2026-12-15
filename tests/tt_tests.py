@@ -11054,8 +11054,9 @@ window.TT_STUB.fnAntwoord = {};
           return u;
         }""")
         j95 = lambda k: json.dumps(d95.get(k), ensure_ascii=False)
-        # TT-746 (besluit Ronald 13-12-2026): de drie tegels 128 hoog, 12 ertussen, teken 32, titel 22;
-        # de regel eronder blijft 12 en staat op één regel, op 390 en 360 breed.
+        # TT-746 (besluit Ronald 13-12-2026): 12 ertussen, teken 32, titel 22; de regel eronder blijft 12
+        # en staat op één regel, op 390 en 360 breed. TT-749 (besluit Ronald 15-12-2026: "kies een hoogte
+        # dat past bij de standaard."): de tegels 104 hoog (was 128).
         m746 = {}
         for b746 in (390, 360):
             p95.set_viewport_size({"width": b746, "height": 844})
@@ -11069,8 +11070,8 @@ window.TT_STUB.fnAntwoord = {};
                 regel: t.map(e => { const s = e.querySelector('.tile-sub'), c = getComputedStyle(s);
                   return [c.fontSize, Math.round(r(s).height) === Math.round(parseFloat(c.lineHeight)), s.scrollWidth <= s.clientWidth + 1]; }) }; }""")
         p95.set_viewport_size({"width": 390, "height": 844})
-        check("TT-746: tegels op het startscherm Zoeken 128 hoog, 12 ertussen, teken 32, titel 22, regel eronder 12 op één regel (390 en 360)",
-              all(m["hoog"] == [128, 128, 128] and m["tussen"] == [12, 12] and m["teken"] == [[32, 32]] * 3
+        check("TT-749 en TT-746: tegels op het startscherm Zoeken 104 hoog, 12 ertussen, teken 32, titel 22, regel eronder 12 op één regel (390 en 360)",
+              all(m["hoog"] == [104, 104, 104] and m["tussen"] == [12, 12] and m["teken"] == [[32, 32]] * 3
                   and m["titel"] == [["22px", "28px"]] * 3 and m["regel"] == [["12px", True, True]] * 3 for m in m746.values()),
               json.dumps(m746))
         check("startscherm: titel Zoeken en drie tegels met hun regel (Laag 2; sinds TT-396 Prikbord bovenaan)",
@@ -20399,6 +20400,12 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instrumen
         u["zonder"] = pg.evaluate("() => ({ melding: getComputedStyle(document.getElementById('backendErrorOverlay')).display, mis: window.ttBackendMissing })")
         check("TT-616: zonder bibliotheek staat de melding van TT-82 er nog steeds",
               u["zonder"]["mis"] is True and u["zonder"]["melding"] != "none", json.dumps(u["zonder"]))
+        # TT-598 (besluit Ronald 15-12-2026: "ad 1. ja. maak er 8px van"): titel → alinea 12, tussen de alinea's 8, alinea → knop 16.
+        u["foutWit"] = pg.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect();
+          const t = r('.backend-error-title'), p = r('.backend-error-box p:not(.sub)'), s = r('.backend-error-box p.sub'), k = r('.backend-error-box .btn');
+          return [Math.round(p.top - t.bottom), Math.round(s.top - p.bottom), Math.round(k.top - s.bottom)]; }""")
+        check("TT-598: het scherm \"De app kan nu niet starten\": 12 onder de titel, 8 tussen de alinea's, 16 tot de knop",
+              u["foutWit"] == [12, 8, 16], json.dumps(u["foutWit"]))
         ctx.close()
         browser.close()
     httpd.shutdown()
@@ -24461,7 +24468,29 @@ S.deelCodes = { abcDEF: { soort: 'oproep', id: 'o1' }, pqRS23: { soort: 'profiel
           await shareProfile('oproep', 'o1', 'Kortsluiting zoekt een bassist');
           await shareProfile('profiel', 'm3', 'Sanne');
           await w(100);
-          return { links: gedeeld.map(x => x.split('#')[1]), vol: gedeeld[0], log };
+          // TT-712: twee keer snel op Delen terwijl het deelmenu nog open is. Zonder slot gaf de
+          // tweede navigator.share() op de iPhone InvalidStateError en een regel in het foutenlog.
+          // Nu: één deelmenu, geen regel; daarna werkt delen gewoon weer.
+          delete TT_STUB.rpcErrors.tt_deellink;
+          const dubbel = [], logVoor = log.length; let los = null;
+          Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => {
+            dubbel.push(d.url);
+            if (los) return Promise.reject(new DOMException('share() is already in progress', 'InvalidStateError'));
+            return new Promise(r => { los = r; }); } });
+          const tweeKeer = async (fn) => {
+            dubbel.length = 0; los = null;
+            const a = fn(); await w(50); const b = fn();
+            for (let i = 0; i < 80 && !dubbel.length; i++) await w(50);
+            await w(300); const n = dubbel.length;
+            if (los) los(); await a; await b; los = null;
+            const c = fn(); for (let i = 0; i < 80 && dubbel.length < n + 1; i++) await w(50);
+            if (los) los(); await c;
+            return [n, dubbel.length];
+          };
+          const dubbelProfiel = await tweeKeer(() => shareProfile('profiel', 'm3', 'Sanne'));
+          const dubbelApp = await tweeKeer(() => deelTalentTent());
+          return { links: gedeeld.map(x => x.split('#')[1]), vol: gedeeld[0], log,
+                   dubbelProfiel, dubbelApp, dubbelLog: log.slice(logVoor) };
         }""")
         ctx.close()
         browser.close()
@@ -24497,6 +24526,8 @@ S.deelCodes = { abcDEF: { soort: 'oproep', id: 'o1' }, pqRS23: { soort: 'profiel
           (d["vol"] or "") == f"http://127.0.0.1:{port}/#o/abcDEF", j(d))
     check("TT-394: lukt de code niet, dan de lange link (werkt ook) en een regel in het foutenlog",
           d["links"][4:] == ["prikbord/o1", "profiel/m3"] and d["log"].count("deelLink") == 2, j(d))
+    check("TT-712: twee keer snel op Delen (profiel en Deel TalentTent) opent één deelmenu, zonder regel in het foutenlog; daarna werkt delen weer",
+          d["dubbelProfiel"] == [1, 2] and d["dubbelApp"] == [1, 2] and not d["dubbelLog"], j(d))
     check("TT-394: geen JS-fouten in blok 191", not fouten, "; ".join(fouten)[:600])
 
 
