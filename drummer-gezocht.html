@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- TT-483 deel b (03-11-2026, besluit Ronald: optie A): de regel die zegt
+     wat de pagina mag laden en waarheen hij gegevens mag sturen. Alleen eigen
+     code; gegevens alleen naar de eigen database (productie en test, want
+     beide sites publiceren dit ene bestand) en de bekende diensten. GitHub
+     Pages kan zo'n regel niet als kop meesturen, daarom staat hij hier, als
+     eerste, vóór elk script. 'unsafe-inline' blijft: de app heeft honderden
+     onclick=-knoppen (optie B, niet gekozen). Tegen gesmokkelde tekst
+     beschermt het ontsmetten (TT-493).
+     EEN NIEUWE DIENST? Zet hem hier erbij. De testset (blok 1, TT-483b)
+     zakt zolang een adres in de code niet in deze regel of in zijn lijst
+     "alleen een link" staat. Elke weigering gaat naar het foutenlog (bron
+     csp:...), de bewaking telt hem en Ronald krijgt direct een mail. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co https://img.youtube.com; media-src 'self' blob: https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co; connect-src 'self' https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co https://itunes.apple.com https://www.youtube.com https://open.spotify.com https://soundcloud.com https://www.tiktok.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://w.soundcloud.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script>
+
+
+  window.ttCspWeigeringen = [];
+  document.addEventListener('securitypolicyviolation', function (e) { window.ttCspWeigeringen.push(e); });
+</script>
+<script>
+
+
+
+
+
+  window.ttVroegeTik = null;
+  document.addEventListener('click', function (e) {
+    if (window.ttAppKlaar) { if (e.isTrusted) window.ttVroegeTik = null; return; }
+    var knop = e.target && e.target.closest ? e.target.closest('[onclick]') : null;
+    if (!knop) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.ttVroegeTik = knop;
+  }, true);
+</script>
+<title>Drummer gezocht in Delft, Den Haag en Rijswijk — TalentTent</title>
+
+
+
+
+
+
+<meta name="description" content="Drummer gezocht? Vind drummers in Delft, Den Haag en Rijswijk voor jams, repetities en optredens. Van beginner tot gevorderd.">
+<link rel="canonical" href="https://talenttent.org/drummer-gezocht">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TalentTent">
+<meta property="og:url" content="https://talenttent.org/drummer-gezocht">
+<meta property="og:title" content="Drummer gezocht in Delft, Den Haag en Rijswijk — TalentTent">
+<meta property="og:description" content="Drummer gezocht? Vind drummers in Delft, Den Haag en Rijswijk voor jams, repetities en optredens. Van beginner tot gevorderd.">
+<meta property="og:image" content="https://talenttent.org/icon-512-v3.png?v=20261205a">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:locale" content="nl_NL">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Drummer gezocht in Delft, Den Haag en Rijswijk — TalentTent">
+<meta name="twitter:description" content="Drummer gezocht? Vind drummers in Delft, Den Haag en Rijswijk voor jams, repetities en optredens. Van beginner tot gevorderd.">
+<meta name="twitter:image" content="https://talenttent.org/icon-512-v3.png?v=20261205a">
+
+
+
+
+
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://talenttent.org/#website","name":"TalentTent","alternateName":["Talent Tent"],"url":"https://talenttent.org/","inLanguage":"nl-NL","publisher":{"@id":"https://talenttent.org/#organisatie"}},{"@type":"Organization","@id":"https://talenttent.org/#organisatie","name":"TalentTent","alternateName":"Talent Tent","url":"https://talenttent.org/","logo":"https://talenttent.org/icon-512-v3.png?v=20261205a","sameAs":["https://www.youtube.com/@TalentTent"]}]}
+</script>
+
+<link rel="manifest" href="manifest.json?v=20261209a">
+<meta name="theme-color" content="#0d0d0d">
+
+
+
+
+
+
+
+
+<script>
+  function lichtDonkerKeuze() {
+    var s = window.ttLichtDonkerBezoek || null;
+    if (!s) { try { s = localStorage.getItem('tt_licht_donker'); } catch (e) { } }
+    return (s === 'licht' || s === 'donker') ? s : 'toestel';
+  }
+  function pasLichtDonkerToe() {
+    var keuze = lichtDonkerKeuze();
+    var licht = keuze === 'licht' || (keuze === 'toestel' && !!window.matchMedia
+      && window.matchMedia('(prefers-color-scheme: light)').matches);
+    if (licht) document.documentElement.setAttribute('data-theme', 'licht');
+    else document.documentElement.removeAttribute('data-theme');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', licht ? '#F6F3EC' : '#0d0d0d');
+  }
+  pasLichtDonkerToe();
+</script>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192-v3.png?v=20261205a">
+<link rel="apple-touch-icon" href="icon-192-v3.png?v=20261205a">
+
+
+
+
+<link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
+
+<link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=20261215a">
+</head>
+<body class="landing-op-foto">
+
+
+
+
+
+
+<div id="appRoot" class="landing-op-foto kop-woordmerk">
+
+<div class="app-topbar">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<header>
+  <div class="kop-vak kop-links">
+    <button class="nav-menu-btn kop-terug" id="navTerugBtn" onclick="terugKnop()" aria-label="Terug" title="Terug" style="visibility:hidden">
+      <svg viewBox="0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="logo"><span>TALENT</span>TENT</div>
+
+
+
+
+  <h1 class="kop-titel" id="kopTitel"></h1>
+  <div class="kop-vak kop-rechts">
+
+
+
+
+
+
+
+
+    <button class="nav-menu-btn" id="navMenuBtn" onclick="toggleNavMenu(event)" aria-label="Meer opties" title="Meer">
+      <svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+    </button>
+  </div>
+</header>
+
+
+<div class="app-nav-row" id="appNavRow">
+
+
+
+
+  <div class="nav-menu-dropdown" id="navMenuDropdown">
+
+
+
+
+
+
+
+
+
+
+    <div class="nav-menu-binnen">
+
+
+      <button class="nav-menu-item" id="navSettings" onclick="closeNavMenu();showView('instellingen')" style="display:none;">Instellingen</button>
+
+      <button class="nav-menu-item nav-menu-map" id="navPartners" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navPartnersLijst">Partners<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navPartnersLijst" hidden>
+        <a class="nav-menu-item nav-menu-sub" id="navOpenStudio" href="https://www.cultuurhuisdelft.nl/agenda/open-studio-delft/" target="_blank" rel="noopener" onclick="closeNavMenu()">Open Studio Delft</a>
+      </div>
+
+      <button class="nav-menu-item nav-menu-map" id="navMedia" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navMediaLijst">Media<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navMediaLijst" hidden>
+        <a class="nav-menu-item nav-menu-sub" id="navYouTube" href="https://www.youtube.com/@TalentTent" target="_blank" rel="noopener" onclick="closeNavMenu()">YouTube</a>
+
+        <a class="nav-menu-item nav-menu-sub" id="navFlyer" href="TalentTent-flyer.pdf" download="TalentTent-flyer.pdf" onclick="closeNavMenu()">Flyer</a>
+      </div>
+
+      <button class="nav-menu-item nav-menu-map" id="navVoorwaarden" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navVoorwaardenLijst">Voorwaarden<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navVoorwaardenLijst" hidden>
+        <button class="nav-menu-item nav-menu-sub" id="navTerms" onclick="closeNavMenu();showView('terms')">Gebruiksvoorwaarden</button>
+        <button class="nav-menu-item nav-menu-sub" id="navPrivacy" onclick="closeNavMenu();showView('privacy')">Privacyverklaring</button>
+        <button class="nav-menu-item nav-menu-sub" id="navGedragscode" onclick="closeNavMenu();showView('gedragscode')">Gedragscode</button>
+      </div>
+      <button class="nav-menu-item" id="navAbout" onclick="closeNavMenu();showView('about')">Over ons</button>
+
+      <button class="nav-menu-item" id="navContact" onclick="closeNavMenu();openContactModal()">Contact</button>
+
+
+      <button class="nav-menu-item" id="navLogout" onclick="closeNavMenu();navLoginClick()" style="display:none;">Uitloggen</button>
+
+
+
+      <button class="nav-menu-item" id="navMenuLogin" onclick="closeNavMenu();showView('auth')">Inloggen</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<nav class="app-bottom-nav" id="appBottomNav" aria-label="Hoofdnavigatie" style="display:none">
+
+
+
+
+  <button class="bottom-nav-btn" id="bottomNavProfile" onclick="requireLogin('myprofile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profiel</span>
+  </button>
+  <button class="bottom-nav-btn" id="bottomNavSearch" onclick="showView('search')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+    <span>Zoeken</span>
+  </button>
+  <button class="bottom-nav-btn" id="bottomNavMessages" onclick="requireLogin('messages')">
+    <span class="bottom-nav-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+      <span id="unreadBadgeBottom" class="unread-badge" style="display:none;"></span>
+    </span>
+    <span>Berichten</span>
+  </button>
+
+
+  <button class="bottom-nav-btn" id="bottomNavBands" onclick="requireLogin('bands')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
+    <span>Bands</span>
+  </button>
+</nav>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+<div class="app-view active" id="view-landing" data-instrument="drummer">
+
+  <div class="landing-scherm">
+  <div class="landing-foto">
+    <div class="landing-dias" id="landingDias" aria-hidden="true"></div>
+    <script>
+
+
+
+
+
+
+
+
+
+      function ttDatabaseAdres(webadres) {
+        return (webadres === 'talenttent.org' || webadres === 'www.talenttent.org') ? 'https://fqtgilwfestzofunupnu.supabase.co'
+          : (webadres === 'tt-rw.github.io' || webadres === 'localhost' || webadres === '127.0.0.1') ? 'https://wlcrjhsniuiewvznwrun.supabase.co'
+          : '';
+      }
+      function ttEersteLandingsfoto(webadres) {
+        var db = ttDatabaseAdres(webadres);
+        if (!db) return '';
+        try { if (localStorage.getItem('sb-' + db.split('//')[1].split('.')[0] + '-auth-token')) return ''; } catch (e) { }
+
+
+
+        var vast = document.getElementById('view-landing').getAttribute('data-instrument');
+        return db + '/storage/v1/object/public/landing/v2/' + (vast || 'gitarist') + '.jpg';
+      }
+
+
+
+
+      (function () {
+        var db = ttDatabaseAdres(location.hostname);
+        if (!db) return;
+        var l = document.createElement('link');
+        l.rel = 'preconnect'; l.href = db; l.crossOrigin = '';
+        document.head.appendChild(l);
+      })();
+      (function () {
+        var adres = ttEersteLandingsfoto(location.hostname);
+        if (!adres) return;
+        window.ttLandingBegin = performance.now();
+        var dias = document.getElementById('landingDias');
+        dias.innerHTML = '<div class="landing-dia aan"><img alt="" decoding="async"></div>';
+        var img = dias.firstChild.firstChild;
+        img.addEventListener('error', function () { img.remove(); }, { once: true });
+        img.src = adres;
+      })();
+    </script>
+    <div class="landing-verloop" aria-hidden="true"></div>
+
+    <p class="landing-ondertitel">Waar muzikanten elkaar vinden</p>
+    <div class="landing-kop">
+      <h1 class="landing-title">Zoek een<br><span class="landing-woord" id="landingWoord">drummer</span></h1>
+      <p class="landing-waarvoor" id="landingWaarvoor">Voor een stabiele basis van je band.</p>
+
+      <ul class="landing-alle" hidden>
+        <li>Zoek een gitarist. Voor een jam op zondag.</li>
+        <li>Zoek een zangeres. Voor je eerste optreden.</li>
+        <li>Zoek een drummer. Voor een stabiele basis van je band.</li>
+        <li>Zoek een bassist. Om samen te oefenen.</li>
+        <li>Zoek een zanger. Voor eigen nummers.</li>
+        <li>Zoek een band. Voor wie nog geen band heeft.</li>
+        <li>Zoek een toetsenist. Voor jazz, soul of iets heel anders.</li>
+        <li>Zoek een violist. Voor folk, pop of een strijker erbij.</li>
+        <li>Zoek een saxofonist. Voor een funkband met blazers.</li>
+        <li>Zoek een DJ. Voor een set met live muzikanten.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="landing-onder">
+
+
+    <button class="btn btn-primary landing-knop" onclick="showView('search', 'behoud')">Zoek muzikanten</button>
+    <p class="landing-login">Zoeken kan zonder profiel. <span class="landing-acties"><button type="button" class="landing-inloggen" onclick="showView('auth')">Inloggen</button> of <button type="button" class="landing-inloggen" onclick="showView('register')">Profiel aanmaken</button></span></p>
+  </div>
+  </div>
+
+  <section class="landing-wat" aria-label="Over TalentTent">
+
+    <h2 class="landing-wat-kop">Wij maken muziek. Jij ook?</h2>
+    <p class="landing-wat-intro">Hier vind je muzikanten om mee te spelen.</p>
+    <ul class="landing-wat-lijst">
+      <li><b>Muzikanten bij jou in de buurt</b>Zie wie je nog niet kent.</li>
+      <li><b>Wie jouw nummers speelt</b>Zie met wie je meteen kunt spelen.</li>
+      <li><b>Het prikbord</b>Muzikanten zoeken en gevonden worden.</li>
+      <li><b>Je eigen pagina</b>Laat zien en horen wat je speelt.</li>
+    </ul>
+    <button class="btn btn-primary landing-wat-knop" onclick="showView('register')">Doe mee</button>
+    <p class="landing-deel-zin">Hoe meer muzikanten, hoe beter.</p>
+    <button class="btn btn-ghost landing-wat-knop" onclick="deelTalentTent()">Deel TalentTent</button>
+  </section>
+</div>
+
+
+
+
+<div class="app-view" id="view-auth">
+  <div class="auth-wrap">
+    <div class="auth-panel">
+
+
+
+
+      <div class="scherm-titel">Inloggen</div>
+
+      <div class="melding" id="authHerstelVerstuurd" hidden>
+        <p class="melding-kop">Herstelmail verstuurd</p>
+        <p class="melding-tekst" id="authHerstelTekst"></p>
+      </div>
+      <div class="melding" id="authLinkVerlopen" hidden>
+        <p class="melding-kop">Deze link werkt niet meer</p>
+        <p class="melding-tekst">Een link werkt één keer, en alleen de nieuwste mail telt. Tik hieronder op Wachtwoord vergeten? en gebruik de link in de nieuwste mail.</p>
+      </div>
+
+
+
+
+      <form onsubmit="event.preventDefault(); signIn();">
+      <div class="field">
+        <label>E-mailadres</label>
+        <input type="email" id="loginEmail" placeholder="jouw@email.nl" autocomplete="email" inputmode="email" enterkeyhint="next" required onkeydown="submitOnEnter(event, signIn)">
+      </div>
+      <div class="field">
+        <label>Wachtwoord</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" enterkeyhint="done" required onkeydown="submitOnEnter(event, signIn)">
+          <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)" aria-label="Toon wachtwoord">Toon</button>
+        </div>
+      </div>
+      </form>
+      <div class="auth-vergeten-rij">
+        <button id="forgotPasswordBtn" class="link-vergeten" onclick="forgotPassword()">Wachtwoord vergeten?</button>
+      </div>
+      <button class="btn btn-primary" id="inlogKnop" onclick="signIn()">Inloggen</button>
+      <p class="landing-login">Nog geen profiel? <button type="button" class="landing-inloggen" onclick="showView('register')">Profiel aanmaken</button></p>
+    </div>
+  </div>
+</div>
+
+
+
+
+<div class="app-view" id="view-register">
+<main>
+
+
+  <div class="steps" id="stepsBar">
+    <div class="step-dot active" id="dot0"></div>
+    <div class="step-dot" id="dot1"></div>
+    <div class="step-dot" id="dot2"></div>
+    <div class="step-dot" id="dot3"></div>
+    <span class="step-label" id="stepLabel">Stap 1 van 4</span>
+  </div>
+
+
+  <div class="panel active" id="step0">
+    <div class="panel-title scherm-titel">Wie ben je</div>
+
+
+
+
+
+
+    <div class="wiz-hoes" id="wizHoes" aria-hidden="true"></div>
+    <h2 class="hoofdstuk-kop">Over jou</h2>
+
+    <div class="field-group">
+      <div class="field">
+        <label>Voornaam <span class="req">*</span></label>
+        <input type="text" id="fname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
+      </div>
+      <div class="field">
+        <label>Achternaam</label>
+        <input type="text" id="lname" placeholder="Bijv. de Vries" maxlength="40" autocomplete="family-name">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <label>Geboortedatum <span class="req">*</span></label>
+        <input type="text" id="birth_date" placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric" oninput="formatBirthDate(this); ouderLeeftijdsregel()">
+
+        <p class="field-hint" id="ouderLeeftijdHint" style="display:none;">Onder de 16 jaar vragen we straks toestemming aan je ouder of verzorger. Voor hen is het één klik. Je kunt gewoon doorgaan.</p>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="usernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <input type="text" id="username" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck()">
+      </div>
+    </div>
+
+
+
+    <div class="field-group" id="naamKeuze">
+    <div class="field">
+      <label>Naam op je profiel</label>
+      <div class="segmented-control" id="naamTonenControl">
+        <div class="segmented-btn" data-mode="echt" onclick="zetNaamTonen('echt')">Echte naam</div>
+        <div class="segmented-btn" data-mode="gebruikersnaam" onclick="zetNaamTonen('gebruikersnaam')">Gebruikersnaam</div>
+      </div>
+      <p class="field-hint" id="naamVoorbeeld"></p>
+    </div>
+    </div>
+
+
+
+
+    <div class="postcode-plaats">
+      <div class="postcode-plaats-rij">
+        <div class="field">
+          <label>Postcode <span class="req">*</span></label>
+          <input type="text" id="zip" placeholder="Bijv. 2611" maxlength="4" autocomplete="off" inputmode="numeric" oninput="onPostcodeInput(this.value)">
+        </div>
+        <div class="field">
+          <div class="label-rij"><label>Plaats <span class="req">*</span></label><span id="postcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+          <input type="text" id="city" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'acCityManualList')">
+          <div class="autocomplete-list" id="acCityManualList"></div>
+        </div>
+      </div>
+      <div id="postcodeStatus" class="field-status"></div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+
+        <div class="label-rij zoek-label-rij"><label for="bio">Korte bio</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('bio','muzikant')" aria-label="Voorbeelden bij Korte bio">Voorbeelden</button></div>
+        <textarea id="bio" class="bio-vak" rows="3" maxlength="1000" oninput="updateCharCounter('bio','bioTeller',1000)"></textarea>
+        <div id="bioTeller" class="teken-teller" hidden></div>
+        <p class="field-hint">Dit is vaak het eerste wat andere muzikanten van je lezen.</p>
+      </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+    <form id="regAuthSection" novalidate onsubmit="event.preventDefault(); nextStep(0);">
+      <h2 class="hoofdstuk-kop">Je inloggegevens</h2>
+
+      <div class="field-group" id="regAuthFieldGroup">
+        <div class="field">
+          <label>E-mailadres <span class="req" id="regEmailReq">*</span></label>
+          <input type="email" id="regEmail" placeholder="jouw@email.nl" autocomplete="email" inputmode="email" enterkeyhint="next">
+        </div>
+        <div class="field" id="regPasswordField">
+          <label>Wachtwoord <span class="req">*</span></label>
+
+
+
+          <div class="password-wrap">
+            <input type="password" id="regPassword" placeholder="Minimaal 8 tekens" autocomplete="new-password" enterkeyhint="done">
+            <button type="button" class="password-toggle" onclick="togglePassword('regPassword', this)" aria-label="Toon wachtwoord">Toon</button>
+          </div>
+        </div>
+      </div>
+    </form>
+
+
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-ghost" onclick="prevStepFromStart()">Terug</button>
+        <button class="btn btn-primary" type="submit" form="regAuthSection">Verder</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="panel" id="step1">
+    <div class="panel-title scherm-titel">Wat speel je</div>
+
+
+
+    <div class="label-rij label-info hoofdstuk-kop-rij"><h2 class="hoofdstuk-kop">Instrumenten <span class="req">*</span></h2><span class="label-uitleg">Niveau<button type="button" class="niveau-info-btn" onclick="openMusicianNiveauInfoModal()" title="Wat betekenen deze sterren?">i</button></span></div>
+    <div class="field-group">
+      <div class="field">
+        <div class="picker-field" id="instrumentPickerField">
+          <span class="picker-field-label" id="instrumentPickerFieldLabel">Kies een instrument</span>
+        </div>
+        <div class="picker-badge-row" id="instrumentBadgeRow"></div>
+      </div>
+    </div>
+
+    <h2 class="hoofdstuk-kop">Genres <span class="req">*</span></h2>
+    <div class="field-group">
+      <div class="field">
+        <div class="picker-field" id="genrePickerField">
+          <span class="picker-field-label" id="genrePickerFieldLabel">Kies een genre</span>
+        </div>
+        <div class="picker-badge-row" id="genreBadgeRow"></div>
+      </div>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-ghost" onclick="prevStep(1)">Terug</button>
+        <button class="btn btn-primary" onclick="nextStep(1)">Verder</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="panel" id="step2">
+    <div class="panel-title scherm-titel">Je setlist</div>
+
+
+    <div class="panel-sub">Kies drie nummers en ontdek andere muzikanten.</div>
+
+
+
+
+    <div class="field-group">
+      <div class="field">
+        <label>Band of artiest <span class="req">*</span></label>
+        <div class="song-search-wrap">
+          <input type="text" id="artistSearch" placeholder="Bijv. Metallica, Nirvana, Adele..." autocomplete="off"
+            oninput="onArtistSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acArtistList');}"
+            onblur="setTimeout(()=>closeAC('acArtistList'),200)">
+          <div class="autocomplete-list" id="acArtistList"></div>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="field-group" id="trackSearchWrap" style="display:none;">
+      <div class="field">
+        <label id="trackSearchLabel">Nummer</label>
+        <div class="song-search-wrap">
+          <input type="text" id="trackSearch" placeholder="Zoek een nummer..." autocomplete="off"
+            oninput="onTrackSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acTrackList');}"
+            onblur="setTimeout(()=>closeAC('acTrackList'),200)">
+          <div class="autocomplete-list" id="acTrackList"></div>
+        </div>
+      </div>
+    </div>
+
+
+
+
+    <div class="setlist-kop" id="songsKop" hidden>
+      <span class="setlist-teller" id="songsTeller"></span>
+      <span class="setlist-kop-beh">Beheersing <button type="button" class="niveau-info-btn" onclick="openBeheersingInfo()" aria-label="Wat betekent beheersing?" title="Wat betekent beheersing?">i</button></span>
+    </div>
+    <div class="setlist-lijst" id="songsList"></div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-ghost" onclick="prevStep(2)">Terug</button>
+        <button class="btn btn-primary" onclick="nextStep(2)">Verder</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="panel" id="step3">
+    <div class="panel-title scherm-titel">Je mediahoek</div>
+
+    <h2 class="hoofdstuk-kop">Profielfoto</h2>
+    <div class="field">
+      <div class="avatar-upload-area">
+        <div class="avatar-preview-wrap">
+          <div class="avatar-preview" id="avatarPreview" onclick="avatarTik()"></div>
+          <div class="avatar-edit-btn" onclick="document.getElementById('avatarInput').click()">Wijzig</div>
+          <button type="button" class="avatar-remove-btn" id="avatarRemoveBtn" onclick="askRemoveAvatar()" aria-label="Profielfoto verwijderen">✕</button>
+        </div>
+
+        <div class="avatar-info">
+          <strong><span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span></strong>
+          <p class="kop-met-foto">Tik op je foto om hem te verschuiven.</p>
+        </div>
+      </div>
+      <input type="file" accept="image/*" class="avatar-upload-input" id="avatarInput" autocomplete="off" onchange="handleAvatarUpload(this.files[0]); this.value=''">
+    </div>
+
+    <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
+    <div class="panel-sub">Met goede media valt je profiel veel meer op.</div>
+
+
+
+
+
+
+    <p class="banner-teller" id="wizardBannerTeller"></p>
+    <div class="media-raster" id="mediaGrid"></div>
+    <input type="file" id="mediaInvoer" class="media-invoer" multiple autocomplete="off" onchange="handleFileSelect(this.files); this.value=''">
+
+
+
+
+
+
+
+
+    <div class="laatste-stap">
+      <h2 class="hoofdstuk-kop">De laatste stap</h2>
+      <label class="akkoord-regel">
+        <input type="checkbox" id="consentCheckbox" onchange="updateSubmitProfileState()">
+        <span>Ik ga akkoord met de
+          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('terms')">Gebruiksvoorwaarden</button>,
+          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('privacy')">Privacyverklaring</button> en
+          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('gedragscode')">Gedragscode</button>.</span>
+      </label>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-ghost" onclick="prevStep(3)">Terug</button>
+        <button class="btn btn-primary" id="submitProfileBtn" onclick="submitProfile()" disabled>Profiel aanmaken</button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+
+
+
+
+  <div class="panel-ouder" id="ouderStap">
+    <div class="panel-title scherm-titel">Toestemming</div>
+    <div class="panel-sub">Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.</div>
+
+    <div class="ouder-kaart">
+      <p class="ouder-kaart-kop">Dit kun je ze laten lezen:</p>
+      <p>TalentTent is een Nederlands platform waar muzikanten elkaar vinden om samen te spelen: jammen, repeteren, optreden.</p>
+      <p>Ik heb er een profiel gemaakt. Onder de 16 jaar mag dat alleen met toestemming van een ouder.</p>
+      <p>Je krijgt één mail met één knop. Daarin staat precies wat er gebeurt.</p>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <label>E-mailadres van je ouder of verzorger <span class="req">*</span></label>
+        <input type="email" id="ouderEmail" placeholder="Bijv. papa@email.nl" autocomplete="off" inputmode="email" enterkeyhint="send" onkeydown="submitOnEnter(event, ouderVerzoekVersturen)">
+        <p class="field-hint">Controleer het e-mailadres.</p>
+      </div>
+    </div>
+
+    <p class="ouder-melding">Geen haast. Vul het e-mailadres in wanneer je het gevraagd hebt; je profiel blijft bewaard.</p>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+
+
+
+
+        <button class="btn btn-ghost" onclick="ouderStapOverslaan()">Later</button>
+        <button class="btn btn-primary" onclick="ouderVerzoekVersturen()">Versturen</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="panel-ouder" id="ouderWacht">
+    <div class="panel-title scherm-titel" id="ouderWachtKop">Je aanvraag is verstuurd</div>
+    <div class="panel-sub" id="ouderWachtBody">We hebben je ouder een mail gestuurd op <strong class="ouder-adres" id="ouderWachtAdres"></strong>.
+      Geeft je ouder toestemming, dan laten we het je weten. Daarna kies je een wachtwoord en staat je profiel online.</div>
+
+
+
+    <div class="melding" id="ouderWachtMelding">
+      <p class="melding-kop">Je kunt de app nu sluiten</p>
+      <p class="melding-tekst">Je profiel blijft op dit toestel bewaard. Je ouder heeft veertien dagen om toestemming te geven.</p>
+    </div>
+
+
+
+
+    <p class="ouder-vraag" id="ouderWachtVraag">Geen mail ontvangen, of een fout in het e-mailadres?</p>
+    <div class="knoppen-stapel" id="ouderWachtActies">
+      <button class="btn btn-ghost" id="ouderOpnieuwKnop" onclick="ouderOpnieuwSturen()">Mail opnieuw sturen</button>
+      <p class="knop-toelichting" id="ouderHerstuurRegel"></p>
+      <button class="btn btn-ghost" onclick="ouderAdresWijzigen()">Ander e-mailadres invullen</button>
+    </div>
+
+    <p class="stille-link-regel"><button type="button" class="stille-link" onclick="ouderStoppenEnWissen()">Stoppen en mijn gegevens wissen</button></p>
+  </div>
+
+
+  <div class="panel-ouder" id="ouderWachtwoord">
+    <div class="panel-title scherm-titel">Kies je wachtwoord</div>
+    <div class="panel-sub">Je ouder heeft toestemming gegeven. Hierna staat je profiel online.</div>
+
+    <div class="field-group">
+      <div class="field">
+        <label>Wachtwoord <span class="req">*</span></label>
+        <div class="password-wrap">
+          <input type="password" id="ouderWachtwoordVeld" placeholder="Minimaal 8 tekens" autocomplete="new-password" enterkeyhint="done" onkeydown="submitOnEnter(event, ouderProfielAanmaken)">
+          <button type="button" class="password-toggle" onclick="togglePassword('ouderWachtwoordVeld', this)" aria-label="Toon wachtwoord">Toon</button>
+        </div>
+        <p class="field-hint">Je logt in met <strong class="ouder-adres" id="ouderWwAdres"></strong> en dit wachtwoord.</p>
+      </div>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="ouderProfielAanmaken()">Profiel aanmaken</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+
+
+
+
+
+
+
+
+<div class="app-view" id="view-toestemming">
+<main>
+  <div class="toestemming-wrap" id="toestemmingInhoud"></div>
+</main>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="app-view" id="view-profieltegels">
+<main>
+
+
+
+
+
+
+  <div id="tegelOverviewScreen">
+    <div class="panel-title scherm-titel">Profiel bewerken</div>
+    <div id="tegelsWrap"></div>
+  </div>
+
+
+  <div id="wieBenJeScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Wie ben je</div>
+
+    <div class="field-group">
+      <div class="field">
+        <label>Voornaam <span class="req">*</span></label>
+        <input type="text" id="wbjFname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
+      </div>
+      <div class="field">
+        <label>Achternaam</label>
+        <input type="text" id="wbjLname" placeholder="Bijv. de Vries" maxlength="40" autocomplete="family-name">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <label>Geboortedatum <span class="req">*</span></label>
+        <input type="text" id="wbjBirthDate" maxlength="10" inputmode="numeric" placeholder="dd-mm-jjjj" oninput="formatBirthDate(this)">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <input type="text" id="wbjUsername" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="onWbjUsernameInput()">
+      </div>
+    </div>
+
+
+    <div class="field-group" id="wbjNaamKeuze">
+    <div class="field">
+      <label>Naam op je profiel</label>
+      <div class="segmented-control" id="wbjNaamTonenControl">
+        <div class="segmented-btn" data-mode="echt" onclick="zetWbjNaamTonen('echt')">Echte naam</div>
+        <div class="segmented-btn" data-mode="gebruikersnaam" onclick="zetWbjNaamTonen('gebruikersnaam')">Gebruikersnaam</div>
+      </div>
+      <p class="field-hint" id="wbjNaamVoorbeeld"></p>
+    </div>
+    </div>
+
+
+
+    <div class="postcode-plaats">
+      <div class="postcode-plaats-rij">
+        <div class="field">
+          <label>Postcode <span class="req">*</span></label>
+          <input type="text" id="wbjZip" placeholder="Bijv. 2611" maxlength="4" inputmode="numeric" autocomplete="off" oninput="onWbjPostcodeInput(this.value)">
+        </div>
+        <div class="field">
+          <div class="label-rij"><label>Plaats <span class="req">*</span></label><span id="wbjPostcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+          <input type="text" id="wbjCity" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'wbjCityAc')">
+          <div class="autocomplete-list" id="wbjCityAc"></div>
+        </div>
+      </div>
+      <p id="wbjPostcodeStatus" class="field-status"></p>
+    </div>
+
+    <div class="field-group">
+    <div class="field">
+
+      <div class="label-rij zoek-label-rij"><label for="wbjBio">Korte bio</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('wbjBio','muzikant')" aria-label="Voorbeelden bij Korte bio">Voorbeelden</button></div>
+      <textarea id="wbjBio" class="bio-vak" rows="3" maxlength="1000" oninput="updateCharCounter('wbjBio','wbjBioTeller',1000)"></textarea>
+      <div id="wbjBioTeller" class="teken-teller" hidden></div>
+      <p class="field-hint">Dit is vaak het eerste wat andere muzikanten van je lezen.</p>
+    </div>
+    </div>
+
+
+
+
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveWieBenJe()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="watSpeelJeScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Wat speel je</div>
+
+
+
+
+    <div class="label-rij label-info hoofdstuk-kop-rij"><h2 class="hoofdstuk-kop">Instrumenten <span class="req">*</span></h2><span class="label-uitleg">Niveau<button type="button" class="niveau-info-btn" onclick="openMusicianNiveauInfoModal()" title="Wat betekenen deze sterren?">i</button></span></div>
+    <div class="field-group">
+      <div class="field">
+        <div class="picker-field" id="wspInstrumentField">
+          <span class="picker-field-label" id="wspInstrumentFieldLabel">Kies een instrument</span>
+        </div>
+        <div class="picker-badge-row" id="wspInstrumentBadgeRow"></div>
+      </div>
+    </div>
+
+    <h2 class="hoofdstuk-kop">Genres <span class="req">*</span></h2>
+    <div class="field-group">
+      <div class="field">
+        <div class="picker-field" id="wspGenreField">
+          <span class="picker-field-label" id="wspGenreFieldLabel">Kies een genre</span>
+        </div>
+        <div class="picker-badge-row" id="wspGenreBadgeRow"></div>
+      </div>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveWatSpeelJe()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="jeSetlistScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Je setlist</div>
+
+
+
+
+
+
+    <div class="field-group">
+      <div class="field">
+        <label>Band of artiest <span class="req">*</span></label>
+        <div class="song-search-wrap">
+          <input type="text" id="jstArtistSearch" placeholder="Bijv. Metallica, Nirvana, Adele..." autocomplete="off"
+            oninput="jstOnArtistSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('jstArtistAc');}"
+            onblur="setTimeout(()=>closeAC('jstArtistAc'),200)">
+          <div class="autocomplete-list" id="jstArtistAc"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group" id="jstTrackWrap" style="display:none;">
+      <div class="field">
+        <label id="jstTrackLabel">Nummer</label>
+        <div class="song-search-wrap">
+          <input type="text" id="jstTrackSearch" placeholder="Zoek een nummer..." autocomplete="off"
+            oninput="jstOnTrackSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('jstTrackAc');}"
+            onblur="setTimeout(()=>closeAC('jstTrackAc'),200)">
+          <div class="autocomplete-list" id="jstTrackAc"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setlist-kop" id="jstSongsKop" hidden>
+      <span class="setlist-teller" id="jstSongsTeller"></span>
+      <span class="setlist-kop-beh">Beheersing <button type="button" class="niveau-info-btn" onclick="openBeheersingInfo()" aria-label="Wat betekent beheersing?" title="Wat betekent beheersing?">i</button></span>
+    </div>
+    <div class="setlist-lijst" id="jstSongsList"></div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveJeSetlist()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="mediahoekScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Je mediahoek</div>
+
+    <h2 class="hoofdstuk-kop">Profielfoto</h2>
+    <div class="field">
+      <div class="avatar-upload-area">
+        <div class="avatar-preview-wrap">
+          <div class="avatar-preview" id="mhAvatarPreview" onclick="mhAvatarTik()"></div>
+          <div class="avatar-edit-btn" onclick="document.getElementById('mhAvatarInput').click()">Wijzig</div>
+          <button type="button" class="avatar-remove-btn" id="mhAvatarRemoveBtn" onclick="mhAskRemoveAvatar()" aria-label="Profielfoto verwijderen">✕</button>
+        </div>
+
+        <div class="avatar-info">
+          <strong><span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span></strong>
+          <p class="kop-met-foto">Tik op je foto om hem te verschuiven.</p>
+        </div>
+      </div>
+      <input type="file" accept="image/*" class="avatar-upload-input" id="mhAvatarInput" autocomplete="off" onchange="mhHandleAvatarUpload(this.files[0]); this.value=''">
+    </div>
+
+    <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
+    <div class="panel-sub">Met goede media valt je profiel veel meer op.</div>
+
+
+    <p class="banner-teller" id="mhBannerTeller"></p>
+    <div class="media-raster" id="mhMediaGrid"></div>
+    <input type="file" id="mhMediaInvoer" class="media-invoer" multiple autocomplete="off" onchange="mhHandleFileSelect(this.files); this.value=''">
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveJeMediahoek()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+
+  <div id="bandTegelOverviewScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Bandprofiel bewerken</div>
+    <div class="band-naam-regel"></div>
+    <div id="bandTegelsWrap"></div>
+    <div class="band-beheer" id="bandBeheerBlok"></div>
+  </div>
+
+
+  <div id="bandWieScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Wie zijn we</div>
+
+    <div class="field-group">
+      <div class="field">
+        <label for="bwNaam">Bandnaam <span class="req">*</span></label>
+        <input type="text" id="bwNaam" maxlength="40" autocomplete="off" placeholder="Bijv. Nachtploeg">
+      </div>
+    </div>
+
+    <div class="postcode-plaats">
+      <div class="postcode-plaats-rij">
+        <div class="field">
+          <label for="bwZip">Postcode <span class="req">*</span></label>
+          <input type="text" id="bwZip" maxlength="4" inputmode="numeric" autocomplete="off" oninput="onBandPostcodeInput(this.value, 'bw')">
+        </div>
+        <div class="field">
+          <div class="label-rij"><label for="bwCity">Plaats <span class="req">*</span></label><span id="bwPostcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+          <input type="text" id="bwCity" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'bwCityAc')">
+          <div class="autocomplete-list" id="bwCityAc"></div>
+        </div>
+      </div>
+      <p id="bwPostcodeStatus" class="field-status"></p>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <label class="label-with-info label-info-naast">Ervaring van de band <button type="button" class="niveau-info-btn" onclick="openBandNiveauInfoModal()" title="Wat betekenen deze sterren?" aria-label="Wat betekenen deze sterren?">i</button></label>
+        <div id="bwErvaring" class="star-picker"></div>
+        <p class="field-hint">Te zien op de bandpagina zolang jullie iemand zoeken.</p>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+
+        <div class="label-rij zoek-label-rij"><label for="bwBio">Wie zijn we</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('bwBio','band')" aria-label="Voorbeelden bij Wie zijn we">Voorbeelden</button></div>
+<textarea id="bwBio" class="bio-vak" rows="3" maxlength="1000" oninput="updateCharCounter('bwBio','bwBioTeller',1000)"></textarea>
+        <div id="bwBioTeller" class="teken-teller" hidden></div>
+        <p class="field-hint">Dit is vaak het eerste wat muzikanten van jullie lezen.</p>
+      </div>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveBandWie()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+  <div id="bandBezettingScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Onze bezetting</div>
+    <div class="band-naam-regel"></div>
+
+    <h2 class="hoofdstuk-kop">Leden</h2>
+    <div class="bb-lijst" id="bbLeden"></div>
+
+
+    <div class="menu-anchor bb-rollen-anker" id="bbRollenAnker">
+      <div class="bb-rollen-veld" id="bbRollenVeld" aria-label="Rollen"></div>
+      <div class="choice-menu menu-breed" id="bbRollenMenu" role="listbox" aria-label="Rollen"></div>
+    </div>
+    <button type="button" class="picker-field picker-toevoegen toevoegen-breed" onclick="bbLidUitnodigen()"><svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="picker-field-label">Lid uitnodigen</span></button>
+
+    <div class="band-tegel-blok" id="bbUitgenodigdBlok" hidden>
+      <h2 class="hoofdstuk-kop">Uitgenodigd</h2>
+      <div id="bbUitgenodigd"></div>
+    </div>
+
+    <div class="band-tegel-blok">
+      <h2 class="hoofdstuk-kop">Open rollen</h2>
+      <div class="bb-lijst" id="bbOpen"></div>
+      <div class="menu-anchor toevoegen-breed">
+        <button type="button" class="picker-field picker-toevoegen" id="bbRolKnop"><svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="picker-field-label" id="bbRolKnopLabel">Open rol toevoegen</span></button>
+        <div class="choice-menu menu-breed" id="bbRolMenu" role="listbox" aria-label="Open rol"></div>
+      </div>
+      <div id="bbRolBadges" hidden></div>
+    </div>
+
+    <div class="band-tegel-blok">
+      <h2 class="hoofdstuk-kop">Invallers</h2>
+      <div class="bb-lijst" id="bbInvallers"></div>
+
+
+      <div class="menu-anchor toevoegen-breed">
+        <button type="button" class="picker-field picker-toevoegen" id="bbInvalKnop"><svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="picker-field-label" id="bbInvalKnopLabel">Invaller toevoegen</span></button>
+        <div class="choice-menu menu-breed" id="bbInvalMenu" role="listbox" aria-label="Invaller"></div>
+      </div>
+      <div id="bbInvalBadges" hidden></div>
+    </div>
+
+    <div class="band-tegel-blok field">
+      <label>Contactpersoon</label>
+      <div class="menu-anchor">
+        <div class="wheel-field" id="bbContactVeld" aria-label="Contactpersoon">
+          <span class="wheel-field-label"></span>
+        </div>
+        <div class="choice-menu menu-breed" id="bbContactMenu" role="listbox" aria-label="Contactpersoon"></div>
+      </div>
+      <select id="bbContactKeuze" style="display:none;" onchange="bbContact = this.value"></select>
+      <p class="field-hint">Een bericht aan de band komt bij deze persoon binnen.</p>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveBandBezetting()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div id="bandMuziekScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Onze muziek</div>
+    <div class="band-naam-regel"></div>
+
+    <h2 class="hoofdstuk-kop">Wat voor band?</h2>
+    <div class="field-group">
+      <div class="field">
+        <div class="menu-anchor">
+          <div class="wheel-field" id="bmzSoortField" aria-label="Wat voor band?"><span class="wheel-field-label"></span></div>
+          <div class="choice-menu menu-breed" id="bmzSoortMenu" role="listbox" aria-label="Wat voor band?"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="hoofdstuk-kop">Genres <span class="req">*</span></h2>
+    <div class="field-group">
+      <div class="field">
+        <div class="picker-field" id="bmzGenreField">
+          <span class="picker-field-label" id="bmzGenreFieldLabel">Kies een genre</span>
+        </div>
+        <div class="picker-badge-row" id="bmzGenreBadgeRow"></div>
+      </div>
+    </div>
+
+    <div class="band-tegel-blok">
+      <h2 class="hoofdstuk-kop">Eigen nummers</h2>
+      <p class="field-hint bb-hint">Titel en link. Bezoekers spelen ze af in de app.</p>
+      <div id="bmzNummers"></div>
+      <button type="button" class="picker-field picker-toevoegen toevoegen-breed" onclick="bmzNummerErbij()"><svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="picker-field-label">Nummer toevoegen</span></button>
+    </div>
+
+    <div class="band-tegel-blok">
+      <h2 class="hoofdstuk-kop">Covers</h2>
+      <p class="field-hint bb-hint">Zoek eerst een band of artiest en daarna het nummer.</p>
+      <div class="field-group">
+        <div class="field">
+          <label for="bcArtistSearch">Band of artiest</label>
+          <div class="song-search-wrap">
+            <input type="text" id="bcArtistSearch" placeholder="Bijv. Froukje, Nirvana, Adele..." autocomplete="off"
+              oninput="jstOnArtistSearch(this.value, 'bc')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('bcArtistAc');}"
+              onblur="setTimeout(()=>closeAC('bcArtistAc'),200)">
+            <div class="autocomplete-list" id="bcArtistAc"></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="bcTrackWrap" style="display:none;">
+        <div class="field">
+          <label id="bcTrackLabel" for="bcTrackSearch">Nummer</label>
+          <div class="song-search-wrap">
+            <input type="text" id="bcTrackSearch" placeholder="Zoek een nummer..." autocomplete="off"
+              oninput="jstOnTrackSearch(this.value, 'bc')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('bcTrackAc');}"
+              onblur="setTimeout(()=>closeAC('bcTrackAc'),200)">
+            <div class="autocomplete-list" id="bcTrackAc"></div>
+          </div>
+        </div>
+      </div>
+      <div id="bcCoversLijst"></div>
+      <p class="field-hint bb-hint" id="bcCoversLeeg">Nog geen covers toegevoegd.</p>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveBandMuziek()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div id="bandMediaScreen" style="display:none;">
+    <div class="panel-title scherm-titel">Onze media</div>
+    <div class="band-naam-regel"></div>
+
+
+
+
+    <h2 class="hoofdstuk-kop">Bandfoto</h2>
+    <div class="field">
+      <div class="avatar-upload-area">
+        <div class="avatar-preview-wrap">
+          <div class="avatar-preview avatar-preview-vierkant" id="bmFotoPreview" onclick="bmFotoTik()"></div>
+          <div class="avatar-edit-btn" onclick="document.getElementById('bmFotoInput').click()">Wijzig</div>
+          <button type="button" class="avatar-remove-btn" id="bmFotoRemoveBtn" onclick="bmVraagFotoWeg()" aria-label="Bandfoto verwijderen">✕</button>
+        </div>
+        <div class="avatar-info">
+          <strong><span class="kop-zonder-foto">Upload een foto van de band</span><span class="kop-met-foto">Jullie bandfoto</span></strong>
+          <p class="kop-met-foto">Tik op de foto om hem te verschuiven.</p>
+        </div>
+      </div>
+      <input type="file" accept="image/*" class="avatar-upload-input" id="bmFotoInput" autocomplete="off" onchange="bmFotoKiezen(this.files[0]); this.value=''">
+    </div>
+
+    <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
+    <div class="panel-sub">Met goede media valt jullie bandpagina veel meer op.</div>
+    <p class="banner-teller" id="bmBannerTeller"></p>
+    <div class="media-raster" id="bmMediaGrid"></div>
+    <input type="file" id="bmMediaInvoer" class="media-invoer" multiple autocomplete="off" onchange="bmHandleFileSelect(this.files); this.value=''">
+
+    <div class="band-tegel-blok">
+      <h2 class="hoofdstuk-kop">Volg ons</h2>
+      <p class="field-hint bb-hint">Alleen Instagram, TikTok en YouTube. Een gebruikersnaam of een link.</p>
+      <div class="field-group">
+        <div class="field">
+          <label for="bmInstagram">Instagram</label>
+          <input type="text" id="bmInstagram" placeholder="Bijv. @nachtploeg" autocomplete="off" maxlength="200">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label for="bmTiktok">TikTok</label>
+          <input type="text" id="bmTiktok" placeholder="Bijv. @nachtploeg" autocomplete="off" maxlength="200">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label for="bmYoutube">YouTube</label>
+          <input type="text" id="bmYoutube" placeholder="Bijv. @nachtploeg" autocomplete="off" maxlength="200">
+        </div>
+      </div>
+    </div>
+
+    <div class="wizard-action-bar">
+      <div class="wizard-action-bar-inner btn-row">
+        <button class="btn btn-primary" onclick="saveBandMedia()">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+
+
+
+<div class="app-view" id="view-search">
+
+
+
+
+
+  <div id="zoekStart" class="search-wrap">
+    <h1 class="filter-title zoek-titel scherm-titel">Zoeken</h1>
+
+
+
+    <button type="button" class="tile zoek-tegel" id="zoekTegelPrikbord" onclick="pbTegelTik()">
+      <span class="zoek-tegel-icoon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span>
+      <span class="zoek-tegel-tekst"><span class="tile-title">Prikbord</span><span class="tile-sub">Vinden en gevonden worden</span></span>
+      <span class="pb-getal" id="pbTegelGetal" hidden></span>
+    </button>
+    <button type="button" class="tile zoek-tegel" id="zoekTegelMuzikanten" onclick="openZoekScherm('muzikanten')">
+      <span class="zoek-tegel-icoon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="7" r="4"/><path d="M10.3 15H7a4 4 0 0 0-4 4v2"/><circle cx="17" cy="17" r="3"/><path d="m21 21-1.9-1.9"/></svg></span>
+      <span class="zoek-tegel-tekst"><span class="tile-title">Muzikanten</span><span class="tile-sub">Muzikanten en bands bij jou in de buurt</span></span>
+    </button>
+    <button type="button" class="tile zoek-tegel" id="zoekTegelMixMatch" onclick="openZoekScherm('mixmatch')">
+      <span class="zoek-tegel-icoon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></span>
+      <span class="zoek-tegel-tekst"><span class="tile-title">Mix &amp; Match</span><span class="tile-sub">Vergelijk setlists met andere muzikanten</span></span>
+    </button>
+  </div>
+
+  <div id="searchModeMusician" style="display:none;">
+  <div class="search-wrap">
+    <h1 class="filter-title zoek-titel scherm-titel">Muzikanten</h1>
+
+
+    <div class="zoek-soort" role="tablist" aria-label="Wat zoek je?">
+      <button type="button" role="tab" class="search-mode-tab active" id="zoekSoortAllesBtn" aria-selected="true" onclick="setZoekSoort('alles')">Alles</button>
+      <button type="button" role="tab" class="search-mode-tab" id="zoekSoortMuzikantenBtn" aria-selected="false" onclick="setZoekSoort('muzikanten')">Muzikanten</button>
+      <button type="button" role="tab" class="search-mode-tab" id="zoekSoortBandsBtn" aria-selected="false" onclick="setZoekSoort('bands')">Bands</button>
+    </div>
+
+
+
+    <div class="melding" id="zoekRolMelding" hidden></div>
+    <div class="search-filters">
+
+
+
+
+
+
+
+      <div class="field">
+        <div class="filter-row-city">
+          <div class="city-search-wrap frc-plaats">
+            <label for="filterCity">Plaats</label>
+            <input type="text" id="filterCity" placeholder="Bijv. Den Haag of 2511" autocomplete="off"
+              oninput="onCitySearchInput(this.value,'acFilterCityList'); scheduleMusicianAutoSearch(); scheduleSearchCityStatus('filterCity','filterCityStatus');"
+              onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterCityList'); runSearch(); })"
+              onblur="setTimeout(()=>closeAC('acFilterCityList'),200)">
+            <span id="filterCityStatus" class="plaats-achter" aria-live="polite"></span>
+            <div class="autocomplete-list" id="acFilterCityList"></div>
+          </div>
+          <div class="frc-straal">
+            <label>Straal</label>
+            <div class="menu-anchor">
+              <div class="wheel-field" id="filterRadiusField" aria-label="Straal">
+                <span class="wheel-field-label"></span>
+              </div>
+              <div class="choice-menu" id="filterRadiusMenu" role="listbox" aria-label="Straal"></div>
+            </div>
+            <input type="hidden" id="filterRadius" value="10">
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="zoek-wis-rij zoek-filters-rij">
+        <label class="zoek-onthoud"><input type="checkbox" id="zoekOnthoud" onchange="onthoudKlik(this)"><span>Onthoud mijn zoekopdracht</span></label>
+        <button type="button" class="zoek-filters-knop" id="zoekFiltersKnop" aria-expanded="false" aria-controls="zoekFilterVak" onclick="toggleZoekFilters()"><span id="zoekFiltersTekst">Filters</span><svg class="zoek-filters-pijl" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+
+
+
+
+
+
+      <div class="zoek-filter-vak" id="zoekFilterVak" hidden>
+        <div class="field">
+          <label for="filterName">Naam</label>
+          <input type="text" id="filterName" placeholder="Bijv. Sanne of The Rusty Strings" oninput="scheduleMusicianAutoSearch()" onkeydown="submitOnEnter(event, runSearch)">
+        </div>
+        <div class="field">
+          <label>Instrument</label>
+          <div class="menu-anchor">
+            <div class="wheel-field" id="filterInstrumentsField" aria-label="Instrument">
+              <span class="wheel-field-label" id="filterInstrumentsFieldLabel"></span>
+            </div>
+            <div class="choice-menu menu-breed" id="filterInstrumentsMenu" role="listbox" aria-label="Instrument"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Genre</label>
+          <div class="menu-anchor">
+            <div class="wheel-field" id="filterGenresField" aria-label="Genre">
+              <span class="wheel-field-label" id="filterGenresFieldLabel"></span>
+            </div>
+            <div class="choice-menu menu-breed" id="filterGenresMenu" role="listbox" aria-label="Genre"></div>
+          </div>
+        </div>
+        <div class="field-pair-row">
+          <div class="field">
+            <label class="label-with-info">
+              <span>Niveau</span>
+              <button type="button" class="niveau-info-btn" onclick="openZoekNiveauInfo()" aria-label="Wat betekenen de niveaus 1 tot en met 5?" title="Toelichting op niveau">i</button>
+            </label>
+            <div class="menu-anchor">
+              <div class="wheel-field" id="filterNiveauField" aria-label="Niveau">
+                <span class="wheel-field-label"></span>
+              </div>
+              <div class="choice-menu" id="filterNiveauMenu" role="listbox" aria-label="Niveau"></div>
+            </div>
+            <input type="hidden" id="filterNiveauMin">
+            <input type="hidden" id="filterNiveauMax">
+          </div>
+          <div class="field">
+            <label>Leeftijd</label>
+            <div class="menu-anchor">
+              <div class="wheel-field" id="filterAgeField" aria-label="Leeftijd">
+                <span class="wheel-field-label"></span>
+              </div>
+              <div class="choice-menu" id="filterAgeMenu" role="listbox" aria-label="Leeftijd"></div>
+            </div>
+            <input type="hidden" id="filterAgeMin">
+            <input type="hidden" id="filterAgeMax">
+          </div>
+        </div>
+
+
+        <div class="field-pair-row">
+          <div class="field">
+            <label>Volgorde</label>
+            <div class="menu-anchor">
+              <div class="wheel-field" id="filterSortModeField" aria-label="Volgorde">
+                <span class="wheel-field-label"></span>
+              </div>
+              <div class="choice-menu" id="filterSortModeMenu" role="listbox" aria-label="Volgorde"></div>
+            </div>
+            <select id="filterSortMode" style="display:none;" onchange="setSearchSortMode(this.value)">
+              <option value="score">Beste match</option>
+              <option value="distance">Dichtstbijzijnde</option>
+              <option value="actief">Laatst actief</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Weergave</label>
+            <div class="menu-anchor">
+              <div class="wheel-field" id="musicianViewToggleField" aria-label="Weergave">
+                <span class="wheel-field-label"></span>
+              </div>
+              <div class="choice-menu" id="musicianViewToggleMenu" role="listbox" aria-label="Weergave"></div>
+            </div>
+            <select id="musicianViewToggle" style="display:none;" onchange="setMusicianViewMode(this.value)">
+              <option value="list">Lijst</option>
+              <option value="grid">Kaarten</option>
+            </select>
+          </div>
+        </div>
+
+
+
+        <div class="zoek-wis-rij">
+          <button type="button" class="zoek-wissen-knop" id="zoekWissenKnop" onclick="resetMusicianSearch()">Wissen</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="searchResults"></div>
+  </div>
+  </div>
+
+  <div id="searchModeSetlist" style="display:none;">
+  <div class="search-wrap">
+
+
+
+
+    <h1 class="filter-title zoek-titel scherm-titel">Mix &amp; Match</h1>
+    <div class="zoek-soort mm-soort" role="tablist" aria-label="Wat wil je weten?">
+      <button type="button" role="tab" class="search-mode-tab active" id="setlistSoortNummersBtn" aria-selected="true" onclick="setSetlistSoort('nummers')">Wat spelen we?</button>
+      <button type="button" role="tab" class="search-mode-tab" id="setlistSoortMuzikantenBtn" aria-selected="false" onclick="setSetlistSoort('muzikanten')">Wie speelt dit?</button>
+    </div>
+
+
+
+    <p class="mm-vraag" id="mmVraag">Kies muzikanten en zie wat jullie samen spelen.</p>
+
+
+
+
+
+    <div id="setlistDeelNummers">
+    <div class="search-filters">
+      <div class="field">
+        <label for="gedeeldNaam">Naam muzikant</label>
+        <div class="song-search-wrap">
+          <input type="text" id="gedeeldNaam" placeholder="Bijv. Sanne" autocomplete="off"
+            oninput="onGedeeldNaamInput(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acGedeeldNaamList');}"
+            onblur="setTimeout(()=>closeAC('acGedeeldNaamList'),200)">
+          <div class="autocomplete-list" id="acGedeeldNaamList"></div>
+        </div>
+      </div>
+
+
+      <div class="results-list mm-gekozen" id="gedeeldGekozenList" hidden></div>
+
+
+      <div class="zoek-wis-rij">
+        <span class="mm-nog" id="gedeeldTeller"></span>
+        <button type="button" class="zoek-wissen-knop" onclick="resetGedeeldSearch()">Wissen</button>
+      </div>
+    </div>
+    <div id="gedeeldResults"></div>
+    </div>
+
+
+
+
+    <div id="setlistDeelMuzikanten" style="display:none;">
+    <div class="search-filters">
+      <div class="field">
+        <div class="label-rij zoek-label-rij">
+          <label for="setlistArtistSearch">Band of artiest</label>
+          <button type="button" class="zoek-filters-knop" id="mmFiltersKnop" aria-expanded="false" aria-controls="mmFilterVak" onclick="toggleMmFilters()"><span id="mmFiltersTekst">Filters</span><svg class="zoek-filters-pijl" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="song-search-wrap">
+          <input type="text" id="setlistArtistSearch" placeholder="Bijv. Metallica of Adele" autocomplete="off"
+            oninput="onSetlistArtistSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistArtistList');}"
+            onblur="setTimeout(()=>closeAC('acSetlistArtistList'),200)">
+          <div class="autocomplete-list" id="acSetlistArtistList"></div>
+        </div>
+      </div>
+
+      <div class="field" id="setlistTrackSearchWrap" style="display:none;">
+        <label for="setlistTrackSearch" id="setlistTrackSearchLabel">Nummer</label>
+        <div class="song-search-wrap">
+          <input type="text" id="setlistTrackSearch" placeholder="Zoek een nummer" autocomplete="off"
+            oninput="onSetlistTrackSearch(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistTrackList');}"
+            onblur="setTimeout(()=>closeAC('acSetlistTrackList'),200)">
+          <div class="autocomplete-list" id="acSetlistTrackList"></div>
+        </div>
+      </div>
+
+
+
+
+      <div class="zoek-filter-vak" id="mmFilterVak" hidden>
+        <div class="field">
+          <div class="filter-row-city">
+            <div class="city-search-wrap frc-plaats">
+              <label for="filterSetlistCity">Plaats</label>
+              <input type="text" id="filterSetlistCity" placeholder="Bijv. Den Haag of 2511" autocomplete="off"
+                oninput="onCitySearchInput(this.value,'acFilterSetlistCityList'); scheduleSetlistAutoSearch(); scheduleSearchCityStatus('filterSetlistCity','filterSetlistCityStatus');"
+                onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterSetlistCityList'); if(setlistWantedSongs.length) runSetlistSearch(); })"
+                onblur="setTimeout(()=>closeAC('acFilterSetlistCityList'),200)">
+              <span id="filterSetlistCityStatus" class="plaats-achter" aria-live="polite"></span>
+              <div class="autocomplete-list" id="acFilterSetlistCityList"></div>
+            </div>
+            <div class="frc-straal">
+              <label>Straal</label>
+              <div class="menu-anchor">
+                <div class="wheel-field" id="filterSetlistRadiusField" aria-label="Straal">
+                  <span class="wheel-field-label"></span>
+                </div>
+                <div class="choice-menu" id="filterSetlistRadiusMenu" role="listbox" aria-label="Straal"></div>
+              </div>
+              <input type="hidden" id="filterSetlistRadius" value="10">
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Instrument</label>
+          <div class="menu-anchor">
+            <div class="wheel-field" id="filterSetlistInstrumentsField" aria-label="Instrument">
+              <span class="wheel-field-label" id="filterSetlistInstrumentsFieldLabel"></span>
+            </div>
+            <div class="choice-menu menu-breed" id="filterSetlistInstrumentsMenu" role="listbox" aria-label="Instrument"></div>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="results-list mm-gekozen" id="setlistSongsList" hidden></div>
+
+
+
+
+
+      <div class="zoek-wis-rij">
+        <button type="button" class="zoek-filters-knop mm-setlijst-knop" id="mmSetlijstKnop" aria-expanded="false" aria-controls="mmSetlijst" onclick="toggleMmSetlijst()" hidden>Uit je setlist<svg class="zoek-filters-pijl" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="zoek-wissen-knop" onclick="resetSetlistSearch()">Wissen</button>
+      </div>
+      <div class="mm-setlijst" id="mmSetlijst" role="listbox" aria-label="Uit je setlist" aria-multiselectable="true" hidden></div>
+    </div>
+    <div id="setlistSearchResults"></div>
+    </div>
+  </div>
+  </div>
+
+  <div id="zoekPrikbord" style="display:none;">
+  <div class="search-wrap">
+    <div id="pbLijstScherm">
+      <h1 class="filter-title zoek-titel scherm-titel">Prikbord</h1>
+      <div class="pb-kopregel"><button type="button" class="btn btn-primary pb-plaatsen-knop" onclick="pbPlaatsenStart()">Oproep plaatsen</button></div>
+      <div class="pb-mijn-knoppen-rij">
+        <button type="button" class="search-mode-tab" id="pbTab-mijn" aria-pressed="false" onclick="pbWissel('mijn')">Mijn oproepen<span class="pb-getal" id="pbMijnGetal" hidden></span></button>
+        <button type="button" class="search-mode-tab" id="pbTab-reacties" aria-pressed="false" onclick="pbWissel('reacties')">Mijn reacties</button>
+      </div>
+
+      <p class="pb-duiding" id="pbDuiding">Oproepen van anderen.</p>
+      <div id="pbAlleVak">
+        <div class="search-filters">
+          <div class="field">
+            <div class="filter-row-city">
+              <div class="city-search-wrap frc-plaats">
+                <label for="pbPlaats">Plaats</label>
+                <input type="text" id="pbPlaats" placeholder="Bijv. Den Haag of 2511" autocomplete="off" oninput="pbPlaatsInvoer()">
+              </div>
+              <div class="frc-straal">
+                <label>Straal</label>
+                <div class="menu-anchor">
+                  <div class="wheel-field" id="pbStraalField" aria-label="Straal"><span class="wheel-field-label"></span></div>
+                  <div class="choice-menu" id="pbStraalMenu" role="listbox" aria-label="Straal"></div>
+                </div>
+                <input type="hidden" id="pbStraal" value="25">
+              </div>
+            </div>
+          </div>
+          <div class="zoek-wis-rij zoek-filters-rij">
+            <label class="zoek-onthoud"><input type="checkbox" id="pbOnthoud" onchange="pbOnthoudKlik(this)"><span>Onthoud mijn zoekopdracht</span></label>
+            <button type="button" class="zoek-filters-knop" id="pbFiltersKnop" aria-expanded="false" aria-controls="pbFilterVak" onclick="togglePbFilters()"><span id="pbFiltersTekst">Filters</span><svg class="zoek-filters-pijl" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div class="zoek-filter-vak" id="pbFilterVak" hidden>
+            <div class="field-pair-row">
+              <div class="field"><label>Gezocht of beschikbaar</label><div class="menu-anchor"><div class="wheel-field" id="pbSoortField"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbSoortMenu" role="listbox"></div></div></div>
+              <div class="field"><label>Waarvoor</label><div class="menu-anchor"><div class="wheel-field" id="pbDoelField"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbDoelMenu" role="listbox"></div></div></div>
+            </div>
+            <div class="field"><label>Instrument</label><div class="menu-anchor"><div class="wheel-field" id="pbInstrumentField"><span class="wheel-field-label"></span></div><div class="choice-menu menu-breed" id="pbInstrumentMenu" role="listbox"></div></div></div>
+            <div class="zoek-wis-rij"><button type="button" class="zoek-wissen-knop" onclick="pbWissen()">Wissen</button></div>
+          </div>
+        </div>
+        <div id="pbResultaat" class="search-results"></div>
+      </div>
+      <div id="pbMijnVak" style="display:none;"><div id="pbMijnLijst"></div></div>
+      <div id="pbReactiesVak" style="display:none;"><div id="pbReactiesLijst"></div></div>
+    </div>
+    <div id="pbOproepScherm" style="display:none;">
+      <h1 class="filter-title zoek-titel scherm-titel">Oproep</h1>
+      <div id="pbOproepInhoud"></div>
+    </div>
+    <div id="pbPlaatsenScherm" style="display:none;">
+      <div id="pbFormVak">
+        <h1 class="filter-title zoek-titel scherm-titel">Oproep plaatsen</h1>
+
+        <button type="button" class="btn btn-uitgelicht pb-lees-knop" onclick="pbLeesDitEerst()">Lees dit eerst</button>
+        <div class="pb-form" id="pbFormInhoud"></div>
+      </div>
+      <div id="pbVoorbeeldVak" style="display:none;">
+        <h1 class="filter-title zoek-titel scherm-titel">Voorbeeld</h1>
+        <p class="pb-voorbeeld-uitleg">Zo zien anderen je oproep.</p>
+        <div id="pbVoorbeeldInhoud"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" onclick="pbTerug()">Aanpassen</button>
+          <button type="button" class="btn btn-primary" id="pbPlaatsenKnop" onclick="pbPlaatsen()">Plaatsen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+
+
+
+<div class="app-view" id="view-myprofile" data-kop="Mijn profiel">
+  <div class="my-profile-wrap">
+
+
+    <div id="emailBevestigBanner"></div>
+
+    <div id="bandInvitesBanner"></div>
+    <div id="myProfileContent" class="profiel-pagina"></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+<div class="app-view" id="view-profiel">
+  <div class="my-profile-wrap">
+    <div id="profielSchermContent" class="profiel-pagina"></div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-bands">
+  <div class="search-wrap">
+
+
+
+    <div id="mijnBandsKop" class="mijn-bands-kop zonder-band">
+        <div class="filter-title scherm-titel">Mijn bands</div>
+
+
+
+
+
+
+      <button class="btn btn-primary" onclick="showCreateBandForm()">Band aanmaken</button>
+    </div>
+
+
+
+
+
+
+    <div id="createBandForm" style="display:none;">
+      <div class="panel-title scherm-titel">Band aanmaken</div>
+      <div class="panel-sub">Drie vragen, dan staat je band. De rest vul je later aan.</div>
+      <div class="field-group">
+        <div class="field">
+          <label for="bandName">Bandnaam <span class="req">*</span></label>
+          <input type="text" id="bandName" maxlength="40" autocomplete="off" placeholder="Bijv. Nachtploeg">
+        </div>
+      </div>
+      <div class="postcode-plaats">
+        <div class="postcode-plaats-rij">
+          <div class="field">
+            <label for="bandZip">Postcode <span class="req">*</span></label>
+            <input type="text" id="bandZip" placeholder="Bijv. 2611" maxlength="4" autocomplete="off" inputmode="numeric" oninput="onBandPostcodeInput(this.value)">
+          </div>
+          <div class="field">
+            <div class="label-rij"><label for="bandCity">Plaats <span class="req">*</span></label><span id="bandPostcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+            <input type="text" id="bandCity" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'acBandCityManualList')">
+            <div class="autocomplete-list" id="acBandCityManualList"></div>
+          </div>
+        </div>
+        <div id="bandPostcodeStatus" class="field-status"></div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label>Genres <span class="req">*</span></label>
+          <div class="picker-field" id="bandGenreField">
+            <span class="picker-field-label" id="bandGenreFieldLabel">Kies een genre</span>
+          </div>
+          <div class="picker-badge-row" id="bandGenreBadgeRow"></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="saveBand()">Band aanmaken</button>
+      </div>
+    </div>
+
+    <div id="myBandsList"></div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-messages" data-kop="Berichten">
+  <div class="search-wrap">
+    <div id="messagesInboxPanel">
+      <div class="filter-title scherm-titel">Berichten</div>
+      <div id="messagesInboxList"></div>
+    </div>
+    <div id="messagesThreadPanel" style="display:none;">
+      <div class="messages-thread-header">
+
+
+        <div class="messages-conv-avatar messages-thread-link" id="messagesThreadAvatar" onclick="openThreadProfile()"></div>
+        <div class="filter-title messages-thread-naam messages-thread-link" id="messagesThreadName" role="button" tabindex="0" onclick="openThreadProfile()"></div>
+
+
+        <span id="messagesThreadActies" class="messages-thread-acties"></span>
+      </div>
+      <div id="messagesThreadList"></div>
+
+
+
+
+      <div class="messages-thread-footer">
+        <div class="messages-composer-row">
+
+
+
+          <textarea id="messagesReplyInput" rows="1" placeholder="Typ een bericht..." maxlength="2000" oninput="berichtInvoerBijwerken()"></textarea>
+          <button class="messages-send-btn" onmousedown="event.preventDefault()" onclick="sendReplyInThread()" title="Versturen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+        </div>
+        <div id="messagesReplyCounter" class="teken-teller" hidden></div>
+
+
+        <div id="messagesDeletedNotice" class="messages-verwijderd-melding" style="display:none;">Dit account bestaat niet meer. Je kunt dit gesprek niet voortzetten.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-about">
+  <div class="search-wrap">
+    <div class="search-filters doc-view">
+      <div class="panel-title scherm-titel">Over ons</div>
+
+
+
+      <h2>Wat is TalentTent?</h2>
+      <p>TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Het is een online platform waar muzikanten elkaar kunnen vinden. Drummers, gitaristen, bassisten, zangers en andere muzikanten bij jou in de buurt, met wie je kan jammen, repeteren of optreden.</p>
+      <h2>Voor wie?</h2>
+      <p>Voor muzikanten vanaf 13 jaar, beginner of gevorderd. We zijn begonnen voor jonge muzikanten; ervaren muzikanten zijn net zo welkom.</p>
+      <h2>Wat doen we?</h2>
+      <p>Je krijgt een eigen pagina met je setlist en media, en een pagina voor elke band waarin je speelt. Je zoekt muzikanten en bands bij jou in de buurt. Op het prikbord zet je een oproep: wie je zoekt, of waarvoor je beschikbaar bent. We helpen je graag op weg naar het podium.</p>
+      <h2>Hoe werkt het?</h2>
+      <p>Maak een profiel, zoek muzikanten en spreek af om te jammen. Jij bepaalt wat anderen van je zien. Hoe vollediger je profiel, hoe vaker je gevonden wordt.</p>
+      <h2>Contact</h2>
+      <p>Heb je een vraag, een idee of een storing? Dan horen we het graag: <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">contact@talenttent.org</button>.</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-privacy">
+  <div class="search-wrap">
+    <div class="search-filters doc-view">
+      <div class="panel-title scherm-titel">Privacyverklaring</div>
+      <div class="doc-updated">Laatst bijgewerkt: 6 december 2026</div>
+
+      <h2>1. Wie zijn wij</h2>
+      <p>TalentTent (talenttent.org) is een platform dat muzikanten met elkaar in contact brengt voor jams, repetities en optredens. TalentTent wordt beheerd door Ronald, als privépersoon.</p>
+      <p>Voor alles wat met privacy te maken heeft, is Ronald bereikbaar via <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>.</p>
+
+      <h2>2. Welke gegevens verzamelen we</h2>
+      <p>Als je een profiel aanmaakt, verzamelen we:</p>
+      <ul>
+        <li>Voor- en achternaam</li>
+        <li>E-mailadres (voor je account)</li>
+        <li>Geboortedatum (om te controleren of je oud genoeg bent, minimaal 13 jaar)</li>
+        <li>Woonplaats en alleen de vier cijfers van je postcode (dus niet de letters erachter). Vier cijfers wijzen een wijk aan, geen huis of straat. We gebruiken ze alleen om de afstand tussen de wijken van muzikanten te berekenen. Deze cijfers worden nooit aan andere gebruikers getoond</li>
+        <li>Gebruikersnaam</li>
+        <li>Eventueel: een korte bio, een profielfoto, en foto's/video's/links die je zelf toevoegt</li>
+        <li>De instrumenten die je speelt, je genres en je repertoire (nummers)</li>
+        <li>Berichten die je verstuurt aan andere muzikanten via de app</li>
+        <li>Je oproepen op het prikbord en je reacties op oproepen</li>
+        <li>Wanneer je voor het laatst actief was in de app</li>
+        <li>Blokkeringen en meldingen die je zelf doet</li>
+        <li>Technische foutmeldingen, zodat we fouten in de app kunnen herstellen</li>
+        <li>Als je meldingen op je toestel aanzet: de gegevens die nodig zijn om die melding naar je toestel te sturen</li>
+        <li>Je soort toestel, of je de app vanaf je beginscherm opent en of je meldingen toestaat. Zo zien we of meldingen aankomen.</li>
+      </ul>
+      <p>Ben je jonger dan 16 jaar? Dan bewaren we ook je voornaam en het e-mailadres van je ouder of verzorger, om hem of haar om toestemming te vragen. Die mail bevat een persoonlijke link. De link is 14 dagen geldig en werkt één keer.</p>
+      <p>Als je een band aanmaakt, verzamelen we vergelijkbare gegevens over die band.</p>
+      <p>Stuur je ons een bericht via Contact, dan komen je bericht en, als je dat invult, je e&#8209;mailadres als mail bij ons binnen. We gebruiken ze alleen om je te antwoorden en halen ze na 30 dagen uit de app.</p>
+      <p>We plaatsen zelf geen cookies en volgen je niet. De app bewaart alleen technisch noodzakelijke gegevens in je browser (bijvoorbeeld of je een lijst- of kaartweergave wilt, of je voortgang bij het aanmelden). Die blijven op je eigen apparaat en worden niet naar ons verstuurd. Gebruik je een onderdeel dat van een andere partij komt, dan maakt je browser contact met die partij en ziet die partij je IP-adres. Zie hoofdstuk 7.</p>
+
+      <h2>3. Waarom we deze gegevens gebruiken</h2>
+      <p>We gebruiken je gegevens om je een profiel te geven dat andere muzikanten kunnen vinden, om muzikanten en bands die bij elkaar passen te kunnen tonen in de zoekfunctie, om berichten tussen gebruikers mogelijk te maken, en om je account veilig te houden en misbruik tegen te gaan.</p>
+      <p>We sturen je e-mails die bij je account horen: een bevestiging van je e-mailadres, een nieuw wachtwoord als je dat vraagt, een bevestiging als je je account verwijdert, en een overzicht van nieuwe berichten, passende muzikanten en oproepen, volgens de voorkeur die je zelf instelt bij <span class="niet-afbreken">Meldingen</span>.</p>
+      <p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>
+
+      <h2>4. Grondslag</h2>
+      <p>We verwerken je gegevens op basis van de toestemming die je geeft bij het aanmaken van een account, en om de overeenkomst die ontstaat door het gebruik van de app (zie de Gebruiksvoorwaarden) te kunnen uitvoeren.</p>
+
+      <h2>5. Minderjarigen</h2>
+      <p>TalentTent is bedoeld voor muzikanten vanaf 13 jaar.</p>
+      <p>Ben je jonger dan 16 jaar? Dan mag je geen profiel zelfstandig aanmaken. Dat gebeurt samen met een ouder of verzorger, die toestemming geeft voor het gebruik van de app. In die leeftijd toont je profiel altijd je gebruikersnaam, nooit je echte naam. Je gebruikersnaam mag daarom niet je eigen (voor)naam zijn.</p>
+      <p>De toestemming loopt via een e-mail aan het e-mailadres dat is opgegeven. We kunnen niet nagaan wie die mail leest. Daarom vragen we ouders: geef alleen toestemming als je de ouder of verzorger bent.</p>
+      <p>Ben je jonger dan 13? Dan mag je geen profiel aanmaken, ook niet met hulp van een ouder.</p>
+
+      <h2>6. Wie kan je gegevens zien</h2>
+      <ul>
+        <li>Je naam op je profiel, profielfoto, instrumenten, genres en repertoire zijn zichtbaar voor iedereen die de zoekfunctie gebruikt, ook zonder account. Die naam kies je zelf: je voor- en achternaam of je gebruikersnaam. Ben je jonger dan 16 jaar? Dan is het altijd je gebruikersnaam.</li>
+        <li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>
+        <li>Je postcode wordt nooit aan andere gebruikers getoond. Je achternaam staat alleen op je profiel als je zelf kiest voor je echte naam.</li>
+        <li>Berichten die je stuurt, zijn alleen zichtbaar voor jou en de ontvanger.</li>
+        <li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>
+        <li>Ben je jonger dan 16 jaar? Dan kan iemand van 19 of ouder je pas een bericht sturen nadat jij die persoon eerst een bericht stuurde. Met alle anderen kun je vrij berichten.</li>
+        <li>Een melding die je doet, gaat alleen naar ons (<button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>). Wie je meldt, ziet niet dat jij het was.</li>
+      </ul>
+
+      <h2>7. Hosting, beveiliging en andere partijen</h2>
+      <p>De gegevens van TalentTent worden opgeslagen bij onze hostingpartij Supabase. Supabase slaat de gegevens op in Londen (Verenigd Koninkrijk). Volgens de Europese Commissie beschermt het VK persoonsgegevens op hetzelfde niveau als de EU (adequaatheidsbesluit). De verbinding tussen jouw browser en de app verloopt via een beveiligde verbinding (HTTPS). Wachtwoorden worden niet leesbaar opgeslagen.</p>
+      <p>Daarnaast werken we met deze partijen:</p>
+      <ul>
+        <li>GitHub: draagt de website uit. Bezoekers sturen hun IP-adres naar GitHub.</li>
+        <li>Backblaze (Amsterdam): bewaart versleutelde back-ups.</li>
+        <li>cloud86: verstuurt de e-mails van de app.</li>
+      </ul>
+
+      <h2>8. Hoe lang we je gegevens bewaren</h2>
+      <p>We bewaren je gegevens zolang je account bestaat. Verwijder je je account via "Account verwijderen"? Dan worden je profiel, repertoire, geüploade bestanden en alle andere gegevens die bij je account horen <strong>permanent verwijderd</strong>, ook je meldingen, blokkeringen, de aanvraag aan je ouder en de foutmeldingen die bij je account horen. Berichten die je naar anderen hebt gestuurd, blijven zichtbaar bij de ontvanger — net als bij andere berichten-apps verwijderen we niet de kant van het gesprek van iemand anders. Is ook de ander verwijderd, dan verdwijnt het gesprek.</p>
+      <p>Een gesloten oproep verwijderen we na 30 dagen, met de reacties erop.</p>
+      <p>Back-ups: een kopie van de gegevens blijft nog tot 7 dagen bij Supabase en tot 30 dagen bij Backblaze staan. Daarna is die kopie weg.</p>
+
+      <h2>9. Jouw rechten</h2>
+      <p>Je hebt het recht om je gegevens in te zien, onjuiste gegevens te laten corrigeren (via "Profiel bewerken"), je account en gegevens permanent te laten verwijderen (via "Account verwijderen" in Instellingen, of door contact met ons op te nemen), en bezwaar te maken tegen de verwerking van je gegevens.</p>
+      <p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>
+      <p>Ben je het niet eens met hoe we met je gegevens omgaan? Dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>
+
+      <h2>10. Wijzigingen</h2>
+      <p>We passen deze privacyverklaring aan zodra dat nodig is. De datum bovenaan dit document laat zien wanneer dat voor het laatst is gebeurd.</p>
+
+      <h2>11. Contact</h2>
+      <p>Vragen over deze privacyverklaring? Mail naar <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>.</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-terms">
+  <div class="search-wrap">
+    <div class="search-filters doc-view">
+      <div class="panel-title scherm-titel">Gebruiksvoorwaarden</div>
+      <div class="doc-updated">Laatst bijgewerkt: 23 november 2026</div>
+
+      <p>Door een account aan te maken op TalentTent (talenttent.org) ga je akkoord met deze gebruiksvoorwaarden.</p>
+
+      <h2>1. Wat is TalentTent</h2>
+      <p>TalentTent is een platform dat muzikanten met elkaar in contact brengt om samen te oefenen, een band te starten of op te treden. TalentTent brengt mensen bij elkaar, maar is zelf geen partij bij afspraken die je met andere gebruikers maakt.</p>
+
+      <h2>2. Wie mag een account aanmaken</h2>
+      <p>Je moet minimaal 13 jaar oud zijn om een profiel aan te maken. Ben je jonger dan 16 jaar, dan maak je een profiel samen met een ouder of verzorger. Door een account aan te maken, verklaar je dat de gegevens die je invult (waaronder je geboortedatum) kloppen.</p>
+
+      <h2>3. Je account</h2>
+      <p>Je bent zelf verantwoordelijk voor je inloggegevens, en voor de juistheid van je profiel. Je maakt één profiel aan dat echt bij jou hoort. Merk je dat iemand anders toegang heeft tot je account, of zie je een profiel dat zich voordoet als iemand anders? Neem dan contact met ons op.</p>
+
+      <h2>4. Content die je plaatst</h2>
+      <p>Foto's, video's, songs en teksten die je op je profiel of bandprofiel zet, blijven van jou. Door ze te plaatsen, geef je TalentTent toestemming om ze te tonen aan andere gebruikers, zoals de functie van de app dat vereist. Zorg dat je het recht hebt om te delen wat je deelt.</p>
+
+      <h2>5. Samen spelen, buiten de app</h2>
+      <p>TalentTent brengt muzikanten met elkaar in contact — de mooiste momenten gebeuren daarna, als je elkaar ontmoet en samen speelt. Wat je afspreekt en hoe die ontmoeting verloopt, is jouw eigen verantwoordelijkheid. Zie de Gedragscode voor een paar praktische tips voor een fijne, veilige eerste keer samenspelen.</p>
+
+      <h2>6. Wat niet de bedoeling is</h2>
+      <p>Kort gezegd: behandel andere gebruikers zoals je zelf behandeld zou willen worden. Dat betekent onder meer geen ongepaste, kwetsende of ongewenste content of berichten, geen nepprofielen, geen spam, en de app niet gebruiken om mensen ergens toe te dwingen. De volledige lijst en de reden erachter staan in de Gedragscode.</p>
+      <p>Zie je gedrag dat hier niet bij past? Meld het met de knop ⋮ bij een profiel, een band of een gesprek, of mail naar <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>. Afhankelijk van de situatie kunnen we content verwijderen, een waarschuwing geven, of een account blokkeren of verwijderen.</p>
+
+      <h2>7. Geen garanties</h2>
+      <p>We doen ons best om TalentTent goed te laten werken, maar kunnen niet garanderen dat de app altijd foutloos of ononderbroken beschikbaar is. We zijn niet aansprakelijk voor schade die ontstaat door het gebruik van de app, door contact met andere gebruikers, of door afspraken die je buiten de app om maakt — voor zover de wet dat toestaat.</p>
+
+      <h2>8. Je account verwijderen</h2>
+      <p>Je kunt je account op elk moment zelf verwijderen via "Account verwijderen" in Instellingen. Al je gegevens — je profiel, repertoire, geüploade bestanden en alles wat daarbij hoort — worden dan <strong>permanent verwijderd</strong>. Zie de privacyverklaring voor de details.</p>
+      <p>We kunnen je account ook zelf verwijderen of blokkeren als je deze voorwaarden of de gedragscode overtreedt.</p>
+
+      <h2>9. Wijzigingen</h2>
+      <p>We passen deze voorwaarden aan zodra de app daar aanleiding toe geeft. Belangrijke wijzigingen laten we weten.</p>
+
+      <h2>10. Toepasselijk recht</h2>
+      <p>Op deze voorwaarden is Nederlands recht van toepassing.</p>
+
+      <h2>11. Contact</h2>
+      <p>Vragen over deze voorwaarden? Mail naar <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">contact@talenttent.org</button>.</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-gedragscode">
+  <div class="search-wrap">
+    <div class="search-filters doc-view">
+      <div class="panel-title scherm-titel">Gedragscode</div>
+      <div class="doc-updated">Laatst bijgewerkt: 13 november 2026</div>
+
+      <p>Muziek maken is het leukst als je het samen doet. Daarom bestaat TalentTent: om je te helpen andere muzikanten te vinden om mee te jammen, te repeteren of op te treden. Deze gedragscode gaat over hoe we dat met elkaar willen doen — met plezier, en met respect voor elkaar.</p>
+
+      <h2>Waar we naar streven</h2>
+      <ul>
+        <li><strong>Wees aanmoedigend.</strong> Iedereen begint ooit. Een compliment voor iemands repertoire, enthousiasme voor een nieuw instrument, of gewoon interesse tonen — dat maakt TalentTent leuker voor iedereen.</li>
+        <li><strong>Wees eerlijk over wie je bent.</strong> Een kloppend profiel — met je echte niveau, je echte leeftijd, je echte ervaring — is de beste basis voor een goede match.</li>
+        <li><strong>Reageer, ook als het antwoord nee is.</strong> Een korte, vriendelijke afwijzing is beter dan stilte.</li>
+        <li><strong>Denk aan onze jongste muzikanten.</strong> Een deel van onze gebruikers is nog op de middelbare school. Behandel hen zoals je zou willen dat iemand jouw broer, zus, neefje of nichtje behandelt.</li>
+      </ul>
+
+      <h2>Voor de eerste keer samen spelen</h2>
+      <p>De eerste repetitie is vaak een leuk maar ook wel spannend moment — eindelijk samen spelen met iemand die je via de app hebt gevonden. Een paar tips om daar onbezorgd van te genieten:</p>
+      <ul>
+        <li>Spreek af op een plek waar meer mensen zijn (een muziekschool, oefenruimte, of ergens waar ook anderen zijn), in plaats van een volledig afgelegen plek</li>
+        <li>Laat iemand weten waar je heen gaat</li>
+        <li>Ben je nog jong of voelt het prettiger? Neem gerust een ouder mee naar die eerste keer oefenen — dat is heel normaal, en niets om je voor te schamen</li>
+      </ul>
+
+      <h2>Wat we niet willen zien</h2>
+      <p>Zoals overal waar verschillende mensen elkaar ontmoeten, spreken we ook af wat niet kan: pesten, intimideren of stalken, ongepaste of seksueel getinte berichten (zeker richting minderjarige gebruikers), discriminatie, nepprofielen, spam, en iemand onder druk zetten om iets te doen wat diegene niet wil. Bij twijfel: gebruik je gezonde verstand, en behandel anderen zoals je zelf behandeld zou willen worden.</p>
+
+      <h2>Hoe je iets meldt</h2>
+      <p>Loopt iets niet zoals het hoort? Meld het met de knop ⋮ bij een profiel, een band of een gesprek, of mail naar <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>. Wie je meldt, ziet niet dat jij het was. Je hoeft nooit te blijven zitten in een gesprek dat niet goed voelt — je mag het altijd stoppen, zonder uitleg. Via dezelfde knop ⋮ kun je iemand ook blokkeren.</p>
+      <p>Afhankelijk van de situatie kunnen we een waarschuwing geven, content verwijderen, of een account blokkeren of verwijderen. Bij twijfel kiezen we voor de veiligheid van onze gebruikers, zeker als het om minderjarigen gaat.</p>
+
+      <h2>Wijzigingen</h2>
+      <p>Deze gedragscode groeit mee met de app. De datum bovenaan laat zien wanneer dit voor het laatst is bijgewerkt.</p>
+
+      <h2>Contact</h2>
+      <p>Vragen over deze gedragscode? Mail naar <button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">contact@talenttent.org</button>.</p>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+<div class="app-view" id="view-instellingen">
+  <div class="search-wrap">
+    <div class="search-filters">
+      <div class="panel-title scherm-titel">Instellingen</div>
+
+
+
+
+
+
+
+
+
+
+      <div class="menu-anchor">
+        <div class="tile" id="themaTegel" aria-label="Thema">
+          <div style="flex:1;">
+            <div class="tile-title">Thema</div>
+            <div class="tile-sub"><span class="wheel-field-label"></span></div>
+          </div>
+        </div>
+        <div class="choice-menu menu-breed menu-tegel" id="themaMenu" role="listbox" aria-label="Thema"></div>
+      </div>
+      <select id="themaKeuze" style="display:none;" onchange="kiesLichtDonker(this.value)">
+        <option value="toestel">Zoals mijn browser</option>
+        <option value="licht">Licht</option>
+        <option value="donker">Donker</option>
+      </select>
+
+
+
+
+
+
+
+
+
+
+      <div id="instellingenProfielBlok">
+        <div class="menu-anchor">
+          <div class="tile" id="statusTegel" aria-label="Status">
+            <div style="flex:1;">
+              <div class="tile-title">Status</div>
+              <div class="tile-sub"><span class="wheel-field-label"></span></div>
+            </div>
+          </div>
+          <div class="choice-menu menu-breed menu-tegel" id="statusMenu" role="listbox" aria-label="Status"></div>
+        </div>
+      </div>
+
+
+
+
+
+
+      <div class="tile" onclick="openInloggegevens()">
+        <div style="flex:1;">
+
+          <div class="tile-title">Je inloggegevens</div>
+          <div class="tile-sub">e-mailadres en wachtwoord</div>
+        </div>
+      </div>
+
+
+
+
+      <div class="tile" onclick="openSearchPrefsModal()">
+        <div style="flex:1;">
+          <div class="tile-title">Meldingen</div>
+          <div class="tile-sub">hoe vaak je bericht krijgt over nieuwe matches</div>
+        </div>
+      </div>
+
+
+
+      <div class="tile" onclick="openGeblokkeerdModal()">
+        <div style="flex:1;">
+          <div class="tile-title">Geblokkeerde muzikanten</div>
+          <div class="tile-sub">wie je niet meer ziet en niet meer hoort</div>
+        </div>
+      </div>
+
+
+
+
+      <div class="tile" onclick="vraagAccountVerwijderen()">
+        <div style="flex:1;">
+          <div class="tile-title">Account verwijderen</div>
+          <div class="tile-sub" id="accountVerwijderRegel">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-view" id="view-reset">
+  <div class="auth-wrap">
+    <div class="auth-panel">
+
+
+
+
+
+
+
+      <div class="scherm-titel">Nieuw wachtwoord</div>
+      <div class="melding" id="resetOpgeslagen" hidden>
+        <p class="melding-kop">Wachtwoord opgeslagen</p>
+      </div>
+      <form onsubmit="event.preventDefault(); saveNewPassword();">
+      <input type="email" id="resetGebruikersnaam" autocomplete="username" hidden>
+      <div class="field">
+        <label>Nieuw wachtwoord</label>
+        <div class="password-wrap">
+          <input type="password" id="resetPassword1" placeholder="Minimaal 8 tekens" autocomplete="new-password" enterkeyhint="done" onkeydown="submitOnEnter(event, saveNewPassword)">
+          <button type="button" class="password-toggle" onclick="togglePassword('resetPassword1', this)" aria-label="Toon wachtwoord">Toon</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="resetOpslaanKnop">Wachtwoord opslaan</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="app-toast" id="appToast" role="alert" aria-live="assertive"></div>
+
+
+
+
+<div class="modal-overlay wheel-overlay" id="bandDeelModal" data-close="sluitBandDeelBlad" onclick="if(event.target===this)sluitBandDeelBlad()">
+  <div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="bandDeelKop">
+    <div class="wheel-sheet-grip" aria-hidden="true"></div>
+    <div class="wheel-sheet-head" id="bandDeelKop">Je bandpagina delen</div>
+    <p class="deelblad-tekst" id="bandDeelTekst"></p>
+    <div class="knoppen-stapel">
+      <button type="button" class="btn btn-primary" onclick="bandDeelBladDelen()">Delen</button>
+    </div>
+    <div class="stille-link-regel"><button type="button" class="stille-link" onclick="bandDeelBladAanvullen()">Eerst aanvullen</button></div>
+  </div>
+</div>
+
+
+
+
+
+<div class="modal-overlay" id="pbReagerenModal" data-close="pbReagerenSluiten" onclick="if(event.target===this)pbReagerenSluiten()">
+  <div class="modal-box modal-box-md">
+    <h2 class="hoofdstuk-kop" id="pbReagerenKop">Reageren</h2>
+    <div class="panel-sub pb-reageren-uitleg" id="pbReagerenSub"></div>
+    <div id="pbReagerenInhoud"></div>
+    <div class="field-group">
+      <div class="field">
+
+        <div class="label-rij zoek-label-rij"><label for="pbBoodschap">Boodschap (niet verplicht)</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('pbBoodschap','reactie')" aria-label="Voorbeelden bij Boodschap (niet verplicht)">Voorbeelden</button></div>
+        <textarea id="pbBoodschap" class="bio-vak" maxlength="1000" rows="3" oninput="veldGroeit(this)"></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" onclick="pbReagerenSluiten()">Annuleren</button>
+      <button type="button" class="btn btn-primary" id="pbVersturenKnop" onclick="pbReagerenVersturen()">Versturen</button>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal-overlay wheel-overlay" id="voorbeeldBlad" data-close="voorbeeldBladSluiten" onclick="if(event.target===this)voorbeeldBladSluiten()">
+  <div class="wheel-sheet voorbeeld-blad" role="dialog" aria-modal="true" aria-labelledby="voorbeeldBladKop">
+    <button class="modal-close" onclick="voorbeeldBladSluiten()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div class="wheel-sheet-grip" aria-hidden="true"></div>
+    <div class="wheel-sheet-head" id="voorbeeldBladKop"></div>
+    <div id="voorbeeldBladInhoud"></div>
+  </div>
+</div>
+
+
+<div class="modal-overlay wheel-overlay" id="pbWegBlad" data-close="pbWegSluiten" onclick="if(event.target===this)pbWegSluiten()">
+  <div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="pbWegKop">
+    <div class="wheel-sheet-grip" aria-hidden="true"></div>
+    <div class="wheel-sheet-head" id="pbWegKop">Wie is het geworden?</div>
+    <div class="pb-weg-keuzes" id="pbWegKeuzes"></div>
+    <p class="deelblad-tekst" id="pbWegZin"></p>
+    <div class="knoppen-stapel"><button type="button" class="btn btn-danger" id="pbWegKnop" onclick="pbWegBevestigen()">Oproep verwijderen</button></div>
+    <div class="stille-link-regel"><button type="button" class="stille-link" onclick="pbWegSluiten()">Annuleren</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="overdragenModal" data-close="sluitOverdragen" onclick="if(event.target===this)sluitOverdragen()">
+  <div class="modal-box modal-box-md">
+    <h2 class="hoofdstuk-kop overdragen-kop">Beheer overdragen</h2>
+    <p class="overdragen-tekst" id="overdragenTekst"></p>
+    <div id="overdragenLijst" class="overdragen-lijst"></div>
+    <div class="knoppen-stapel">
+      <button type="button" class="btn btn-ghost" onclick="sluitOverdragen()">Annuleren</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+<div class="modal-overlay" id="uitsnedeModal" data-close="sluitUitsnede">
+  <div class="modal-box modal-box-md uitsnede-box">
+    <div class="filter-title" id="uitsnedeTitel">Profielfoto</div>
+    <div class="uitsnede-vlak" id="uitsnedeVlak" onpointerdown="uitsnedeWijzerNeer(event)" onpointermove="uitsnedeWijzerBeweeg(event)"
+         onpointerup="uitsnedeWijzerOp(event)" onpointercancel="uitsnedeWijzerOp(event)" onwheel="uitsnedeWiel(event)">
+      <img id="uitsnedeImg" alt="Je foto" draggable="false">
+      <div class="uitsnede-masker" id="uitsnedeMasker"></div>
+      <div class="uitsnede-klein" id="uitsnedeKlein"></div>
+    </div>
+    <p class="uitsnede-hint">Schuif en zoom tot de foto goed staat.</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" id="uitsnedeAnnuleren" onclick="sluitUitsnede()">Annuleren</button>
+      <button type="button" class="btn btn-primary" id="uitsnedeKnop" onclick="uitsnedeGebruiken()">Gebruik deze foto</button>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal-overlay" id="mediaLightbox" data-close="closeMediaLightbox" onclick="if(event.target===this)closeMediaLightbox()">
+  <div class="modal-box" style="padding:12px;display:flex;align-items:center;justify-content:center;">
+    <button class="modal-close" onclick="closeMediaLightbox()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <img id="mediaLightboxImg" src="" alt="Foto" style="max-width:100%;max-height:80vh;width:auto;height:auto;border-radius:8px;display:block;">
+  </div>
+</div>
+
+
+
+
+
+
+<div class="modal-overlay" id="mediaSpelerModal" data-close="closeMediaSpeler" onclick="if(event.target===this)closeMediaSpeler()">
+  <div class="modal-box media-speler-box">
+    <div class="media-speler-kop">
+      <span class="media-speler-titel" id="mediaSpelerTitel"></span>
+      <button class="modal-close" onclick="closeMediaSpeler()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="media-speler-beeld" id="mediaSpelerBeeld"></div>
+    <div class="media-speler-voet" id="mediaSpelerVoet"></div>
+  </div>
+</div>
+
+
+
+
+
+
+<div class="modal-overlay" id="linkToevoegenModal" data-close="sluitLinkToevoegen" onclick="if(event.target===this)sluitLinkToevoegen()">
+  <div class="modal-box modal-box-md">
+    <button class="modal-close" onclick="sluitLinkToevoegen()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div class="filter-title">Link toevoegen</div>
+    <div class="field-group">
+      <div class="field">
+        <div class="label-rij"><label for="linkToevoegenVeld">Link</label><span id="linkToevoegenPlatform" class="field-uitslag uitslag-stil" aria-live="polite">Link</span></div>
+        <input type="url" id="linkToevoegenVeld" placeholder="Plak hier je link" maxlength="500" autocomplete="off" inputmode="url" oninput="linkToevoegenInvoer()" onkeydown="submitOnEnter(event, linkToevoegenOk)">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="linkToevoegenKnop" onclick="linkToevoegenOk()" disabled>Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box modal-box-sm">
+
+    <h2 class="confirm-kop" id="confirmKop" hidden></h2>
+    <p id="confirmMessage" style="margin-bottom:24px;font-size:12px;line-height:var(--regel-12);"></p>
+
+
+    <div id="confirmKeuzes"></div>
+
+
+
+    <label class="akkoord-regel confirm-begrip" id="confirmBegrip" hidden>
+      <input type="checkbox" id="confirmBegripVink" onchange="zetConfirmKnop()">
+      <span id="confirmBegripTekst"></span>
+    </label>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="confirmNoBtn" onclick="confirmModalNo()">Annuleren</button>
+      <button class="btn btn-primary" id="confirmYesBtn" onclick="confirmModalYes()">Ja, verwijderen</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<div class="modal-overlay" id="usernameGateModal" data-verplicht="1">
+  <div class="modal-box modal-box-md">
+    <div class="label-rij" style="margin-bottom:4px;"><div class="filter-title">Kies een gebruikersnaam</div><span id="usernameGateUitslag" class="field-uitslag" aria-live="polite"></span></div>
+    <div class="field">
+      <input type="text" id="usernameGateInput" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck2()" onkeydown="submitOnEnter(event, saveUsernameGate)">
+      <p id="usernameGateAgeHint" class="field-hint"></p>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="usernameGateKnop" onclick="saveUsernameGate()">Opslaan en verdergaan</button>
+
+
+
+
+
+
+    <button class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="document.getElementById('usernameGateModal').classList.remove('visible');signOut();">Uitloggen</button>
+  </div>
+</div>
+
+
+
+
+
+
+
+<div class="modal-overlay" id="contactModal" data-close="closeContactModal" onclick="if(event.target===this)closeContactModal()">
+  <div class="modal-box modal-box-md">
+    <div class="filter-title" style="margin-bottom:4px;">Contact</div>
+    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Een vraag, een idee of werkt er iets niet? Laat het ons weten.</p>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label for="contactTekst">Je bericht</label>
+      <textarea id="contactTekst" placeholder="Typ hier je bericht" maxlength="1000" style="width:100%;" oninput="updateCharCounter('contactTekst','contactTekstCounter',1000)"></textarea>
+    </div>
+    <div id="contactTekstCounter" class="teken-teller" hidden></div>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label for="contactEmail">Je e&#8209;mailadres (als je antwoord wilt)</label>
+      <input type="email" id="contactEmail" placeholder="jouw@email.nl" maxlength="254" autocomplete="email">
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeContactModal()">Annuleren</button>
+      <button class="btn btn-primary" id="contactVerstuur" onclick="verstuurContact()">Versturen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="meldModal" data-close="closeMeldModal" onclick="if(event.target===this)closeMeldModal()">
+  <div class="modal-box modal-box-md">
+    <div class="filter-title" id="meldTitel" style="margin-bottom:4px;">Melden</div>
+    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Over <strong id="meldDoelNaam" style="color:var(--text);"></strong>. Je melding komt bij ons binnen; de ander krijgt hier geen bericht van.</p>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label>Waar gaat het over?</label>
+      <div class="tag-grid" id="meldRedenen"></div>
+    </div>
+
+    <div class="field meld-toelichting-veld">
+      <label>Toelichting (niet verplicht)</label>
+      <textarea id="meldToelichting" placeholder="Wat is er gebeurd?" maxlength="1000" style="width:100%;" oninput="updateCharCounter('meldToelichting','meldToelichtingCounter',1000)"></textarea>
+    </div>
+    <div id="meldToelichtingCounter" class="teken-teller" hidden></div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeMeldModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="verstuurMelding()">Versturen</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="geblokkeerdModal" onclick="if(event.target===this)closeGeblokkeerdModal()">
+  <div class="modal-box modal-box-md">
+    <button class="modal-close" onclick="closeGeblokkeerdModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div class="filter-title" style="margin-bottom:4px;">Geblokkeerde muzikanten</div>
+    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Je ziet ze niet in de zoekresultaten, en hun berichten komen niet bij je aan.</p>
+    <div id="geblokkeerdLijst"></div>
+  </div>
+</div>
+
+
+
+
+
+
+<div class="modal-overlay" id="inloggegevensModal" data-close="closeInloggegevens" onclick="if(event.target===this)closeInloggegevens()">
+  <div class="modal-box modal-box-md">
+    <button class="modal-close" onclick="closeInloggegevens()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+
+    <div class="filter-title">Je inloggegevens</div>
+
+    <div id="igMelding" class="auth-success"></div>
+
+
+
+    <div class="modal-blok">
+      <div class="voorkeur-kop">E-mailadres</div>
+      <div class="field-group">
+        <div class="field">
+          <p class="field-status" style="color:var(--muted);">Nu: <strong id="igHuidigEmail" style="color:var(--text);"></strong></p>
+          <input type="email" id="igNieuwEmail" placeholder="Nieuw e-mailadres" aria-label="Nieuw e-mailadres" autocomplete="email" onkeydown="submitOnEnter(event, wijzigEmail)">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="wijzigEmailKnop" onclick="wijzigEmail()">E-mailadres wijzigen</button>
+      </div>
+    </div>
+
+    <div class="modal-blok">
+      <div class="voorkeur-kop">Wachtwoord</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Huidig wachtwoord</label>
+          <div class="password-wrap">
+            <input type="password" id="igHuidigWachtwoord" autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="password-toggle" onclick="togglePassword('igHuidigWachtwoord', this)" aria-label="Toon wachtwoord">Toon</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label>Nieuw wachtwoord</label>
+          <div class="password-wrap">
+            <input type="password" id="igNieuwWachtwoord1" autocomplete="new-password" placeholder="Minimaal 8 tekens">
+            <button type="button" class="password-toggle" onclick="togglePassword('igNieuwWachtwoord1', this)" aria-label="Toon wachtwoord">Toon</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label>Wachtwoord herhalen</label>
+          <div class="password-wrap">
+            <input type="password" id="igNieuwWachtwoord2" autocomplete="new-password" placeholder="••••••••" onkeydown="submitOnEnter(event, wijzigWachtwoord)">
+            <button type="button" class="password-toggle" onclick="togglePassword('igNieuwWachtwoord2', this)" aria-label="Toon wachtwoord">Toon</button>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="wijzigWachtwoordKnop" onclick="wijzigWachtwoord()">Wachtwoord wijzigen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+<div class="modal-overlay" id="searchPrefsModal" onclick="if(event.target===this)closeSearchPrefsModal()">
+  <div class="modal-box modal-box-md">
+    <button class="modal-close" onclick="closeSearchPrefsModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div class="filter-title" style="margin-bottom:4px;">Meldingen</div>
+    <p class="voorkeur-intro">Elke keuze geldt voor de mail, het bericht van TalentTent in je berichten en het seintje op je toestel. Je zoekresultaten veranderen hier niet door.</p>
+
+
+
+
+
+
+
+
+    <div class="modal-blok">
+      <div class="voorkeur-kop">Mail bij nieuwe matches</div>
+      <div class="segmented-control voorkeur-knoppen" id="digestFrequencyControl">
+        <div class="segmented-btn" data-mode="off" onclick="setDigestFrequency(this,'off')">Geen</div>
+        <div class="segmented-btn" data-mode="daily" onclick="setDigestFrequency(this,'daily')">Dagelijks</div>
+        <div class="segmented-btn" data-mode="weekly" onclick="setDigestFrequency(this,'weekly')">Wekelijks</div>
+      </div>
+      <p class="voorkeur-uitleg">Berichten, bands die jou zoeken en muzikanten bij je bewaarde zoekopdracht.</p>
+    </div>
+
+    <div class="modal-blok">
+      <div class="voorkeur-kop">Oproepen</div>
+      <div class="segmented-control voorkeur-knoppen" id="oproepenControl">
+        <div class="segmented-btn" data-mode="uit" onclick="pbOproepenZetten(false)">Uit</div>
+        <div class="segmented-btn" data-mode="aan" onclick="pbOproepenZetten(true)">Aan</div>
+      </div>
+      <p class="voorkeur-uitleg">Nieuwe oproepen op het prikbord die bij jou passen, mee in je mail bij nieuwe matches.</p>
+    </div>
+
+
+
+
+    <div class="modal-blok" id="pushBlok" style="display:none;">
+      <div class="voorkeur-kop">Seintje op dit toestel</div>
+      <div class="segmented-control voorkeur-knoppen" id="pushControl">
+        <div class="segmented-btn" data-mode="uit" onclick="pushSchakelen(false)">Uit</div>
+        <div class="segmented-btn" data-mode="aan" onclick="pushSchakelen(true)">Aan</div>
+      </div>
+      <p class="voorkeur-uitleg" id="pushTekst"></p>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+<div class="modal-overlay" id="niveauInfoModal" onclick="if(event.target===this)this.classList.remove('visible')">
+  <div class="modal-box modal-box-xl">
+    <button class="modal-close" onclick="document.getElementById('niveauInfoModal').classList.remove('visible')" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+
+    <div id="niveauInfoModalContent"></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="modal-overlay" id="legalModal" onclick="if(event.target===this)closeLegalModal()">
+  <div class="modal-box modal-box-xl">
+    <button class="modal-close" onclick="closeLegalModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div id="legalModalContent" class="doc-view"></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+<div class="save-overlay" id="saveOverlay">
+  <div class="save-box" id="saveBox">
+    <div class="save-spinner" id="saveSpinner"></div>
+    <h3 id="saveTitle">Opslaan...</h3>
+    <p id="saveMsg">Je profiel wordt opgeslagen</p>
+  </div>
+</div>
+
+
+
+
+<div class="backend-error-overlay" id="backendErrorOverlay">
+  <div class="backend-error-box">
+    <div class="backend-error-title">De app kan nu niet starten</div>
+    <p>Een onderdeel van TalentTent is niet geladen. Daardoor werkt inloggen en zoeken op dit moment niet.</p>
+    <p class="sub">Dit komt meestal door een tijdelijke storing of door je internetverbinding. Probeer het opnieuw. Blijft de melding staan? Mail dan naar contact@talenttent.org.</p>
+    <button type="button" class="btn btn-primary" onclick="location.reload()">Opnieuw proberen</button>
+  </div>
+</div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="preload" href="supabase.js?v=2.118.0" as="script">
+<link rel="preload" href="core.js?v=20261214a" as="script">
+<link rel="preload" href="utils.js?v=20261213d" as="script">
+<link rel="preload" href="veiligheid.js?v=20261213a" as="script">
+<link rel="preload" href="auth.js?v=20261213a" as="script">
+<link rel="preload" href="postcode.js?v=20261213a" as="script">
+<link rel="preload" href="wizard.js?v=20261213a" as="script">
+<link rel="preload" href="ouder.js?v=20261118a" as="script">
+<link rel="preload" href="search.js?v=20261213b" as="script">
+<link rel="preload" href="musicians.js?v=20261214a" as="script">
+<link rel="preload" href="bands.js?v=20261213b" as="script">
+<link rel="preload" href="messages.js?v=20261207a" as="script">
+<link rel="preload" href="push.js?v=20261213a" as="script">
+<link rel="preload" href="modals-shared.js?v=20261116a" as="script">
+<link rel="preload" href="prikbord.js?v=20261207b" as="script">
+<script src="supabase.js?v=2.118.0"></script>
+<script>
+
+
+
+
+
+
+
+
+  window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
+</script>
+<script>
+  if (window.ttBackendMissing) {
+    document.getElementById('backendErrorOverlay').classList.add('visible');
+  }
+</script>
+<script src="core.js?v=20261214a"></script>
+<script src="utils.js?v=20261213d"></script>
+<script src="veiligheid.js?v=20261213a"></script>
+<script src="auth.js?v=20261213a"></script>
+<script src="postcode.js?v=20261213a"></script>
+<script src="wizard.js?v=20261213a"></script>
+<script src="ouder.js?v=20261118a"></script>
+<script src="search.js?v=20261213b"></script>
+<script src="musicians.js?v=20261214a"></script>
+<script src="bands.js?v=20261213b"></script>
+<script src="messages.js?v=20261207a"></script>
+<script src="push.js?v=20261213a"></script>
+<script src="modals-shared.js?v=20261116a"></script>
+<script src="prikbord.js?v=20261207b"></script>
+<script>
+
+
+
+
+
+
+
+
+window.ttAppKlaar = true;
+if (!window.ttBackendMissing) {
+  init();
+  initSearchFilters();
+  Promise.resolve(appInit()).then(() => {
+    landingNaOpstart();
+    const knop = window.ttVroegeTik;
+    window.ttVroegeTik = null;
+    if (knop && knop.isConnected && knop.getClientRects().length) knop.click();
+  });
+}
+
+
+landingBijwerken();
+</script>
+</body>
+</html>

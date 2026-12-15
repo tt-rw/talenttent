@@ -282,6 +282,24 @@ def blok_a():
           len(gebruikt) >= 2 and not fout and not los,
           "A15", "icoon: %s" % kort(fout + ["%s wordt nergens gebruikt" % b for b in los]))
 
+    # A16 - TT-472 fase C (besluit Ronald 14-12-2026: "ja, doe maar"): elke
+    # pagina per instrument (drummer-gezocht.html …) is index.html met alleen
+    # titel, beschrijving, canonical, het vaste woord en zijn regel anders.
+    # Wijzigt index.html, dan maakt tests/tt_paginas.py de pagina's opnieuw.
+    spec = importlib.util.spec_from_file_location(
+        "tt_paginas", os.path.join(REPO, "tests", "tt_paginas.py"))
+    pg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pg)
+    verwacht = pg.alle(ruw)
+    fout = [n for n, t in sorted(verwacht.items())
+            if not os.path.exists(os.path.join(REPO, n)) or lees(n) != t]
+    los = [b for b in os.listdir(REPO) if b.endswith("-gezocht.html") and b not in verwacht]
+    kaart = lees("sitemap.xml")
+    mist = [n for n in sorted(verwacht) if "<loc>https://talenttent.org/%s</loc>" % n[:-5] not in kaart]
+    toets("A", "elke pagina per instrument is gelijk aan index.html en staat in sitemap.xml (TT-472)",
+          not fout and not los and not mist,
+          "A16", "maak ze opnieuw met tests/tt_paginas.py: %s" % kort(fout + los + ["%s niet in sitemap.xml" % n for n in mist]))
+
 
 # ============================================================ B - huisstijl
 

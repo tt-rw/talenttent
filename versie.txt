@@ -1,6 +1,6 @@
-styles.css?v=20261213c
+styles.css?v=20261215a
 supabase.js?v=2.118.0
-core.js?v=20261213b
+core.js?v=20261214a
 utils.js?v=20261213d
 veiligheid.js?v=20261213a
 auth.js?v=20261213a
@@ -8,7 +8,7 @@ postcode.js?v=20261213a
 wizard.js?v=20261213a
 ouder.js?v=20261118a
 search.js?v=20261213b
-musicians.js?v=20261213b
+musicians.js?v=20261214a
 bands.js?v=20261213b
 messages.js?v=20261207a
 push.js?v=20261213a

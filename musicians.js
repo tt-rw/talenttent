@@ -255,7 +255,9 @@ async function shareProfile(kind, id, name) {
 const DEEL_SOORT = { oproep: ['oproep', 'o', 'prikbord'], band: ['band', 'b', 'band'], profiel: ['profiel', 'p', 'profiel'] };
 async function deelLink(kind, id) {
   const [soort, letter, lang] = DEEL_SOORT[kind] || DEEL_SOORT.profiel;
-  const basis = `${location.origin}${location.pathname}#`;
+
+
+  const basis = new URL('./', location.href).href + '#';
   const { data, error } = await db.rpc('tt_deellink', { p_soort: soort, p_id: id });
   if (error || !data) {
     logCaught('deelLink', error || new Error(`tt_deellink: geen code voor ${soort}`));

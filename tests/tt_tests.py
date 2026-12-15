@@ -490,8 +490,11 @@ def blok1_statisch():
     check("TT-472: robots.txt verwijst naar de paginalijst en laat de startpagina open",
           "Sitemap: https://talenttent.org/sitemap.xml" in robots
           and not re.search(r"^Disallow:\s*/\s*$", robots, re.M), robots[:200])
-    check("TT-472: sitemap.xml noemt precies de startpagina",
-          re.findall(r"<loc>([^<]+)</loc>", sitemap) == ["https://talenttent.org/"], sitemap[:200])
+    # 14-12-2026 (TT-472 fase C, besluiten Ronald 13-12-2026 "ad a. ja" en 14-12-2026
+    # "ja, doe maar"): naast de startpagina de vier pagina's per instrument, precies die.
+    check("TT-472: sitemap.xml noemt precies de startpagina en de vier pagina's per instrument",
+          re.findall(r"<loc>([^<]+)</loc>", sitemap) == ["https://talenttent.org/"]
+          + [f"https://talenttent.org/{w}-gezocht" for w in ("drummer", "gitarist", "bassist", "zanger")], sitemap[:200])
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     check("TT-483b: core.js meldt elke weigering aan het foutenlog (bron csp:, buiten de teller van 20)",
           "function ttCspMelden" in core and "'csp:' + soort" in core
@@ -5752,6 +5755,20 @@ window.TT_STUB.fnAntwoord = {};
             c.close()
         check("TT-731: de kop van de tweede pagina staat altijd onder het woordmerk, ook op een lage telefoon (360×520, 390×600)",
               not laag731, json.dumps(laag731))
+        # TT-748 (besluiten Ronald 15-12-2026: "hou ongeveer deze lijn aan" en "ad 2. ja"): de foto staat vast aan de
+        # bovenkant, ook bij het inzoomen; zo ligt de bovenkant van het hoofd op elke telefoonhoogte even ver onder de
+        # regel onder het woordmerk. 8D TT-748: met "midden op 30%" schoof alles op een lage telefoon 54px omhoog.
+        boven748 = []
+        for (w, h) in [(360, 780), (390, 664), (390, 844), (430, 932)]:
+            c, pg, fo, _ = ctx49(w, h)
+            m = pg.evaluate("""() => { const i = document.querySelector('#landingDias .landing-dia img'), f = document.querySelector('.landing-foto');
+              const cs = getComputedStyle(i); return { pos: cs.objectPosition, oorsprong: cs.transformOrigin.split(' ')[1],
+                imgTop: Math.round(i.getBoundingClientRect().top), fotoTop: Math.round(f.getBoundingClientRect().top) }; }""")
+            if not (m["pos"] == "50% 0%" and m["oorsprong"] == "0px" and m["imgTop"] == m["fotoTop"] == 0 and not fo):
+                boven748.append({"w": w, "h": h, **m, "fouten": fo})
+            c.close()
+        check("TT-748: de foto staat vast aan de bovenkant, ook bij het inzoomen, op 360×780, 390×664, 390×844 en 430×932",
+              not boven748, json.dumps(boven748))
         check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\"); TT-731 (12-12-2026): de foto even hoog als vóór (654 op 390×844), verloop naar het donkere vlak, in licht en donker gelijk, de knop 32 onder de foto, pagina 2 in het midden",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
@@ -24475,7 +24492,9 @@ S.deelCodes = { abcDEF: { soort: 'oproep', id: 'o1' }, pqRS23: { soort: 'profiel
     check("TT-394: delen geeft de bestaande korte link: #o/ voor een oproep, #p/ voor een profiel, #b/ voor een band; twee keer delen dezelfde code",
           d["links"][:4] == ["o/abcDEF", "o/abcDEF", "p/pqRS23", "b/bnD456"], j(d))
     check("TT-394: de korte link is het adres van de app plus #o/ en zes tekens",
-          (d["vol"] or "") == f"http://127.0.0.1:{port}/index.html#o/abcDEF", j(d))
+          # 14-12-2026 (TT-472 fase C): het adres van de app is de map (new URL('./')), ook
+          # vanaf /index.html of een pagina per instrument; op talenttent.org/ gelijk aan vroeger.
+          (d["vol"] or "") == f"http://127.0.0.1:{port}/#o/abcDEF", j(d))
     check("TT-394: lukt de code niet, dan de lange link (werkt ook) en een regel in het foutenlog",
           d["links"][4:] == ["prikbord/o1", "profiel/m3"] and d["log"].count("deelLink") == 2, j(d))
     check("TT-394: geen JS-fouten in blok 191", not fouten, "; ".join(fouten)[:600])
@@ -24586,6 +24605,99 @@ def blok_tt733():
     check("TT-733: elke dikke streep onder tekst (3px of meer) loopt door",
           bool(dik) and all(ok for _, ok in dik), str([s for s, ok in dik if not ok])[:300])
 
+
+def blok_tt472_paginas():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 196 — TT-472 fase C stap 1 (besluiten Ronald 14-12-2026: "ja, doe
+    # maar" en "doe maar overal ja"). Elk instrument met 3 of meer muzikanten
+    # een eigen pagina: de startpagina, vast op dat woord, met eigen titel en
+    # beschrijving voor Google. Op de pagina wisselt niets; alleen de foto van
+    # dat woord wordt gevraagd. De gewone startpagina wisselt zoals altijd.
+    # Een gedeelde link wijst naar de app, niet naar de instrumentpagina.
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 196 — TT-472: de pagina per instrument staat vast op het woord")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tt_paginas", os.path.join(ROOT, "tests", "tt_paginas.py"))
+    tp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tp)
+    index = open(os.path.join(ROOT, "index.html"), encoding="utf-8", newline="").read()
+    verwacht = tp.alle(index)
+    fout = [n for n, t in verwacht.items() if not os.path.exists(os.path.join(ROOT, n))
+            or open(os.path.join(ROOT, n), encoding="utf-8", newline="").read() != t]
+    check("TT-472: de vier pagina's per instrument zijn gelijk aan index.html (tests/tt_paginas.py)",
+          len(verwacht) == 4 and not fout, str(fout))
+    kaart = open(os.path.join(ROOT, "sitemap.xml"), encoding="utf-8").read()
+    check("TT-472: sitemap.xml noemt de startpagina en elke pagina per instrument",
+          "<loc>https://talenttent.org/</loc>" in kaart
+          and all(f"<loc>https://talenttent.org/{n[:-5]}</loc>" in kaart for n in verwacht), kaart[:300])
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, d = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for woord, meervoud, regel in tp.INSTRUMENTEN:
+            for breed in (360, 390):
+                gevraagd = []
+                ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme="dark")
+                def onderschep(r):
+                    gevraagd.append(r.request.url)
+                    r.abort()
+                ctx.route("https://*.supabase.co/**", onderschep)
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e: fouten.append(f"{woord}: {e}"))
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/{tp.bestandsnaam(woord)}", wait_until="load")
+                pg.wait_for_timeout(5200)  # langer dan één wissel (4 s)
+                d[f"{woord}{breed}"] = pg.evaluate("""async () => ({
+                  titel: document.title,
+                  canon: document.querySelector('link[rel=canonical]').href,
+                  beschr: document.querySelector('meta[name=description]').content,
+                  woord: document.getElementById('landingWoord').textContent,
+                  regel: document.getElementById('landingWaarvoor').textContent,
+                  lagen: document.getElementById('landingDias').children.length,
+                  klok: !!landingKlok, actief: document.getElementById('view-landing').classList.contains('active'),
+                  naad: (() => { const o = document.querySelector('.landing-onder'), cs = getComputedStyle(o),
+                    f = document.querySelector('.landing-foto').getBoundingClientRect(), k = document.querySelector('.landing-knop').getBoundingClientRect();
+                    return [cs.position, cs.boxShadow, Math.round((k.top - f.bottom) * 100) / 100]; })(),
+                  link: await deelLink('profiel', 'm1') })""")
+                d[f"{woord}{breed}"]["fotos"] = sorted({u.split("/landing/v2/")[1] for u in gevraagd if "/landing/v2/" in u})
+                ctx.close()
+        # de gewone startpagina wisselt nog
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(f"index: {e}"))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(5200)
+        d["index"] = pg.evaluate("""async () => ({ woord: document.getElementById('landingWoord').textContent,
+          klok: !!landingKlok, lagen: document.getElementById('landingDias').children.length,
+          link: await deelLink('profiel', 'm1') })""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    basis = f"http://127.0.0.1:{port}/#"
+    for woord, meervoud, regel in tp.INSTRUMENTEN:
+        for breed in (360, 390):
+            x = d[f"{woord}{breed}"]
+            check(f"TT-472: {woord} op {breed}: titel, beschrijving en canonical van het instrument",
+                  x["titel"] == tp.titel(woord) and x["beschr"] == tp.beschrijving(woord, meervoud)
+                  and x["canon"] == f"https://talenttent.org/{woord}-gezocht", str(x)[:300])
+            check(f"TT-472: {woord} op {breed}: \"Zoek een {woord}\" met zijn regel, na 5 s nog steeds (geen wisselen, geen klok)",
+                  x["actief"] and x["woord"] == woord and x["regel"] == regel and not x["klok"], str(x)[:300])
+            # 8D 14-12-2026 (Ronald: "er ontstaat een korte rare horizontale lijn als je naar benede swipet"):
+            # het vlak onder de foto ligt erboven en dekt de naad met 2px eigen kleur; de knop blijft 32 onder de foto.
+            check(f"TT-472: {woord} op {breed}: het vlak onder de foto dekt de naad (boven de foto, 2px eigen kleur), knop 32 onder de foto",
+                  x["naad"][0] == "relative" and "0px -2px 0px 0px" in x["naad"][1] and x["naad"][2] == 32, str(x["naad"]))
+            check(f"TT-472: {woord} op {breed}: één laag, alleen de foto van {woord} gevraagd",
+                  x["lagen"] == 1 and x["fotos"] == [f"{woord}.jpg"], str(x)[:300])
+            check(f"TT-472: {woord} op {breed}: een gedeelde link wijst naar de app, niet naar de pagina",
+                  x["link"].startswith(basis) and "gezocht" not in x["link"], x["link"])
+    check("TT-472: de gewone startpagina wisselt nog (klok loopt, tien lagen, ander woord na 5 s)",
+          d["index"]["klok"] and d["index"]["lagen"] == 10 and d["index"]["woord"] != "gitarist", str(d["index"]))
+    check("TT-472: een gedeelde link vanaf de startpagina is ongewijzigd",
+          d["index"]["link"].startswith(basis), d["index"]["link"])
+    check("TT-472: geen JS-fout op de pagina's per instrument en de startpagina", not fouten, "; ".join(fouten)[:500])
 
 def blok_groep_a():
     # ─────────────────────────────────────────────────────────────
@@ -24991,6 +25103,7 @@ BLOKKEN = [
     blok_tt733,
     blok_groep_a,
     blok_groep_b,
+    blok_tt472_paginas,
 ]
 
 

@@ -1542,6 +1542,16 @@ let landingWacht = (() => {
   catch (e) { return false; }
 })();
 
+
+
+
+
+
+function landingVast() {
+  const w = document.getElementById('view-landing')?.getAttribute('data-instrument');
+  return w ? LANDING_WOORDEN.findIndex(x => x.woord === w) : -1;
+}
+
 function landingFotoAdres(woord) {
   return LANDING_FOTO_MAP + encodeURIComponent(woord.toLowerCase()) + '.jpg';
 }
@@ -1553,6 +1563,18 @@ function landingFotoAdres(woord) {
 
 function landingOpbouwen() {
   const dias = document.getElementById('landingDias');
+  const vast = landingVast();
+  if (vast >= 0) {
+
+    landingStand = vast;
+    if (dias && !dias.children.length) {
+      dias.innerHTML = '<div class="landing-dia aan"><img alt="" decoding="async"></div>';
+      const img = dias.firstChild.firstChild;
+      img.addEventListener('error', () => img.remove(), { once: true });
+      img.src = landingFotoAdres(LANDING_WOORDEN[vast].woord);
+    }
+    return;
+  }
   if (!dias || dias.children.length >= LANDING_WOORDEN.length) return;
   const al = dias.children.length;
   dias.insertAdjacentHTML('beforeend', LANDING_WOORDEN.slice(al).map(() =>
@@ -1623,7 +1645,7 @@ function landingBijwerken() {
     onderbalkHoogteZetten();
     if (!landingWacht) landingOpbouwen();
   }
-  const lopen = actief && !landingWacht && !document.hidden && magBewegen();
+  const lopen = actief && !landingWacht && !document.hidden && magBewegen() && landingVast() < 0;
   if (lopen && !landingKlok) {
     landingKlokStarten();
   } else if (!lopen && landingKlok) {
