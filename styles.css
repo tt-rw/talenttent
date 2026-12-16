@@ -1145,6 +1145,28 @@
     position: relative;
   }
 
+
+
+
+
+
+
+  .nz-wis {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 var(--field-inset) 0 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .nz-veld:placeholder-shown ~ .nz-wis { display: none; }
+  .song-search-wrap .nz-veld:not(:placeholder-shown) { padding-right: 44px; }
+
   .city-search-wrap {
     position: relative;
   }

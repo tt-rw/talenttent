@@ -2129,7 +2129,7 @@ function bmzFieldSnapshot() {
 
 async function openBandMuziek() {
   clearFieldErrors('bandMuziekScreen');
-  songZoekLeeg('bc');
+  nzLeeg('bc');
   const r = await tegelGegevens('bandMuziek');
   if (!r) return;
   const b = bandTegelBand('bandMuziek', r, r.data);
@@ -2223,7 +2223,7 @@ function bcAddCover(title, artist) {
   if (bcCovers.find(c => c.title === title && c.artist === artist)) return;
   if (grensBereikt(bcCovers.length, GRENZEN.covers, `Maximum van ${GRENZEN.covers} covers bereikt.`)) return;
   bcCovers.push({ id: null, title, artist });
-  songZoekLeeg('bc');
+  nzLeeg('bc');
   bcRenderCovers();
 }
 

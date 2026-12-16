@@ -2328,15 +2328,15 @@ def blok_browser():
         }""")
         check("Wie speelt dit?: de vraag wisselt mee",
               wsd["zichtbaar"] and wsd["vraag"] == "Kies nummers en zie wie ze ook speelt.", json.dumps(wsd))
-        check("Filters rechts op de regel van Band of artiest, dicht bij openen",
-              wsd["label"] == "Band of artiest" and wsd["filters"] == "Filters" and wsd["regelGelijk"] and wsd["dicht"], json.dumps(wsd))
+        check("Filters rechts op de regel van Nummer of artiest, dicht bij openen (TT-109)",
+              wsd["label"] == "Nummer of artiest" and wsd["filters"] == "Filters" and wsd["regelGelijk"] and wsd["dicht"], json.dumps(wsd))
         check("Filters opent Plaats, Straal en Instrument",
               wsd["open"] and wsd["inVak"] and wsd["straal"] == "10 km", json.dumps(wsd))
         check("Instrument toont de keuze in het veld; Filters (1)",
               wsd["instrument"] == "–" and wsd["inVeld"] == "Drums" and wsd["teller"] == "Filters (1)", json.dumps(wsd))
 
         lst = page.evaluate("""() => {
-          setlistWantedSongs = [{ title: 'T"1', artist: 'A' }, { title: '', artist: 'B' }]; renderSetlistSongsList();
+          setlistWantedSongs = [{ title: 'T"1', artist: 'A' }, { title: 'T2', artist: 'B' }]; renderSetlistSongsList();
           const rijen = [...document.querySelectorAll('#setlistSongsList .mm-nummer-rij')];
           const uit = { n: rijen.length, zichtbaar: !document.getElementById('setlistSongsList').hidden,
             tekst: rijen.map(r => r.querySelector('.song-artiest').textContent + '|' + (r.querySelector('.song-titel')?.textContent || '')),
@@ -2349,8 +2349,9 @@ def blok_browser():
           uit.rij = { meta: r.querySelector('.result-row-meta').textContent, tel: r.querySelector('.mm-telling')?.textContent,
             bericht: !!r.querySelector('.result-row-msg-btn'),
             kaart: document.querySelectorAll('#setlistSearchResults .zoek-kaart, #setlistSearchResults .result-card').length };
-          selectSetlistArtist('1', 'Metallica');
-          uit.nummerLabel = document.getElementById('setlistTrackSearchLabel').textContent;
+          uit.veld = { label: document.querySelector('label[for="setlistArtistSearch"]').textContent,
+            placeholder: document.getElementById('setlistArtistSearch').placeholder,
+            nummerveld: !!document.getElementById('setlistTrackSearch') };
           document.getElementById('filterSetlistCity').value = 'Delft';
           resetSetlistSearch();
           uit.naWissen = { plaats: document.getElementById('filterSetlistCity').value, n: setlistWantedSongs.length,
@@ -2359,13 +2360,14 @@ def blok_browser():
           document.getElementById('filterSetlistCity').value = '';
           return uit;
         }""")
-        check("gekozen nummers: artiest boven, nummer eronder, zonder nummer 'Alle nummers'; geen volgnummer",
-              lst["n"] == 2 and lst["zichtbaar"] and lst["tekst"] == ['A|T"1', "B|Alle nummers"] and lst["nr"] == 0
+        check("gekozen nummers: artiest boven, nummer eronder; geen volgnummer",
+              lst["n"] == 2 and lst["zichtbaar"] and lst["tekst"] == ['A|T"1', "B|T2"] and lst["nr"] == 0
               and lst["label"] == 'Verwijder T"1', json.dumps(lst))
         check("resultaat: één rij per muzikant, gekozen instrument, rechts 1 van 2, geen berichtknop, geen kaarten",
               lst["rij"]["meta"] == "Drums · Delft · 8 km" and lst["rij"]["tel"] == "1 van 2"
               and not lst["rij"]["bericht"] and lst["rij"]["kaart"] == 0, json.dumps(lst))
-        check("het nummerveld heet Nummer van <artiest>, zonder uitleg", lst["nummerLabel"] == "Nummer van Metallica", json.dumps(lst))
+        check("één zoekveld Nummer of artiest, geen tweede nummerveld (TT-109)",
+              lst["veld"] == {"label": "Nummer of artiest", "placeholder": "Bijv. Wonderwall of Metallica", "nummerveld": False}, json.dumps(lst))
         check("Wissen wist nummers en filters, Plaats blijft staan",
               lst["naWissen"] == {"plaats": "Delft", "n": 0, "instr": 0, "filters": "Filters", "lijst": True}, json.dumps(lst))
         page.evaluate("setSetlistSoort('nummers')")
@@ -5161,7 +5163,7 @@ window.TT_STUB.fnAntwoord = {};
           zet('fname', 'Uke'); zet('lname', 'Proef'); zet('birth_date', '01-01-2000');
           zet('zip', '2497AB'); zet('city', 'Den Haag'); zet('bio', 'Ik speel ukelele.');
           zet('username', 'uke'); zet('regEmail', 'uke@proton.me'); zet('regPassword', 'geheim123');
-          zet('artistSearch', 'Queen'); zet('trackSearch', 'Bohemian');
+          zet('artistSearch', 'Queen Bohemian');
           document.getElementById('consentCheckbox').checked = true;
           Object.assign(state, { fname: 'Uke', regEmail: 'uke@proton.me', regPassword: 'geheim123',
             instruments: ['Ukelele'], genres: ['Pop'], naamTonen: 'gebruikersnaam',
@@ -6623,14 +6625,16 @@ window.TT_STUB.fnAntwoord = {};
           await saveBandMuziek(); await w(300);
           u.muziekOpgeslagen = [S.data.bands[0].soort, S.data.band_nummers.map(n => n.titel + '/' + n.platform), S.data.band_covers.map(c => c.song_title), tegelHeeftWijzigingen()];
           // De covers gebruiken dezelfde zoekfunctie als Je setlist.
-          songArtiest.bc = { id: '1', name: 'Froukje' };
-          const ac = document.getElementById('bcTrackAc');
-          jstRenderTrackResults(ac, [{ trackName: 'Groter dan ik' }], 'gro', 'bc');
+          // TT-109: één zoekveld; een tik op een nummer kiest via NZ_PLEK de lijst van dat scherm.
+          const ac = document.getElementById('bcArtistAc');
+          const nr = [{ title: 'Groter dan ik', artist: 'Froukje', artistId: 1, genre: 'Pop' }];
+          nzTonen('bc', ac, null, nr);
           u.coverZoek = ac.querySelector('.ac-item').getAttribute('onmousedown');
-          songArtiest.jst = { id: '1', name: 'Froukje' };
-          jstRenderTrackResults(ac, [{ trackName: 'Groter dan ik' }], 'gro');
-          u.setlistZoek = ac.querySelector('.ac-item').getAttribute('onmousedown');
-          songZoekLeeg('bc'); songArtiest.jst = null;
+          const bcVoor = bcCovers.length; nzKiesNummer('bc', 0); u.coverErbij = bcCovers.length - bcVoor;
+          u.coverVeldLeeg = document.getElementById('bcArtistSearch').value === '' && !ac.classList.contains('open');
+          bcCovers = bcCovers.filter(c => c.title !== 'Groter dan ik'); bcRenderCovers();
+          u.setlistZoek = NZ_PLEK.jst.kies.toString().includes('jstAddSong');
+          nzLeeg('bc');
           tegelScreenHistoryPushed = false; openTegelOverview(); await w(200);
           // 6. Onze media.
           openTegelScreen('bandMedia'); await w(300);
@@ -6763,9 +6767,9 @@ window.TT_STUB.fnAntwoord = {};
               d58["muziekOpgeslagen"] == ["beide", ["Golf/YouTube"], ["Last Nite"], False], j58("muziekOpgeslagen"))
         check("Onze muziek: Wat voor band? is een veld met een keuzemenu zoals Waarvoor, leeg \"Eigen nummers · Coverband · Beide\" (TT-396, besluit Ronald 24-11-2026, sessie 208)",
               d58["soortVeld"] == {"knoppen": 0, "leeg": "Eigen nummers · Coverband · Beide", "menu": ["Eigen nummers", "Coverband", "Beide"], "gekozen": "Beide"}, j58("soortVeld"))
-        check("covers en setlist delen de zoekfunctie, elk met hun eigen keuze",
-              d58["coverZoek"] == "bcAddCover('Groter dan ik','Froukje')" and d58["setlistZoek"] == "jstAddSong('Groter dan ik','Froukje')",
-              json.dumps([d58["coverZoek"], d58["setlistZoek"]]))
+        check("covers en setlist delen het ene zoekveld, elk met hun eigen keuze (TT-109)",
+              d58["coverZoek"] == "nzKiesNummer('bc', 0)" and d58["coverErbij"] == 1 and d58["coverVeldLeeg"] and d58["setlistZoek"],
+              json.dumps([d58.get("coverZoek"), d58.get("coverErbij"), d58.get("coverVeldLeeg"), d58.get("setlistZoek")]))
         check("Onze media: een ongeldige social bij het veld, daarna social en link met banner bewaard",
               d58["mediaFout"] == ["Vul een gebruikersnaam in, of een link die begint met https://"]
               and d58["mediaOpgeslagen"] == ["@nachtploeg", ["link/Spotify/true"], False], json.dumps([d58["mediaFout"], d58["mediaOpgeslagen"]], ensure_ascii=False))
@@ -7831,11 +7835,12 @@ window.TT_STUB.fnAntwoord = {};
 
 
         # ─────────────────────────────────────────────────────────────
-        # Blok 69 — TT-430 (07-10-2026, besluit Ronald): zoeken op alleen
-        # artiest. Een artiest kiezen is al een zoekopdracht; een nummer maakt
-        # de selectie af en vervangt de rij met alleen de artiest.
+        # Blok 69 — Mix & Match: een tik op de artiest (TT-109, besluit Ronald
+        # 15-12-2026: "ad 1. ivm consistentie heb ik liever overal hetzelfde").
+        # Vervangt TT-430 ("Alle nummers"): een tik op de artiest toont zijn
+        # nummers, zoals op de andere plekken; pas een nummer is een zoekopdracht.
         # ─────────────────────────────────────────────────────────────
-        print("\nBlok 69 — Zoek muzikanten: artiest alleen (TT-430)")
+        print("\nBlok 69 — Mix & Match: een tik op de artiest toont zijn nummers (TT-109)")
         page_errors.clear()
         page.evaluate("window.TT_STUB.reset()")
         d69 = page.evaluate("""async () => {
@@ -7848,37 +7853,30 @@ window.TT_STUB.fnAntwoord = {};
           showView('search'); await w(150);
           hasOwnProfile = false;
           resetSetlistSearch();
-          // Wissen laat Plaats staan (TT-520 bouwsessie b); deze proef zoekt zonder plaats.
           document.getElementById('filterSetlistCity').value = '';
-          selectSetlistArtist(1, 'Metallica'); await w(400);
-          u.naArtiest = { rijen: setlistWantedSongs.slice(), lijst: document.getElementById('setlistSongsList').textContent.replace(/\s+/g, ' ').trim(),
-                          aanroep: aanroepen[aanroepen.length - 1], gevonden: lastSetlistResults.length,
-                          trackZichtbaar: document.getElementById('setlistTrackSearchWrap').style.display !== 'none' };
-          const voor = aanroepen.length;
-          selectSetlistArtist(1, 'Metallica'); await w(150);
-          u.nogEens = { rijen: setlistWantedSongs.length, aanroepen: aanroepen.length - voor };
-          addSetlistSong('One', 'Metallica'); await w(400);
-          u.naNummer = { rijen: setlistWantedSongs.slice(), aanroep: aanroepen[aanroepen.length - 1], badge: lastSetlistResults[0] && lastSetlistResults[0].matchedNumbers };
-          selectSetlistArtist(2, 'Nirvana'); await w(400);
-          u.tweede = { rijen: setlistWantedSongs.map(s => s.artist + '|' + s.title), matchCount: lastSetlistResults[0] && lastSetlistResults[0].matchCount };
-          hasOwnProfile = was.hasOwnProfile; resetSetlistSearch();
+          itunesTrackCache.set(1, [{ title: 'One', artist: 'Metallica' }, { title: 'One (Live)', artist: 'Metallica' }, { title: 'Fuel', artist: 'Metallica' }]);
+          const ac = document.getElementById('acSetlistArtistList');
+          nzTonen('mm', ac, { id: 1, naam: 'Metallica', genre: 'Metal' }, [{ title: 'Enter Sandman', artist: 'Metallica' }]);
+          await nzKiesArtiest('mm'); await w(400);
+          u.naArtiest = { rijen: setlistWantedSongs.length, aanroepen: aanroepen.length, veld: document.getElementById('setlistArtistSearch').value,
+            lijst: [...ac.querySelectorAll('.ac-item')].map(e => e.textContent.replace(/\s+/g, ' ').trim()), open: ac.classList.contains('open'),
+            alleNummers: document.getElementById('setlistSongsList').textContent.includes('Alle nummers') };
+          nzKiesNummer('mm', 0); await w(400);
+          u.naNummer = { rijen: setlistWantedSongs.slice(), aanroep: aanroepen[aanroepen.length - 1], veld: document.getElementById('setlistArtistSearch').value,
+            badge: lastSetlistResults[0] && lastSetlistResults[0].matchedNumbers };
+          hasOwnProfile = was.hasOwnProfile; resetSetlistSearch(); itunesTrackCache.delete(1);
           return u;
         }""")
         j69 = json.dumps(d69, ensure_ascii=False)
-        check("een artiest kiezen zoekt meteen, met een lege titel, en laat het nummerveld staan",
-              d69["naArtiest"]["rijen"] == [{"title": "", "artist": "Metallica"}]
-              and d69["naArtiest"]["aanroep"] == {"titles": [""], "artists": ["Metallica"]}
-              and d69["naArtiest"]["gevonden"] == 1 and d69["naArtiest"]["trackZichtbaar"], j69)
-        check("de rij met alleen een artiest zegt 'Alle nummers'",
-              "Metallica" in d69["naArtiest"]["lijst"] and "Alle nummers" in d69["naArtiest"]["lijst"], j69)
-        check("dezelfde artiest nog eens kiezen voegt niets toe en zoekt niet opnieuw",
-              d69["nogEens"] == {"rijen": 1, "aanroepen": 0}, j69)
-        check("een nummer maakt de selectie af: de rij met alleen de artiest maakt plaats",
+        check("een tik op de artiest zet zijn naam in het veld en toont zijn nummers; live en dubbel eruit",
+              d69["naArtiest"]["veld"] == "Metallica" and d69["naArtiest"]["open"]
+              and d69["naArtiest"]["lijst"] == ["Metallica Artiest · Metal", "One Metallica", "Fuel Metallica"], j69)
+        check("een tik op de artiest is geen zoekopdracht: geen rij, geen 'Alle nummers', geen vraag aan de database",
+              d69["naArtiest"]["rijen"] == 0 and d69["naArtiest"]["aanroepen"] == 0 and not d69["naArtiest"]["alleNummers"], j69)
+        check("een nummer is de zoekopdracht; het veld is daarna leeg",
               d69["naNummer"]["rijen"] == [{"title": "One", "artist": "Metallica"}]
               and d69["naNummer"]["aanroep"] == {"titles": ["One"], "artists": ["Metallica"]}
-              and d69["naNummer"]["badge"] == [1], j69)
-        check("een tweede artiest komt erbij; een muzikant telt per rij",
-              d69["tweede"]["rijen"] == ["Metallica|One", "Nirvana|"] and d69["tweede"]["matchCount"] == 1, j69)
+              and d69["naNummer"]["veld"] == "" and d69["naNummer"]["badge"] == [1], j69)
         check("geen paginafouten in blok 69", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
 
@@ -11584,8 +11582,8 @@ XSS_STAPPEN = [
     ("zoeken met bewaarde zoekopdracht", "document.getElementById('searchPrefsModal').classList.remove('visible'); showView('search'); onthoudToegepast = false; openZoekScherm('muzikanten', { geenZoek: true }); await onthoudHerstellen(); await runSearch();"),
     ("mediaspeler met youtube-link", "openMediaSpeler('https://www.youtube.com/watch?v=' + encodeURIComponent(window.__Q('yt')), 'link', null, 'YouTube');"),
     ("mediaspeler met javascript-link", "openMediaSpeler(window.__U('speler'), 'link', null, 'Link');"),
-    ("artiestenlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); renderArtistResults(ac, [{ artistId: window.__P('artistId'), artistName: window.__P('artiest'), primaryGenreName: window.__P('genre') }], window.__P('q'), 'selectArtist');"),
-    ("nummerlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); const t = window.__P('titel'); renderTrackResults(ac, [{ trackName: t }], t.slice(0, 6), { name: window.__P('artiest2') }, 'addSong', []);"),
+    ("artiestenlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); nzTonen('wiz', ac, { id: window.__P('artistId'), naam: window.__P('artiest'), genre: window.__P('genre') }, []);"),
+    ("nummerlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); const t = window.__P('titel'); nzTonen('wiz', ac, null, [{ title: t, artist: window.__P('artiest2'), artistId: 1, genre: '' }]);"),
     ("wizard: media en links", "state.mediaFiles = [{ type: 'foto', url: 'https://example.org/a.jpg', name: window.__P('bestandsnaam') }, { type: 'video', url: 'https://example.org/a.mp4', name: window.__P('bestandsnaam2') }]; state.mediaLinks = [{ url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(window.__Q('yt2')), inBanner: false }, { url: window.__P('linkadres'), inBanner: false }]; renderMediaGrid();"),
     ("lightbox", "openMediaLightbox('https://example.org/a.jpg?x=' + encodeURIComponent(window.__P('lightbox')));"),
     # TT-396 cluster 2 (sessie 208): het prikbord, een oproep, Mijn Oproepen met een kandidaat open, Mijn Reacties, Verwijderen.
@@ -17059,7 +17057,8 @@ def blok_tt582_bundel():
     # de band erin: Wie zijn we heeft nu de sterren tussen "Ervaring van de band" en de uitleg (4px erboven, 8px eronder:
     # L>H 34 = 4 + 22 + 8, was 12 zonder sterren); Onze muziek heeft het gekozen genre als rij (V>V 72, dan V>H 64).
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4],["V>H",8]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>H",64],["H>V",8],["V>H",64],["H>L",8],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4],["V>H",8]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>H",64],["H>V",8],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -20616,26 +20615,23 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.fi
             if (s.includes('/search')) { const q = decodeURIComponent(s.match(/term=([^&]*)/)[1]);
               if (q === 'ab') await w(900);
               if (q === 'kapot') return new Response('te veel', { status: 503 });
-              return new Response(JSON.stringify({ results: [{ artistId: 1, artistName: 'Uitkomst ' + q }] }), { status: 200 }); }
+              return new Response(JSON.stringify({ results: [{ wrapperType: 'track', trackName: 'Nummer ' + q, artistName: 'Uitkomst ' + q, artistId: 1 }] }), { status: 200 }); }
             return fetchEcht(url);
           };
-          u.nummers = {};
-          for (const [naam, haal, cache] of [['aanmelding', fetchArtistSongs, itunesTrackCache], ['setlist', jstFetchArtistSongs, jstTrackCache]]) {
-            lookups = 0; cache.clear();
-            let eerste = 'ok'; try { await haal('42'); } catch (e) { eerste = 'fout'; }
-            let tweede = 'fout'; try { tweede = (await haal('42')).length; } catch (e) { /* blijft fout */ }
-            u.nummers[naam] = [eerste, tweede];
-          }
-          let weigert = 'geen fout'; try { await itunesArtiestenOphalen('kapot'); } catch (e) { weigert = 'fout'; }
+          // TT-109: één bron voor de vier plekken (itunesNummersOphalen, itunesNummersZoeken).
+          lookups = 0; itunesTrackCache.clear();
+          let eerste = 'ok'; try { await itunesNummersOphalen('42', 'A'); } catch (e) { eerste = 'fout'; }
+          let tweede = 'fout'; try { tweede = (await itunesNummersOphalen('42', 'A')).length; } catch (e) { /* blijft fout */ }
+          u.nummers = [eerste, tweede];
+          let weigert = 'geen fout'; try { await itunesNummersZoeken('kapot'); } catch (e) { weigert = 'fout'; }
           u.weigert = weigert;
           u.oud = {};
           showView('register'); await w(200);
-          const plekken = [['aanmelding', 'acArtistList', q => onArtistSearch(q), itunesArtistCache],
-                           ['mixmatch', 'acSetlistArtistList', q => onSetlistArtistSearch(q), itunesArtistCache],
-                           ['setlist', 'jstArtistAc', q => jstOnArtistSearch(q), jstArtistCache]];
-          for (const [naam, lijstId, zoek, cache] of plekken) {
-            cache.clear();
-            zoek('ab'); await w(450); zoek('abc'); await w(1300);
+          const plekken = [['aanmelding', 'acArtistList', 'wiz'], ['mixmatch', 'acSetlistArtistList', 'mm'],
+                           ['setlist', 'jstArtistAc', 'jst'], ['covers', 'bcArtistAc', 'bc']];
+          for (const [naam, lijstId, p] of plekken) {
+            nzZoekCache.clear();
+            nzZoek(p, 'ab'); await w(450); nzZoek(p, 'abc'); await w(1300);
             u.oud[naam] = ($(lijstId) || {}).textContent ? $(lijstId).textContent.replace(/\s+/g, ' ').trim() : '(geen lijst)';
           }
           window.fetch = fetchEcht;
@@ -20763,11 +20759,11 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { weergavenaam: m.fi
           u.get("upload", {}).get("toast") == "Er wordt nog een bestand geüpload. Even geduld." and u["upload"]["schreef"] == 0
           and u.get("fotoBezig", {}).get("toast") == "Je foto wordt nog geüpload. Even geduld." and u["fotoBezig"]["schreef"] == 0, j)
     check("TT-627: twee plusjes kort na elkaar: beide nummers staan in de setlist", u.get("plusjes") == ["Een", "Oud", "Twee"], j)
-    check("TT-634: een mislukte nummerlijst blijft niet hangen: de tweede poging geeft nummers (aanmelding en Je setlist)",
-          u.get("nummers") == {"aanmelding": ["fout", 1], "setlist": ["fout", 1]}, j)
+    check("TT-634: een mislukte nummerlijst blijft niet hangen: de tweede poging geeft nummers (één bron, TT-109)",
+          u.get("nummers") == ["fout", 1], j)
     check("TT-634: een weigering van iTunes is een fout, geen lege lijst", u.get("weigert") == "fout", j)
-    check("TT-634: een oud antwoord tekent niet over een nieuw (aanmelding, Mix & Match, Je setlist)",
-          all("Uitkomst abc" in v and "Uitkomst ab " not in v + " " for v in u.get("oud", {}).values()) and len(u.get("oud", {})) == 3, j)
+    check("TT-634: een oud antwoord tekent niet over een nieuw (aanmelding, Mix & Match, Je setlist, covers)",
+          all("Uitkomst abc" in v and "Uitkomst ab " not in v + " " for v in u.get("oud", {}).values()) and len(u.get("oud", {})) == 4, j)
     check("TT-641: zonder https:// zet de app het ervoor; dezelfde toets als Link toevoegen",
           u.get("https") == ["https://youtu.be/abc", "https://x.nl", "", True, False], j)
     check("TT-638 en TT-641: teruglezen mislukt één keer, tweede Opslaan: het eigen nummer staat er één keer, met https://",
@@ -25041,6 +25037,106 @@ def blok_groep_b():
     check("geen paginafouten in blok 195", not fouten, "; ".join(fouten)[:300])
 
 
+
+def blok_tt109_zoekveld():
+    # TT-109 (besluiten Ronald 15-12-2026): één zoekveld voor nummer of artiest op
+    # de vier plekken, met het kruisje rechts in het veld; een tik op de artiest
+    # toont zijn nummers; live, remaster en dubbel eruit.
+    import urllib.parse
+    print("\nBlok 197 — één zoekveld voor nummers op vier plekken (TT-109)")
+    stub_js = open(STUB, encoding="utf-8").read()
+    ZOEK = {
+        "metallica": [("Metallica", "Enter Sandman"), ("Metallica", "Enter Sandman (Remastered)"), ("Metallica", "Nothing Else Matters"),
+                      ("Metallica", "One - Live"), ("Metallica", "Master of Puppets")],
+        "wonderwall": [("Oasis", "Wonderwall"), ("Oasis", "Wonderwall (Remastered)"), ("Ryan Adams", "Wonderwall"), ("Oasis", "Wonderwall")],
+    }
+    LOOKUP = ["Enter Sandman", "One", "One (Live)", "Fuel"]
+    def itunes(route):
+        u = urllib.parse.urlparse(route.request.url); q = urllib.parse.parse_qs(u.query)
+        if u.path.endswith("/lookup"):
+            body = {"results": [{"wrapperType": "artist"}] + [{"wrapperType": "track", "trackName": t} for t in LOOKUP]}
+        else:
+            body = {"results": [{"wrapperType": "track", "trackName": t, "artistName": a, "artistId": 7 if a == "Metallica" else 8,
+                                 "primaryGenreName": "Metal" if a == "Metallica" else "Rock"} for a, t in ZOEK.get(q["term"][0].lower(), [])]}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+    PLEK = {
+        "aanmelding": ("artistSearch", "acArtistList", False, "() => { showView('register'); goTo(2); }", "state.songs"),
+        "Je setlist": ("jstArtistSearch", "jstArtistAc", True, "() => { showView('profieltegels'); setTimeout(() => openTegelScreen('jeSetlist'), 300); }", "jstSongs"),
+        "covers": ("bcArtistSearch", "bcArtistAc", True, "() => { openBandTegels('b1'); setTimeout(() => openTegelScreen('bandMuziek'), 300); }", "bcCovers"),
+        "Mix & Match": ("setlistArtistSearch", "acSetlistArtistList", True, "() => { showView('search'); openZoekScherm('mixmatch'); setSetlistSoort('muzikanten'); }", "setlistWantedSongs"),
+    }
+    uit = {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for naam, (veld, ac, ingelogd, openen, lijst) in PLEK.items():
+            for thema in ("dark", "light"):
+                for breed in (360, 390):
+                    js = stub_js + ("\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n"
+                                    "window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instruments: m.musician_instruments || [], musician_genres: m.musician_genres || [], musician_songs: m.musician_songs || [], musician_media: m.musician_media || [] }));\n" if ingelogd else "")
+                    ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema, is_mobile=True, has_touch=True)
+                    ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                    pg = ctx.new_page(); fouten = []
+                    pg.on("pageerror", lambda e: fouten.append(str(e)))
+                    pg.route("**/supabase.js*", (lambda body: lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))(js))
+                    pg.route("**/itunes.apple.com/**", itunes)
+                    pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+                    if thema == "light": pg.evaluate("document.documentElement.setAttribute('data-theme','licht')")
+                    if ingelogd: pg.evaluate("() => { hasOwnProfile = true; myMusicianId = 'm1'; }")
+                    pg.evaluate(openen); pg.wait_for_timeout(1300)
+                    t = f"{naam} {breed} {'donker' if thema == 'dark' else 'licht'}"
+                    kruis = f"#{veld} ~ .nz-wis"
+                    r = {"label": pg.evaluate(f"document.querySelector('label[for=\"{veld}\"]').textContent.replace('*', '').trim()"),
+                         "placeholder": pg.get_attribute(f"#{veld}", "placeholder"), "kruisLeeg": pg.is_visible(kruis)}
+                    n0 = pg.evaluate(f"{lijst}.length")
+                    pg.tap(f"#{veld}"); pg.type(f"#{veld}", "metallica", delay=10); pg.wait_for_timeout(900)
+                    r["maat"] = pg.evaluate(f"""() => {{ const v = document.getElementById('{veld}'), k = v.parentElement.querySelector('.nz-wis'),
+                        kb = k.getBoundingClientRect(), vb = v.getBoundingClientRect(), s = k.querySelector('svg').getBoundingClientRect();
+                        return {{ breed: Math.round(kb.width), hoog: Math.round(kb.height) === Math.round(vb.height), hoogVeld: Math.round(vb.height),
+                          rechts: Math.round(vb.right - kb.right), icoon: [Math.round(s.width), Math.round(s.height)],
+                          inkt: Math.round(vb.right - s.right), inset: parseFloat(getComputedStyle(v).paddingLeft) - parseFloat(getComputedStyle(v).borderLeftWidth),
+                          midden: Math.round((s.top + s.bottom) / 2) === Math.round((vb.top + vb.bottom) / 2),
+                          ruimte: getComputedStyle(v).paddingRight }}; }}""")
+                    r["rijen"] = pg.eval_on_selector_all(f"#{ac} .ac-item", "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+                    pg.tap(f"#{ac} .ac-item >> nth=1"); pg.wait_for_timeout(400)
+                    r["erbij"] = pg.evaluate(f"{lijst}.length") - n0
+                    r["leegNaKeuze"] = pg.input_value(f"#{veld}") == "" and not pg.is_visible(kruis)
+                    pg.tap(f"#{veld}"); pg.type(f"#{veld}", "wonderwall", delay=10); pg.wait_for_timeout(900)
+                    r["wonderwall"] = pg.eval_on_selector_all(f"#{ac} .ac-item", "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+                    pg.tap(kruis); pg.wait_for_timeout(300)
+                    r["gewist"] = pg.input_value(f"#{veld}") == "" and not pg.is_visible(f"#{ac}.open") and pg.evaluate("document.activeElement.id") == veld
+                    pg.type(f"#{veld}", "metallica", delay=10); pg.wait_for_timeout(900)
+                    pg.tap(f"#{ac} .ac-item >> nth=0"); pg.wait_for_timeout(900)
+                    r["artiest"] = {"veld": pg.input_value(f"#{veld}"), "focus": pg.evaluate("document.activeElement.id") == veld,
+                                    "rijen": pg.eval_on_selector_all(f"#{ac}.open .ac-item", "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")}
+                    r["schuif"] = pg.evaluate("document.documentElement.scrollWidth > innerWidth")
+                    r["fouten"] = fouten
+                    uit[t] = r
+                    ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = json.dumps(uit, ensure_ascii=False)
+    check("één veld Nummer of artiest, voorbeeld Wonderwall of Metallica, op de vier plekken, 360 en 390, donker en licht",
+          len(uit) == 16 and all(r["label"] == "Nummer of artiest" and r["placeholder"] == "Bijv. Wonderwall of Metallica" for r in uit.values()), j[:600])
+    check("het kruisje: weg bij een leeg veld; tikvlak 44 breed en zo hoog als het veld; teken 14, midden in het veld, op de rechterlijn van de tekst (--field-inset); tekst houdt 44 vrij",
+          all(not r["kruisLeeg"] and r["maat"]["breed"] == 44 and r["maat"]["hoog"] and r["maat"]["hoogVeld"] >= 44 and r["maat"]["rechts"] in (0, 1)
+              and r["maat"]["icoon"] == [14, 14] and r["maat"]["midden"] and r["maat"]["inkt"] == 10 and r["maat"]["ruimte"] == "44px" for r in uit.values()), json.dumps({k: [r["kruisLeeg"], r["maat"]] for k, r in uit.items()})[:600])
+    check("de artiest staat bovenaan met 'Artiest · genre', daaronder zijn nummers zonder remaster en live",
+          all(r["rijen"] == ["Metallica Artiest · Metal", "Enter Sandman Metallica", "Nothing Else Matters Metallica", "One Metallica", "Master of Puppets Metallica"]
+              for r in uit.values()), json.dumps({k: r["rijen"] for k, r in uit.items()})[:600])
+    check("een tik op een nummer zet het op de lijst; het veld is daarna leeg, zonder kruisje",
+          all(r["erbij"] == 1 and r["leegNaKeuze"] for r in uit.values()), j[:600])
+    check("'wonderwall': geen artiest bovenaan, geen dubbel, geen remaster",
+          all(r["wonderwall"] == ["Wonderwall Oasis", "Wonderwall Ryan Adams"] for r in uit.values()), json.dumps({k: r["wonderwall"] for k, r in uit.items()})[:600])
+    check("het kruisje wist het zoekwoord, sluit de lijst en laat het veld actief",
+          all(r["gewist"] for r in uit.values()), j[:600])
+    check("een tik op de artiest: zijn naam in het veld, zijn nummers eronder, het veld blijft actief",
+          all(r["artiest"]["veld"] == "Metallica" and r["artiest"]["focus"]
+              and r["artiest"]["rijen"][:3] == ["Metallica Artiest · Metal", "One Metallica", "Fuel Metallica"] for r in uit.values()),
+          json.dumps({k: r["artiest"] for k, r in uit.items()})[:600])
+    check("geen horizontale schuif en geen paginafouten in blok 197",
+          all(not r["schuif"] and not r["fouten"] for r in uit.values()), json.dumps({k: [r["schuif"], r["fouten"][:1]] for k, r in uit.items()})[:600])
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -25135,6 +25231,7 @@ BLOKKEN = [
     blok_groep_a,
     blok_groep_b,
     blok_tt472_paginas,
+    blok_tt109_zoekveld,
 ]
 
 

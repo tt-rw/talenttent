@@ -889,14 +889,17 @@ function normalizeCityName(city) {
 
 
 
-let itunesSearchTimeout = null;
-let selectedArtist  = null;
+
+
+
+
+
+
 
 function closeAC(id) {
   const el = document.getElementById(id);
   if (el) el.classList.remove('open');
 }
-
 
 
 
@@ -907,161 +910,166 @@ function selectFirstAC(listId) {
   if (first && first.onmousedown) first.onmousedown();
 }
 
-const itunesArtistCache = new Map();
-const itunesTrackCache = new Map();
-
-
-
-
-async function itunesArtiestenOphalen(q) {
-  const res = await fetch(
-    `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=musicArtist&limit=7&country=NL`
-  );
-  if (!res.ok) throw new Error('iTunes ' + res.status);
-  const data = await res.json();
-  return (data.results || []).slice(0, 6);
-}
-
-
-
 const artiestVraagNr = {};
 function artiestVraagStart(ac) { return (artiestVraagNr[ac.id] = (artiestVraagNr[ac.id] || 0) + 1); }
 function artiestVraagNogActueel(ac, nr) { return artiestVraagNr[ac.id] === nr; }
 
-async function onArtistSearch(q) {
-  const ac = document.getElementById('acArtistList');
-  clearTimeout(itunesSearchTimeout);
+
+
+async function itunesNummersZoeken(q) {
+  const res = await fetch(
+    `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=50&country=NL`
+  );
+  if (!res.ok) throw new Error('iTunes ' + res.status);
+  const data = await res.json();
+  return (data.results || []).filter(r => r.wrapperType === 'track' && r.trackName && r.artistName)
+    .map(r => ({ title: r.trackName, artist: r.artistName, artistId: r.artistId, genre: r.primaryGenreName || '' }));
+}
+
+
+
+
+
+const itunesTrackCache = new Map();
+async function itunesNummersOphalen(artistId, naam) {
+  if (itunesTrackCache.has(artistId)) return itunesTrackCache.get(artistId);
+  const vraag = (async () => {
+    const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}&entity=song&limit=200&country=NL`);
+    if (!res.ok) throw new Error('iTunes ' + res.status);
+    const data = await res.json();
+
+    return (data.results || []).filter(r => r.wrapperType === 'track' && r.trackName)
+      .map(r => ({ title: r.trackName, artist: naam }));
+  })();
+  itunesTrackCache.set(artistId, vraag);
+  try {
+    const nummers = await vraag;
+    itunesTrackCache.set(artistId, nummers);
+    return nummers;
+  } catch (e) {
+    if (itunesTrackCache.get(artistId) === vraag) itunesTrackCache.delete(artistId);
+    throw e;
+  }
+}
+
+
+
+const NZ_VERSIE = '(live|remaster|remastered|radio edit|single version|album version|edit|unplugged|acoustic|demo|mono|stereo|deluxe|bonus|version)';
+const NZ_HAAKJES = new RegExp('\\s*[\\(\\[][^\\)\\]]*\\b' + NZ_VERSIE + '\\b[^\\)\\]]*[\\)\\]]', 'ig');
+const NZ_STREEP = new RegExp('\\s+-\\s+[^-]*\\b' + NZ_VERSIE + '\\b.*$', 'i');
+function nzSchoneTitel(t) {
+  return t.replace(NZ_HAAKJES, '').replace(NZ_STREEP, '').trim() || t.trim();
+}
+
+
+
+const NZ_PLEK = {
+  wiz: { veld: 'artistSearch',        ac: 'acArtistList',        lijst: () => state.songs,         kies: (t, a) => addSong(t, a) },
+  jst: { veld: 'jstArtistSearch',     ac: 'jstArtistAc',         lijst: () => jstSongs,            kies: (t, a) => jstAddSong(t, a) },
+  bc:  { veld: 'bcArtistSearch',      ac: 'bcArtistAc',          lijst: () => bcCovers,            kies: (t, a) => bcAddCover(t, a) },
+  mm:  { veld: 'setlistArtistSearch', ac: 'acSetlistArtistList', lijst: () => setlistWantedSongs,  kies: (t, a) => addSetlistSong(t, a) }
+};
+const nzStand = {};
+const nzWacht = {};
+const nzZoekCache = new Map();
+
+function nzZoek(p, q) {
+  const plek = NZ_PLEK[p];
+  const ac = document.getElementById(plek.ac);
+  clearTimeout(nzWacht[p]);
   const nr = artiestVraagStart(ac);
-  if (q.length < 2) { ac.classList.remove('open'); return; }
-
-
+  const woord = q.trim();
+  if (woord.length < 2) { ac.classList.remove('open'); return; }
   ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Zoeken...</span></div>';
   ac.classList.add('open');
-
-  const cacheKey = q.toLowerCase();
-  if (itunesArtistCache.has(cacheKey)) {
-    renderArtistResults(ac, itunesArtistCache.get(cacheKey), q, 'selectArtist');
-    return;
-  }
-
-  itunesSearchTimeout = setTimeout(async () => {
+  const sleutel = woord.toLowerCase();
+  const tonen = nummers => nzTonen(p, ac, nzArtiestBij(nummers, sleutel), nummers);
+  if (nzZoekCache.has(sleutel)) { tonen(nzZoekCache.get(sleutel)); return; }
+  nzWacht[p] = setTimeout(async () => {
     try {
-      const artists = await itunesArtiestenOphalen(q);
-      itunesArtistCache.set(cacheKey, artists);
-      if (!artiestVraagNogActueel(ac, nr)) return;
-      renderArtistResults(ac, artists, q, 'selectArtist');
-    } catch(e) {
-      logCaught('onArtistSearch', e);
+      const nummers = await itunesNummersZoeken(woord);
+      nzZoekCache.set(sleutel, nummers);
+      if (artiestVraagNogActueel(ac, nr)) tonen(nummers);
+    } catch (e) {
+      logCaught('nzZoek', e);
       if (artiestVraagNogActueel(ac, nr)) ac.innerHTML = AC_FOUT_HTML;
     }
   }, 400);
 }
 
-function renderArtistResults(ac, artists, q, selectFnName) {
-  if (!artists.length) {
-    ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Geen artiesten gevonden</span></div>';
-    return;
+
+
+function nzArtiestBij(nummers, sleutel) {
+  const n = nummers.find(x => x.artist.toLowerCase().includes(sleutel));
+  return n ? { id: n.artistId, naam: n.artist, genre: n.genre } : null;
+}
+
+function nzTonen(p, ac, artiest, nummers) {
+  const al = NZ_PLEK[p].lijst();
+  const gezien = new Set();
+  const rijen = [];
+  for (const n of nummers) {
+    const title = nzSchoneTitel(n.title);
+    const sleutel = n.artist.toLowerCase() + '|' + title.toLowerCase();
+    if (gezien.has(sleutel)) continue;
+    gezien.add(sleutel);
+    if (al.find(s => (s.title || '').toLowerCase() === title.toLowerCase() && (s.artist || '').toLowerCase() === n.artist.toLowerCase())) continue;
+    rijen.push({ title, artist: n.artist });
+    if (rijen.length === 8) break;
   }
-  ac.innerHTML = artists.map(a => {
-    const genre = a.primaryGenreName ? ` <span style="color:var(--muted);font-size:11px;">(${escHtml(a.primaryGenreName)})</span>` : '';
-    return `<div class="ac-item" onmousedown="${selectFnName}('${jsAttr(a.artistId)}','${jsAttr(a.artistName)}')">
-      <strong>${highlight(a.artistName, q)}</strong>${genre}
-    </div>`;
-  }).join('');
+  nzStand[p] = { artiest, rijen };
+  const kop = artiest
+    ? `<div class="ac-item" onmousedown="nzKiesArtiest('${p}', event)"><strong>${escHtml(artiest.naam)}</strong> <span>Artiest${artiest.genre ? ' · ' + escHtml(artiest.genre) : ''}</span></div>`
+    : '';
+  const lijst = rijen.map((r, i) =>
+    `<div class="ac-item" onmousedown="nzKiesNummer('${p}', ${i})"><strong style="font-size:12px;">${escHtml(r.title)}</strong> <span style="font-size:12px;color:var(--muted);">${escHtml(r.artist)}</span></div>`
+  ).join('');
+  ac.innerHTML = (kop + lijst) || '<div class="ac-item"><span style="color:var(--muted)">Geen nummers gevonden</span></div>';
+  ac.classList.add('open');
 }
 
-
-async function selectArtist(id, name) {
-  selectedArtist = { id, name };
-  document.getElementById('artistSearch').value = name;
-  closeAC('acArtistList');
-
-
-  const wrap = document.getElementById('trackSearchWrap');
-  wrap.style.display = 'block';
-  document.getElementById('trackSearchLabel').textContent = `Nummer van ${name}`;
-  document.getElementById('trackSearch').value = '';
-  document.getElementById('trackSearch').focus();
-  closeAC('acTrackList');
+function nzKiesNummer(p, i) {
+  const r = nzStand[p] && nzStand[p].rijen[i];
+  if (r) NZ_PLEK[p].kies(r.title, r.artist);
 }
 
 
 
 
-
-
-
-async function itunesNummersOphalen(cache, artistId) {
-  if (cache.has(artistId)) return cache.get(artistId);
-  const fetchPromise = (async () => {
-    const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}&entity=song&limit=200&country=NL`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('iTunes ' + res.status);
-    const data = await res.json();
-
-    return (data.results || []).filter(r => r.wrapperType === 'track');
-  })();
-  cache.set(artistId, fetchPromise);
-  try {
-    const songs = await fetchPromise;
-    cache.set(artistId, songs);
-    return songs;
-  } catch (e) {
-    if (cache.get(artistId) === fetchPromise) cache.delete(artistId);
-    throw e;
-  }
-}
-function fetchArtistSongs(artistId) { return itunesNummersOphalen(itunesTrackCache, artistId); }
-
-
-
-async function onTrackSearch(q) {
-  const ac = document.getElementById('acTrackList');
-  if (!selectedArtist) return;
-  if (q.length < 1) { ac.classList.remove('open'); return; }
-
+async function nzKiesArtiest(p, ev) {
+  if (ev) ev.preventDefault();
+  const artiest = nzStand[p] && nzStand[p].artiest;
+  if (!artiest) return;
+  const plek = NZ_PLEK[p];
+  const ac = document.getElementById(plek.ac);
+  const veld = document.getElementById(plek.veld);
+  clearTimeout(nzWacht[p]);
+  const nr = artiestVraagStart(ac);
+  veld.value = artiest.naam;
   ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Zoeken...</span></div>';
   ac.classList.add('open');
-
   try {
-    const songs = await fetchArtistSongs(selectedArtist.id);
-    renderTrackResults(ac, songs, q, selectedArtist, 'addSong', state.songs);
-  } catch(e) {
-    logCaught('onTrackSearch', e);
-    ac.innerHTML = AC_FOUT_HTML;
+    const nummers = await itunesNummersOphalen(artiest.id, artiest.naam);
+    if (artiestVraagNogActueel(ac, nr)) nzTonen(p, ac, artiest, nummers);
+  } catch (e) {
+    logCaught('nzKiesArtiest', e);
+    if (artiestVraagNogActueel(ac, nr)) ac.innerHTML = AC_FOUT_HTML;
   }
 }
 
-function renderTrackResults(ac, songs, q, artist, addFnName, existingList) {
-  const qLower = q.toLowerCase();
-  const seen = new Set();
-  const results = (songs || [])
-    .filter(r => {
-      const title = r.trackName;
-      if (!title) return false;
-      if (!title.toLowerCase().includes(qLower)) return false;
-      const key = title.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      if (existingList.find(s =>
-        s.title.toLowerCase() === title.toLowerCase() &&
-        s.artist.toLowerCase() === artist.name.toLowerCase()
-      )) return false;
-      return true;
-    })
-    .slice(0, 8);
 
-  if (!results.length) {
-    ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Geen nummers gevonden</span></div>';
-    return;
-  }
-
-  ac.innerHTML = results.map(r =>
-    `<div class="ac-item" onmousedown="${addFnName}('${jsAttr(r.trackName)}','${jsAttr(artist.name)}')">
-      <strong style="font-size:12px;">${highlight(r.trackName, q)}</strong>
-      <span style="font-size:12px;color:var(--muted);">${escHtml(artist.name)}</span>
-    </div>`
-  ).join('');
+function nzLeeg(p) {
+  const plek = NZ_PLEK[p];
+  clearTimeout(nzWacht[p]);
+  const ac = document.getElementById(plek.ac);
+  if (ac) artiestVraagStart(ac);
+  document.getElementById(plek.veld).value = '';
+  closeAC(plek.ac);
+  nzStand[p] = null;
+}
+function nzWis(p) {
+  nzLeeg(p);
+  document.getElementById(NZ_PLEK[p].veld).focus();
 }
 
 
@@ -1429,12 +1437,7 @@ function addSong(title, artist) {
   if (state.songs.find(s => s.title===title && s.artist===artist)) return;
   if (grensBereikt(state.songs.length, GRENZEN.nummers, `Maximum van ${GRENZEN.nummers} nummers bereikt.`)) return;
   state.songs.push({ title, artist, level: null });
-  document.getElementById('artistSearch').value = '';
-  document.getElementById('trackSearch').value = '';
-  document.getElementById('trackSearchWrap').style.display = 'none';
-  closeAC('acTrackList');
-  closeAC('acArtistList');
-  selectedArtist = null;
+  nzLeeg('wiz');
   renderSongs();
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('artistSearch').focus()));
   voorproefOphalen(() => state.songs, title, artist, renderSongs);
@@ -1618,7 +1621,6 @@ async function repertoireBijwerkenNu(knop, level) {
     delete knop.dataset.bezig;
   }
 }
-
 
 
 

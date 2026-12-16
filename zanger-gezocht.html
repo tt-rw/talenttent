@@ -108,7 +108,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261215b">
+<link rel="stylesheet" href="styles.css?v=20261216a">
 </head>
 <body class="landing-op-foto">
 
@@ -597,27 +597,14 @@
 
     <div class="field-group">
       <div class="field">
-        <label>Band of artiest <span class="req">*</span></label>
+        <label for="artistSearch">Nummer of artiest <span class="req">*</span></label>
         <div class="song-search-wrap">
-          <input type="text" id="artistSearch" placeholder="Bijv. Metallica, Nirvana, Adele..." autocomplete="off"
-            oninput="onArtistSearch(this.value)"
+          <input type="text" class="nz-veld" id="artistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
+            oninput="nzZoek('wiz', this.value)"
             onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acArtistList');}"
             onblur="setTimeout(()=>closeAC('acArtistList'),200)">
+          <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('wiz')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="acArtistList"></div>
-        </div>
-      </div>
-    </div>
-
-
-    <div class="field-group" id="trackSearchWrap" style="display:none;">
-      <div class="field">
-        <label id="trackSearchLabel">Nummer</label>
-        <div class="song-search-wrap">
-          <input type="text" id="trackSearch" placeholder="Zoek een nummer..." autocomplete="off"
-            oninput="onTrackSearch(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acTrackList');}"
-            onblur="setTimeout(()=>closeAC('acTrackList'),200)">
-          <div class="autocomplete-list" id="acTrackList"></div>
         </div>
       </div>
     </div>
@@ -953,26 +940,14 @@
 
     <div class="field-group">
       <div class="field">
-        <label>Band of artiest <span class="req">*</span></label>
+        <label for="jstArtistSearch">Nummer of artiest <span class="req">*</span></label>
         <div class="song-search-wrap">
-          <input type="text" id="jstArtistSearch" placeholder="Bijv. Metallica, Nirvana, Adele..." autocomplete="off"
-            oninput="jstOnArtistSearch(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('jstArtistAc');}"
+          <input type="text" class="nz-veld" id="jstArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
+            oninput="nzZoek('jst', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('jstArtistAc');}"
             onblur="setTimeout(()=>closeAC('jstArtistAc'),200)">
+          <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('jst')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="jstArtistAc"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="field-group" id="jstTrackWrap" style="display:none;">
-      <div class="field">
-        <label id="jstTrackLabel">Nummer</label>
-        <div class="song-search-wrap">
-          <input type="text" id="jstTrackSearch" placeholder="Zoek een nummer..." autocomplete="off"
-            oninput="jstOnTrackSearch(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('jstTrackAc');}"
-            onblur="setTimeout(()=>closeAC('jstTrackAc'),200)">
-          <div class="autocomplete-list" id="jstTrackAc"></div>
         </div>
       </div>
     </div>
@@ -1187,28 +1162,16 @@
 
     <div class="band-tegel-blok">
       <h2 class="hoofdstuk-kop">Covers</h2>
-      <p class="field-hint bb-hint">Zoek eerst een band of artiest en daarna het nummer.</p>
       <div class="field-group">
         <div class="field">
-          <label for="bcArtistSearch">Band of artiest</label>
+          <label for="bcArtistSearch">Nummer of artiest</label>
           <div class="song-search-wrap">
-            <input type="text" id="bcArtistSearch" placeholder="Bijv. Froukje, Nirvana, Adele..." autocomplete="off"
-              oninput="jstOnArtistSearch(this.value, 'bc')"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('bcArtistAc');}"
+            <input type="text" class="nz-veld" id="bcArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
+              oninput="nzZoek('bc', this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('bcArtistAc');}"
               onblur="setTimeout(()=>closeAC('bcArtistAc'),200)">
+            <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('bc')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             <div class="autocomplete-list" id="bcArtistAc"></div>
-          </div>
-        </div>
-      </div>
-      <div class="field-group" id="bcTrackWrap" style="display:none;">
-        <div class="field">
-          <label id="bcTrackLabel" for="bcTrackSearch">Nummer</label>
-          <div class="song-search-wrap">
-            <input type="text" id="bcTrackSearch" placeholder="Zoek een nummer..." autocomplete="off"
-              oninput="jstOnTrackSearch(this.value, 'bc')"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); jstSelectFirstAc('bcTrackAc');}"
-              onblur="setTimeout(()=>closeAC('bcTrackAc'),200)">
-            <div class="autocomplete-list" id="bcTrackAc"></div>
           </div>
         </div>
       </div>
@@ -1520,26 +1483,16 @@
     <div class="search-filters">
       <div class="field">
         <div class="label-rij zoek-label-rij">
-          <label for="setlistArtistSearch">Band of artiest</label>
+          <label for="setlistArtistSearch">Nummer of artiest</label>
           <button type="button" class="zoek-filters-knop" id="mmFiltersKnop" aria-expanded="false" aria-controls="mmFilterVak" onclick="toggleMmFilters()"><span id="mmFiltersTekst">Filters</span><svg class="zoek-filters-pijl" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
         <div class="song-search-wrap">
-          <input type="text" id="setlistArtistSearch" placeholder="Bijv. Metallica of Adele" autocomplete="off"
-            oninput="onSetlistArtistSearch(this.value)"
+          <input type="text" class="nz-veld" id="setlistArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
+            oninput="nzZoek('mm', this.value)"
             onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistArtistList');}"
             onblur="setTimeout(()=>closeAC('acSetlistArtistList'),200)">
+          <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('mm')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="acSetlistArtistList"></div>
-        </div>
-      </div>
-
-      <div class="field" id="setlistTrackSearchWrap" style="display:none;">
-        <label for="setlistTrackSearch" id="setlistTrackSearchLabel">Nummer</label>
-        <div class="song-search-wrap">
-          <input type="text" id="setlistTrackSearch" placeholder="Zoek een nummer" autocomplete="off"
-            oninput="onSetlistTrackSearch(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistTrackList');}"
-            onblur="setTimeout(()=>closeAC('acSetlistTrackList'),200)">
-          <div class="autocomplete-list" id="acSetlistTrackList"></div>
         </div>
       </div>
 
@@ -2573,15 +2526,15 @@
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
 <link rel="preload" href="core.js?v=20261214a" as="script">
-<link rel="preload" href="utils.js?v=20261213d" as="script">
+<link rel="preload" href="utils.js?v=20261216a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261213a" as="script">
 <link rel="preload" href="auth.js?v=20261213a" as="script">
 <link rel="preload" href="postcode.js?v=20261213a" as="script">
 <link rel="preload" href="wizard.js?v=20261213a" as="script">
 <link rel="preload" href="ouder.js?v=20261118a" as="script">
-<link rel="preload" href="search.js?v=20261213b" as="script">
-<link rel="preload" href="musicians.js?v=20261215a" as="script">
-<link rel="preload" href="bands.js?v=20261213b" as="script">
+<link rel="preload" href="search.js?v=20261216a" as="script">
+<link rel="preload" href="musicians.js?v=20261216a" as="script">
+<link rel="preload" href="bands.js?v=20261216a" as="script">
 <link rel="preload" href="messages.js?v=20261207a" as="script">
 <link rel="preload" href="push.js?v=20261213a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
@@ -2604,15 +2557,15 @@
   }
 </script>
 <script src="core.js?v=20261214a"></script>
-<script src="utils.js?v=20261213d"></script>
+<script src="utils.js?v=20261216a"></script>
 <script src="veiligheid.js?v=20261213a"></script>
 <script src="auth.js?v=20261213a"></script>
 <script src="postcode.js?v=20261213a"></script>
 <script src="wizard.js?v=20261213a"></script>
 <script src="ouder.js?v=20261118a"></script>
-<script src="search.js?v=20261213b"></script>
-<script src="musicians.js?v=20261215a"></script>
-<script src="bands.js?v=20261213b"></script>
+<script src="search.js?v=20261216a"></script>
+<script src="musicians.js?v=20261216a"></script>
+<script src="bands.js?v=20261216a"></script>
 <script src="messages.js?v=20261207a"></script>
 <script src="push.js?v=20261213a"></script>
 <script src="modals-shared.js?v=20261116a"></script>

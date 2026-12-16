@@ -1388,8 +1388,6 @@ function bandCardHTML(b) {
 
 
 let setlistWantedSongs = [];
-let selectedSetlistArtist = null;
-let setlistItunesSearchTimeout = null;
 let filterSetlistInstruments = [];
 
 
@@ -1483,6 +1481,8 @@ function initSetlistSearchFilters() {
 
 
 
+
+
 function mmKruisHTML(actie, label) {
   return `<button type="button" class="song-remove" onclick="event.stopPropagation(); ${actie}" title="Verwijderen" aria-label="${escHtml(label)}">${RIJ_KRUIS}</button>`;
 }
@@ -1491,8 +1491,8 @@ function renderSetlistSongsList() {
   list.hidden = !setlistWantedSongs.length;
   list.innerHTML = setlistWantedSongs.map((s, i) => `
     <div class="mm-nummer-rij">
-      ${nummerTekstHTML(s.artist, s.title || 'Alle nummers')}
-      ${mmKruisHTML(`removeSetlistSong(${i})`, `Verwijder ${s.title || s.artist}`)}
+      ${nummerTekstHTML(s.artist, s.title)}
+      ${mmKruisHTML(`removeSetlistSong(${i})`, `Verwijder ${s.title}`)}
     </div>`).join('');
   mmSetlijstTekenen();
 }
@@ -1500,22 +1500,13 @@ function renderSetlistSongsList() {
 
 function setlistNummerErbij(title, artist) {
   if (setlistWantedSongs.find(s => s.title === title && s.artist === artist)) return false;
-
-
-  const alleenArtiest = setlistWantedSongs.findIndex(s => !s.title && s.artist === artist);
-  if (alleenArtiest !== -1) setlistWantedSongs.splice(alleenArtiest, 1);
   setlistWantedSongs.push({ title, artist });
   return true;
 }
 
 function addSetlistSong(title, artist) {
   if (!setlistNummerErbij(title, artist)) return;
-  document.getElementById('setlistArtistSearch').value = '';
-  document.getElementById('setlistTrackSearch').value = '';
-  document.getElementById('setlistTrackSearchWrap').style.display = 'none';
-  closeAC('acSetlistTrackList');
-  closeAC('acSetlistArtistList');
-  selectedSetlistArtist = null;
+  nzLeeg('mm');
   renderSetlistSongsList();
   setTimeout(() => document.getElementById('setlistArtistSearch').focus(), 0);
   runSetlistSearch();
@@ -1603,80 +1594,9 @@ function mmSetlijstKies(i) {
   runSetlistSearch();
 }
 
-
-async function onSetlistArtistSearch(q) {
-  const ac = document.getElementById('acSetlistArtistList');
-  clearTimeout(setlistItunesSearchTimeout);
-  const nr = artiestVraagStart(ac);
-  if (q.length < 2) { ac.classList.remove('open'); return; }
-
-  ac.innerHTML = '<div class="ac-item"><span>Zoeken...</span></div>';
-  ac.classList.add('open');
-
-  const cacheKey = q.toLowerCase();
-  if (itunesArtistCache.has(cacheKey)) {
-    renderArtistResults(ac, itunesArtistCache.get(cacheKey), q, 'selectSetlistArtist');
-    return;
-  }
-
-  setlistItunesSearchTimeout = setTimeout(async () => {
-    try {
-      const artists = await itunesArtiestenOphalen(q);
-      itunesArtistCache.set(cacheKey, artists);
-      if (!artiestVraagNogActueel(ac, nr)) return;
-      renderArtistResults(ac, artists, q, 'selectSetlistArtist');
-    } catch(e) {
-      logCaught('onSetlistArtistSearch', e);
-      if (artiestVraagNogActueel(ac, nr)) ac.innerHTML = AC_FOUT_HTML;
-    }
-  }, 400);
-}
-
-function selectSetlistArtist(id, name) {
-  selectedSetlistArtist = { id, name };
-  document.getElementById('setlistArtistSearch').value = name;
-  closeAC('acSetlistArtistList');
-  const wrap = document.getElementById('setlistTrackSearchWrap');
-
-  wrap.style.display = '';
-
-  document.getElementById('setlistTrackSearchLabel').textContent = `Nummer van ${name}`;
-  document.getElementById('setlistTrackSearch').value = '';
-  closeAC('acSetlistTrackList');
-
-
-  if (!setlistWantedSongs.find(x => x.artist === name)) {
-    setlistWantedSongs.push({ title: '', artist: name });
-    renderSetlistSongsList();
-    runSetlistSearch();
-  }
-}
-
-
-
-async function onSetlistTrackSearch(q) {
-  const ac = document.getElementById('acSetlistTrackList');
-  if (!selectedSetlistArtist) return;
-  if (q.length < 1) { ac.classList.remove('open'); return; }
-
-  ac.innerHTML = '<div class="ac-item"><span>Zoeken...</span></div>';
-  ac.classList.add('open');
-
-  try {
-    const songs = await fetchArtistSongs(selectedSetlistArtist.id);
-    renderTrackResults(ac, songs, q, selectedSetlistArtist, 'addSetlistSong', setlistWantedSongs);
-  } catch(e) {
-    logCaught('onSetlistTrackSearch', e);
-    ac.innerHTML = AC_FOUT_HTML;
-  }
-}
-
 function resetSetlistSearch() {
   setlistWantedSongs = [];
-  selectedSetlistArtist = null;
-  document.getElementById('setlistArtistSearch').value = '';
-  document.getElementById('setlistTrackSearch').value = '';
-  document.getElementById('setlistTrackSearchWrap').style.display = 'none';
+  nzLeeg('mm');
 
 
   filterSetlistInstruments = [];
@@ -1692,7 +1612,7 @@ function resetSetlistSearch() {
 async function runSetlistSearch(straalOverride, sprongVan, songVooraf) {
   const seq = ++setlistSearchSeq;
   const resultsEl = document.getElementById('setlistSearchResults');
-  if (!setlistWantedSongs.length) { showToast('Kies minimaal één band of artiest.'); return; }
+  if (!setlistWantedSongs.length) return;
   if (straalOverride === undefined) setlistVerruimd = null;
 
   if (!resultsEl.innerHTML.trim()) ladenTonen(resultsEl);

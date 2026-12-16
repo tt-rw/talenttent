@@ -1444,25 +1444,11 @@ async function saveWatSpeelJe() {
 
 
 
-
-
 let jstSongs = [];
 let jstSnapshot = null;
-let jstSearchTimeout = null;
 
 
 
-
-
-
-
-const songArtiest = { jst: null, bc: null };
-const SONG_DOEL = {
-  jst: { lijst: () => jstSongs, kies: 'jstAddSong' },
-  bc:  { lijst: () => bcCovers, kies: 'bcAddCover' }
-};
-const jstArtistCache = new Map();
-const jstTrackCache = new Map();
 
 
 
@@ -1477,7 +1463,7 @@ async function openJeSetlist() {
   tegelLadenKlaar('jeSetlist');
   const data = r.data;
   jstSongs = (data.musician_songs || []).map(s => ({ title: s.song_title, artist: s.song_artist, level: s.mastery_level }));
-  songZoekLeeg('jst');
+  nzLeeg('jst');
   clearFieldErrors(document.getElementById('jeSetlistScreen'));
   jstRenderSongs();
   jstSnapshot = jstFieldSnapshot();
@@ -1485,111 +1471,10 @@ async function openJeSetlist() {
   jstSongs.forEach(s => voorproefOphalen(() => jstSongs, s.title, s.artist, jstRenderSongs));
 }
 
-function jstSelectFirstAc(id) {
-  const list = document.getElementById(id);
-  if (!list || !list.classList.contains('open')) return;
-  const first = list.querySelector('.ac-item[onmousedown]');
-  if (first && first.onmousedown) first.onmousedown();
-}
-
-async function jstOnArtistSearch(q, p = 'jst') {
-  const ac = document.getElementById(p + 'ArtistAc');
-  clearTimeout(jstSearchTimeout);
-  const nr = artiestVraagStart(ac);
-  if (q.trim().length < 2) { ac.classList.remove('open'); return; }
-  ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted);">Zoeken...</span></div>';
-  ac.classList.add('open');
-  const cacheKey = q.trim().toLowerCase();
-  if (jstArtistCache.has(cacheKey)) {
-    jstRenderArtistResults(ac, jstArtistCache.get(cacheKey), p);
-    return;
-  }
-  jstSearchTimeout = setTimeout(async () => {
-    try {
-      const artists = await itunesArtiestenOphalen(q);
-      jstArtistCache.set(cacheKey, artists);
-      if (!artiestVraagNogActueel(ac, nr)) return;
-      jstRenderArtistResults(ac, artists, p);
-    } catch (e) {
-      logCaught('jstOnArtistSearch', e);
-      if (artiestVraagNogActueel(ac, nr)) ac.innerHTML = AC_FOUT_HTML;
-    }
-  }, 400);
-}
-function jstRenderArtistResults(ac, artists, p = 'jst') {
-  if (!artists.length) {
-    ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted);">Geen artiesten gevonden</span></div>';
-    return;
-  }
-  ac.innerHTML = artists.map(a => `
-    <div class="ac-item" onmousedown="jstSelectArtist('${jsAttr(a.artistId)}','${jsAttr(a.artistName)}'${p === 'jst' ? '' : `,'${p}'`})">
-      ${escHtml(a.artistName)}${a.primaryGenreName ? ` <span style="color:var(--muted);font-size:11px;">(${escHtml(a.primaryGenreName)})</span>` : ''}
-    </div>`).join('');
-}
-function jstSelectArtist(id, name, p = 'jst') {
-  songArtiest[p] = { id, name };
-  document.getElementById(p + 'ArtistSearch').value = name;
-  closeAC(p + 'ArtistAc');
-  const wrap = document.getElementById(p + 'TrackWrap');
-  wrap.style.display = '';
-  document.getElementById(p + 'TrackLabel').textContent = 'Nummer van ' + name;
-  document.getElementById(p + 'TrackSearch').value = '';
-  document.getElementById(p + 'TrackSearch').focus();
-  closeAC(p + 'TrackAc');
-}
-function jstFetchArtistSongs(artistId) { return itunesNummersOphalen(jstTrackCache, artistId); }
-async function jstOnTrackSearch(q, p = 'jst') {
-  const ac = document.getElementById(p + 'TrackAc');
-  if (!songArtiest[p]) return;
-  if (!q.length) { ac.classList.remove('open'); return; }
-  ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted);">Zoeken...</span></div>';
-  ac.classList.add('open');
-  try {
-    const songs = await jstFetchArtistSongs(songArtiest[p].id);
-    jstRenderTrackResults(ac, songs, q, p);
-  } catch (e) {
-    logCaught('jstOnTrackSearch', e);
-    ac.innerHTML = AC_FOUT_HTML;
-  }
-}
-function jstRenderTrackResults(ac, songs, q, p = 'jst') {
-  const qLower = q.toLowerCase();
-  const artiest = songArtiest[p];
-  const al = SONG_DOEL[p].lijst();
-  const seen = new Set();
-  const results = (songs || [])
-    .filter(r => {
-      const title = r.trackName;
-      if (!title) return false;
-      if (!title.toLowerCase().includes(qLower)) return false;
-      const key = title.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      if (al.find(s => s.title.toLowerCase() === title.toLowerCase() && s.artist.toLowerCase() === artiest.name.toLowerCase())) return false;
-      return true;
-    })
-    .slice(0, 8);
-  if (!results.length) {
-    ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted);">Geen nummers gevonden</span></div>';
-    return;
-  }
-  ac.innerHTML = results.map(r => `
-    <div class="ac-item" onmousedown="${SONG_DOEL[p].kies}('${jsAttr(r.trackName)}','${jsAttr(artiest.name)}')">${escHtml(r.trackName)}</div>`).join('');
-}
-
-function songZoekLeeg(p) {
-  document.getElementById(p + 'ArtistSearch').value = '';
-  document.getElementById(p + 'TrackSearch').value = '';
-  document.getElementById(p + 'TrackWrap').style.display = 'none';
-  closeAC(p + 'TrackAc');
-  closeAC(p + 'ArtistAc');
-  songArtiest[p] = null;
-}
-
 function jstAddSong(title, artist) {
   if (jstSongs.find(s => s.title === title && s.artist === artist)) return;
   jstSongs.push({ title, artist, level: null });
-  songZoekLeeg('jst');
+  nzLeeg('jst');
   jstRenderSongs();
   voorproefOphalen(() => jstSongs, title, artist, jstRenderSongs);
 }

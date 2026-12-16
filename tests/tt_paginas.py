@@ -11,7 +11,7 @@ Elke pagina is index.html met alleen deze verschillen: titel, beschrijving,
 canonical en de kaartjes voor delen (og, twitter); data-instrument op
 #view-landing (core.js: landingVast(), geen wisselen); het woord en de regel
 onder de foto. Eén bron: wijzigt index.html, dan maakt dit script de pagina's
-opnieuw. Monitor A16 en testblok 197 zakken als een pagina afwijkt.
+opnieuw. Monitor A16 en testblok 196 zakken als een pagina afwijkt.
 
 Gebruik:
   python3 tests/tt_paginas.py <map>            # maakt de pagina's in <map>
