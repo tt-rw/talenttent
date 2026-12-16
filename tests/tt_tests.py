@@ -25126,8 +25126,8 @@ def blok_tt109_zoekveld():
               for r in uit.values()), json.dumps({k: r["rijen"] for k, r in uit.items()})[:600])
     check("een tik op een nummer zet het op de lijst; het veld is daarna leeg, zonder kruisje",
           all(r["erbij"] == 1 and r["leegNaKeuze"] for r in uit.values()), j[:600])
-    check("'wonderwall': geen artiest bovenaan, geen dubbel, geen remaster",
-          all(r["wonderwall"] == ["Wonderwall Oasis", "Wonderwall Ryan Adams"] for r in uit.values()), json.dumps({k: r["wonderwall"] for k, r in uit.items()})[:600])
+    check("'wonderwall': geen artiest bovenaan, geen dubbel, geen remaster, geen cover (TT-752: Ryan Adams valt weg)",
+          all(r["wonderwall"] == ["Wonderwall Oasis"] for r in uit.values()), json.dumps({k: r["wonderwall"] for k, r in uit.items()})[:600])
     check("het kruisje wist het zoekwoord, sluit de lijst en laat het veld actief",
           all(r["gewist"] for r in uit.values()), j[:600])
     check("een tik op de artiest: zijn naam in het veld, zijn nummers eronder, het veld blijft actief",
@@ -25136,6 +25136,138 @@ def blok_tt109_zoekveld():
           json.dumps({k: r["artiest"] for k, r in uit.items()})[:600])
     check("geen horizontale schuif en geen paginafouten in blok 197",
           all(not r["schuif"] and not r["fouten"] for r in uit.values()), json.dumps({k: [r["schuif"], r["fouten"][:1]] for k, r in uit.items()})[:600])
+
+
+def blok_tt752_zoeklijst():
+    # TT-752 (besluiten Ronald 16-12-2026): "ad 1. ja, kijk inderdaad naar spotify.
+    # ad 2. ja, alles wat je kunt doen om spotify te evenaren is meegenomen. ...
+    # ad 3. ja, niemand zal op zoek zijn naar coverbands. ad 4. ja, check wel dat er
+    # altijd een resultaat overblijft." De lijst blijft staan als het toetsenbord
+    # weggaat; half getypt vindt het nummer; per titel het origineel; mixen weg.
+    import urllib.parse
+    print("\nBlok 198 — nummers zoeken als Spotify, lijst blijft staan (TT-752)")
+    stub_js = open(STUB, encoding="utf-8").read()
+    ZOEK = {
+        "megadeth symp": [("Megadeth", "The Skull Beneath the Skin"), ("Megadeth", "New World Order")],
+        "megadeth": [("Megadeth", "Symphony of Destruction"), ("Megadeth", "Peace Sells"),
+                     ("Megadeth", "Holy Wars...The Punishment Due (2004 Remix)"), ("Megadeth", "Holy Wars... The Punishment Due")],
+        "symphony of destruction": [("Kai Schumacher", "Symphony of Destruction"), ("Megadeth", "Symphony of Destruction"),
+                                    ("Nightwish", "Symphony of Destruction"), ("Megadeth", "Symphony of Destruction (The Gristle Mix)"),
+                                    ("Megadeth", "Symphony of Destruction [Clean]"), ("Steve 'n' Seagulls", "Symphony of Destruction"),
+                                    ("Megadeth", "Symphony of Destruction (Demo)")],
+        "megadeth sym of dest": [],
+        "toto africa": [("Karaoke Hits", "Africa (Karaoke Version)"), ("Made Famous by Toto", "Africa")],
+        "xyz": [("Band X", "Iets anders")],
+    }
+    LOOKUP = ["Symphony of Destruction", "À Tout le Monde", "Symphony of Destruction (Live)", "Sweating Bullets"]
+    vragen = []
+    def itunes(route):
+        u = urllib.parse.urlparse(route.request.url); q = urllib.parse.parse_qs(u.query)
+        vragen.append(u.path.rsplit("/", 1)[-1] + ":" + (q.get("term") or q.get("id"))[0])
+        if u.path.endswith("/lookup"):
+            body = {"results": [{"wrapperType": "artist"}] + [{"wrapperType": "track", "trackName": t} for t in LOOKUP]}
+        else:
+            body = {"results": [{"wrapperType": "track", "trackName": t, "artistName": a, "artistId": 9 if a == "Megadeth" else 10,
+                                 "primaryGenreName": "Metal"} for a, t in ZOEK.get(q["term"][0].lower(), [])]}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+    VERWACHT = {
+        "megadeth symp": ["Megadeth Artiest · Metal", "Symphony of Destruction Megadeth"],
+        "symphony of destruction": ["Symphony of Destruction Megadeth"],
+        "megadeth sym of dest": ["Megadeth Artiest · Metal", "Symphony of Destruction Megadeth"],
+        "megadeth": ["Megadeth Artiest · Metal", "Symphony of Destruction Megadeth", "Peace Sells Megadeth", "Holy Wars...The Punishment Due Megadeth"],
+        "toto africa": ["Africa Made Famous by Toto"],
+        "xyz": ["Iets anders Band X"],
+    }
+    PLEK = {
+        "aanmelding": ("artistSearch", "acArtistList", False, "() => { showView('register'); goTo(2); }", "state.songs"),
+        "Je setlist": ("jstArtistSearch", "jstArtistAc", True, "() => { showView('profieltegels'); setTimeout(() => openTegelScreen('jeSetlist'), 300); }", "jstSongs"),
+        "covers": ("bcArtistSearch", "bcArtistAc", True, "() => { openBandTegels('b1'); setTimeout(() => openTegelScreen('bandMuziek'), 300); }", "bcCovers"),
+        "Mix & Match": ("setlistArtistSearch", "acSetlistArtistList", True, "() => { showView('search'); openZoekScherm('mixmatch'); setSetlistSoort('muzikanten'); }", "setlistWantedSongs"),
+    }
+    uit = {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for naam, (veld, ac, ingelogd, openen, lijst) in PLEK.items():
+            for breed in (360, 390):
+                js = stub_js + ("\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n"
+                                "window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instruments: m.musician_instruments || [], musician_genres: m.musician_genres || [], musician_songs: m.musician_songs || [], musician_media: m.musician_media || [] }));\n" if ingelogd else "")
+                ctx = browser.new_context(viewport={"width": breed, "height": 844}, is_mobile=True, has_touch=True)
+                ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                pg = ctx.new_page(); fouten = []
+                pg.on("pageerror", lambda e: fouten.append(str(e)))
+                pg.route("**/supabase.js*", (lambda body: lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))(js))
+                pg.route("**/itunes.apple.com/**", itunes)
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+                if ingelogd: pg.evaluate("() => { hasOwnProfile = true; myMusicianId = 'm1'; }")
+                pg.evaluate(openen); pg.wait_for_timeout(1300)
+                t = f"{naam} {breed}"
+                rijen = lambda: pg.eval_on_selector_all(f"#{ac}.open .ac-item", "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+                r = {"zoek": {}}
+                for woord in VERWACHT:
+                    pg.tap(f"#{veld}"); pg.fill(f"#{veld}", ""); pg.type(f"#{veld}", woord, delay=10); pg.wait_for_timeout(900)
+                    r["zoek"][woord] = rijen()
+                # Het toetsenbord gaat weg: het scherm groeit weer en de app haalt
+                # de cursor uit het veld (TT-581). De lijst blijft staan.
+                pg.tap(f"#{veld}"); pg.fill(f"#{veld}", ""); pg.type(f"#{veld}", "megadeth", delay=10); pg.wait_for_timeout(900)
+                pg.set_viewport_size({"width": breed, "height": 500}); pg.wait_for_timeout(200)
+                pg.set_viewport_size({"width": breed, "height": 844}); pg.wait_for_timeout(200)
+                pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.wait_for_timeout(400)
+                r["naToetsenbord"] = {"focus": pg.evaluate("document.activeElement.id"), "rijen": rijen()}
+                n0 = pg.evaluate(f"{lijst}.length")
+                pg.tap(f"#{ac} .ac-item >> nth=1"); pg.wait_for_timeout(400)
+                r["kiesNaToetsenbord"] = pg.evaluate(f"{lijst}.length") - n0
+                pg.tap(f"#{veld}"); pg.type(f"#{veld}", "megadeth", delay=10); pg.wait_for_timeout(900)
+                pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(300)
+                r["openVoorTik"] = pg.is_visible(f"#{ac}.open")
+                kop = pg.evaluate("(() => { const k = [...document.querySelectorAll('.app-topbar')].find(x => x.getClientRects().length); const b = k ? k.getBoundingClientRect() : null; return b ? [Math.round(b.left + 8), Math.round(b.top + b.height / 2)] : [4, 4]; })()")
+                pg.touchscreen.tap(kop[0], kop[1]); pg.wait_for_timeout(300)
+                r["dichtNaTikBuiten"] = not pg.is_visible(f"#{ac}.open")
+                r["fouten"] = fouten
+                uit[t] = r
+                ctx.close()
+        # De andere suggestielijsten (plaats en Naam muzikant) volgen dezelfde regel.
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page(); fouten2 = []
+        pg.on("pageerror", lambda e: fouten2.append(str(e)))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+        overig = {}
+        for lijstId, veldId in (("acFilterCityList", "filterCity"), ("acFilterSetlistCityList", "filterSetlistCity"), ("acGedeeldNaamList", "gedeeldNaam")):
+            overig[lijstId] = pg.evaluate(f"""() => {{ const l = document.getElementById('{lijstId}'), v = document.getElementById('{veldId}');
+                const blijft = !v.hasAttribute('onblur');
+                l.innerHTML = '<div class="ac-item">x</div>'; l.classList.add('open');
+                v.dispatchEvent(new FocusEvent('blur')); const naBlur = l.classList.contains('open');
+                l.firstChild.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }})); const naTikIn = l.classList.contains('open');
+                document.body.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }})); const naTikBuiten = !l.classList.contains('open');
+                l.classList.add('open'); document.getElementById('artistSearch').dispatchEvent(new FocusEvent('focusin', {{ bubbles: true }}));
+                return [blijft, naBlur, naTikIn, naTikBuiten, !l.classList.contains('open')]; }}""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = json.dumps(uit, ensure_ascii=False)
+    check("half getypt vindt het nummer: 'megadeth symp' en 'megadeth sym of dest' tonen Megadeth en Symphony of Destruction, op de vier plekken, 360 en 390",
+          all(r["zoek"]["megadeth symp"] == VERWACHT["megadeth symp"] and r["zoek"]["megadeth sym of dest"] == VERWACHT["megadeth sym of dest"] for r in uit.values()),
+          json.dumps({k: [r["zoek"]["megadeth symp"], r["zoek"]["megadeth sym of dest"]] for k, r in uit.items()}, ensure_ascii=False)[:600])
+    check("'symphony of destruction': alleen het origineel van Megadeth, geen covers, geen mix, geen clean",
+          all(r["zoek"]["symphony of destruction"] == VERWACHT["symphony of destruction"] for r in uit.values()),
+          json.dumps({k: r["zoek"]["symphony of destruction"] for k, r in uit.items()}, ensure_ascii=False)[:600])
+    check("'megadeth': de artiest bovenaan; een remix en dezelfde titel met andere spaties zijn één regel",
+          all(r["zoek"]["megadeth"] == VERWACHT["megadeth"] for r in uit.values()),
+          json.dumps({k: r["zoek"]["megadeth"] for k, r in uit.items()}, ensure_ascii=False)[:600])
+    check("er blijft altijd een resultaat over: karaoke-artiest weg, maar niet alles; niets passend geeft de ruimere lijst",
+          all(r["zoek"]["toto africa"] == VERWACHT["toto africa"] and r["zoek"]["xyz"] == VERWACHT["xyz"] for r in uit.values()),
+          json.dumps({k: [r["zoek"]["toto africa"], r["zoek"]["xyz"]] for k, r in uit.items()}, ensure_ascii=False)[:600])
+    check("het toetsenbord weg: de lijst blijft staan, met dezelfde rijen; een tik op een nummer zet het op de lijst",
+          all(r["naToetsenbord"]["focus"] != veld and r["naToetsenbord"]["rijen"] == VERWACHT["megadeth"] and r["kiesNaToetsenbord"] == 1
+              for (veld, *_), r in zip([PLEK[k.rsplit(' ', 1)[0]] for k in uit], uit.values())), j[:600])
+    check("een tik buiten het veld en de lijst sluit de lijst",
+          all(r["openVoorTik"] and r["dichtNaTikBuiten"] for r in uit.values()), j[:600])
+    check("plaats (Muzikanten, Mix & Match) en Naam muzikant: geen sluiten bij het verlaten van het veld; open na blur en na een tik in de lijst; dicht na een tik of focus buiten",
+          all(v == [True, True, True, True, True] for v in overig.values()), json.dumps(overig))
+    check("geen paginafouten in blok 198", all(not r["fouten"] for r in uit.values()) and not fouten2,
+          json.dumps({k: r["fouten"][:1] for k, r in uit.items()})[:400] + str(fouten2[:1]))
 
 BLOKKEN = [
     blok1_statisch,
@@ -25232,6 +25364,7 @@ BLOKKEN = [
     blok_groep_b,
     blok_tt472_paginas,
     blok_tt109_zoekveld,
+    blok_tt752_zoeklijst,
 ]
 
 

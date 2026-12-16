@@ -903,6 +903,18 @@ function closeAC(id) {
 
 
 
+
+
+function acSluitBuiten(e) {
+  document.querySelectorAll('.autocomplete-list.open').forEach(l => {
+    if (!l.parentElement.contains(e.target)) l.classList.remove('open');
+  });
+}
+document.addEventListener('pointerdown', acSluitBuiten, true);
+document.addEventListener('focusin', acSluitBuiten, true);
+
+
+
 function selectFirstAC(listId) {
   const list = document.getElementById(listId);
   if (!list || !list.classList.contains('open')) return;
@@ -954,7 +966,9 @@ async function itunesNummersOphalen(artistId, naam) {
 
 
 
-const NZ_VERSIE = '(live|remaster|remastered|radio edit|single version|album version|edit|unplugged|acoustic|demo|mono|stereo|deluxe|bonus|version)';
+
+
+const NZ_VERSIE = '(live|remaster|remastered|radio edit|single version|album version|edit|unplugged|acoustic|demo|mono|stereo|deluxe|bonus|version|mix|remix|remixed|clean|explicit|instrumental|karaoke|cover|slowed|sped up)';
 const NZ_HAAKJES = new RegExp('\\s*[\\(\\[][^\\)\\]]*\\b' + NZ_VERSIE + '\\b[^\\)\\]]*[\\)\\]]', 'ig');
 const NZ_STREEP = new RegExp('\\s+-\\s+[^-]*\\b' + NZ_VERSIE + '\\b.*$', 'i');
 function nzSchoneTitel(t) {
@@ -983,13 +997,13 @@ function nzZoek(p, q) {
   ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Zoeken...</span></div>';
   ac.classList.add('open');
   const sleutel = woord.toLowerCase();
-  const tonen = nummers => nzTonen(p, ac, nzArtiestBij(nummers, sleutel), nummers);
+  const tonen = u => nzTonen(p, ac, u.artiest, u.nummers);
   if (nzZoekCache.has(sleutel)) { tonen(nzZoekCache.get(sleutel)); return; }
   nzWacht[p] = setTimeout(async () => {
     try {
-      const nummers = await itunesNummersZoeken(woord);
-      nzZoekCache.set(sleutel, nummers);
-      if (artiestVraagNogActueel(ac, nr)) tonen(nummers);
+      const uitslag = await nzUitslag(woord);
+      nzZoekCache.set(sleutel, uitslag);
+      if (artiestVraagNogActueel(ac, nr)) tonen(uitslag);
     } catch (e) {
       logCaught('nzZoek', e);
       if (artiestVraagNogActueel(ac, nr)) ac.innerHTML = AC_FOUT_HTML;
@@ -999,9 +1013,100 @@ function nzZoek(p, q) {
 
 
 
+
+
+
+
+
+
+function nzNorm(t) {
+  return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+const NZ_NEP_ARTIEST = /karaoke|tribute|made famous|in the style of|\bcovers?\b/i;
+function nzPast(tekst, woorden) {
+  const w = nzNorm(tekst).split(' ');
+  return woorden.every(q => w.some(x => x.startsWith(q)));
+}
+function nzSchiften(ruw, woorden) {
+  const echt = ruw.filter(n => !NZ_NEP_ARTIEST.test(n.artist));
+  const basis = echt.length ? echt : ruw;
+  return { basis, passend: basis.filter(n => nzPast(n.title + ' ' + n.artist, woorden)) };
+}
+
+
+
+
 function nzArtiestBij(nummers, sleutel) {
-  const n = nummers.find(x => x.artist.toLowerCase().includes(sleutel));
-  return n ? { id: n.artistId, naam: n.artist, genre: n.genre } : null;
+  let best = null;
+  for (const n of nummers) {
+    const a = nzNorm(n.artist);
+    if (a && sleutel.startsWith(a + ' ') && (!best || a.length > best.a.length)) best = { n, a };
+  }
+  if (best) return { id: best.n.artistId, naam: best.n.artist, genre: best.n.genre, rest: sleutel.slice(best.a.length).trim() };
+  const n = nummers.find(x => nzNorm(x.artist).startsWith(sleutel));
+  return n ? { id: n.artistId, naam: n.artist, genre: n.genre, rest: '' } : null;
+}
+
+
+
+function nzKern(t) {
+  const k = nzNorm(t.replace(/\s*[\(\[\{][^\)\]\}]*[\)\]\}]/g, '').replace(/\s+-\s+.*$/, '')
+    .replace(/\s+(feat\.?|ft\.|featuring)\s.*$/i, ''));
+  return k || nzNorm(t);
+}
+
+
+
+
+
+
+
+
+function nzOrigineel(nummers, artiest) {
+  const eigen = artiest ? nzNorm(artiest.naam) : null;
+  const tel = new Map(), artiesten = new Map();
+  for (const n of nummers) {
+    const t = nzKern(n.title), a = nzNorm(n.artist);
+    tel.set(t + '|' + a, (tel.get(t + '|' + a) || 0) + 1);
+    if (!artiesten.has(t)) artiesten.set(t, []);
+    if (!artiesten.get(t).includes(a)) artiesten.get(t).push(a);
+  }
+  const houden = new Set();
+  for (const [t, lijst] of artiesten) {
+    const n = a => tel.get(t + '|' + a);
+    let leider = lijst.includes(eigen) ? eigen : lijst[0];
+    if (leider !== eigen && n(leider) === 1) leider = lijst.find(a => n(a) >= 3) || leider;
+    lijst.forEach(a => { if (a === leider || (leider !== eigen && n(a) >= n(leider))) houden.add(t + '|' + a); });
+  }
+  const beste = new Map();
+  for (const n of nummers) {
+    const k = nzKern(n.title) + '|' + nzNorm(n.artist);
+    if (!houden.has(k)) continue;
+    const titel = nzSchoneTitel(n.title), nu = beste.get(k);
+    if (!nu || titel.length < nu.title.length) beste.set(k, Object.assign({}, n, { title: titel }));
+  }
+  return [...beste.values()];
+}
+
+async function nzUitslag(woord) {
+  const sleutel = nzNorm(woord);
+  const woorden = sleutel.split(' ').filter(Boolean);
+  let { basis, passend } = nzSchiften(await itunesNummersZoeken(woord), woorden);
+
+
+  if (!passend.length && woorden.length > 1) {
+    const tweede = nzSchiften(await itunesNummersZoeken(woorden[0]), woorden);
+    if (tweede.passend.length) ({ basis, passend } = tweede);
+  }
+  let nummers = passend.length ? passend : basis;
+  const artiest = nzArtiestBij(nummers, sleutel);
+  if (artiest && artiest.rest) {
+    const rest = artiest.rest.split(' ');
+    const eigen = (await itunesNummersOphalen(artiest.id, artiest.naam)).filter(n => nzPast(n.title, rest));
+    nummers = eigen.concat(nummers);
+  }
+  return { artiest, nummers: nzOrigineel(nummers, artiest) };
 }
 
 function nzTonen(p, ac, artiest, nummers) {
@@ -1010,7 +1115,7 @@ function nzTonen(p, ac, artiest, nummers) {
   const rijen = [];
   for (const n of nummers) {
     const title = nzSchoneTitel(n.title);
-    const sleutel = n.artist.toLowerCase() + '|' + title.toLowerCase();
+    const sleutel = nzNorm(n.artist) + '|' + nzKern(title);
     if (gezien.has(sleutel)) continue;
     gezien.add(sleutel);
     if (al.find(s => (s.title || '').toLowerCase() === title.toLowerCase() && (s.artist || '').toLowerCase() === n.artist.toLowerCase())) continue;
@@ -1049,7 +1154,7 @@ async function nzKiesArtiest(p, ev) {
   ac.innerHTML = '<div class="ac-item"><span style="color:var(--muted)">Zoeken...</span></div>';
   ac.classList.add('open');
   try {
-    const nummers = await itunesNummersOphalen(artiest.id, artiest.naam);
+    const nummers = nzOrigineel(await itunesNummersOphalen(artiest.id, artiest.naam), artiest);
     if (artiestVraagNogActueel(ac, nr)) nzTonen(p, ac, artiest, nummers);
   } catch (e) {
     logCaught('nzKiesArtiest', e);

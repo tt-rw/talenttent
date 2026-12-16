@@ -601,8 +601,7 @@
         <div class="song-search-wrap">
           <input type="text" class="nz-veld" id="artistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
             oninput="nzZoek('wiz', this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acArtistList');}"
-            onblur="setTimeout(()=>closeAC('acArtistList'),200)">
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acArtistList');}">
           <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('wiz')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="acArtistList"></div>
         </div>
@@ -944,8 +943,7 @@
         <div class="song-search-wrap">
           <input type="text" class="nz-veld" id="jstArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
             oninput="nzZoek('jst', this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('jstArtistAc');}"
-            onblur="setTimeout(()=>closeAC('jstArtistAc'),200)">
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('jstArtistAc');}">
           <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('jst')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="jstArtistAc"></div>
         </div>
@@ -1168,8 +1166,7 @@
           <div class="song-search-wrap">
             <input type="text" class="nz-veld" id="bcArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
               oninput="nzZoek('bc', this.value)"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('bcArtistAc');}"
-              onblur="setTimeout(()=>closeAC('bcArtistAc'),200)">
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('bcArtistAc');}">
             <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('bc')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             <div class="autocomplete-list" id="bcArtistAc"></div>
           </div>
@@ -1307,8 +1304,7 @@
             <label for="filterCity">Plaats</label>
             <input type="text" id="filterCity" placeholder="Bijv. Den Haag of 2511" autocomplete="off"
               oninput="onCitySearchInput(this.value,'acFilterCityList'); scheduleMusicianAutoSearch(); scheduleSearchCityStatus('filterCity','filterCityStatus');"
-              onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterCityList'); runSearch(); })"
-              onblur="setTimeout(()=>closeAC('acFilterCityList'),200)">
+              onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterCityList'); runSearch(); })">
             <span id="filterCityStatus" class="plaats-achter" aria-live="polite"></span>
             <div class="autocomplete-list" id="acFilterCityList"></div>
           </div>
@@ -1458,8 +1454,7 @@
         <div class="song-search-wrap">
           <input type="text" id="gedeeldNaam" placeholder="Bijv. Sanne" autocomplete="off"
             oninput="onGedeeldNaamInput(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acGedeeldNaamList');}"
-            onblur="setTimeout(()=>closeAC('acGedeeldNaamList'),200)">
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acGedeeldNaamList');}">
           <div class="autocomplete-list" id="acGedeeldNaamList"></div>
         </div>
       </div>
@@ -1489,8 +1484,7 @@
         <div class="song-search-wrap">
           <input type="text" class="nz-veld" id="setlistArtistSearch" placeholder="Bijv. Wonderwall of Metallica" autocomplete="off"
             oninput="nzZoek('mm', this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistArtistList');}"
-            onblur="setTimeout(()=>closeAC('acSetlistArtistList'),200)">
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); selectFirstAC('acSetlistArtistList');}">
           <button type="button" class="nz-wis" aria-label="Zoekwoord wissen" onmousedown="event.preventDefault()" onclick="nzWis('mm')"><svg viewBox="4.75 4.75 14.5 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <div class="autocomplete-list" id="acSetlistArtistList"></div>
         </div>
@@ -1506,8 +1500,7 @@
               <label for="filterSetlistCity">Plaats</label>
               <input type="text" id="filterSetlistCity" placeholder="Bijv. Den Haag of 2511" autocomplete="off"
                 oninput="onCitySearchInput(this.value,'acFilterSetlistCityList'); scheduleSetlistAutoSearch(); scheduleSearchCityStatus('filterSetlistCity','filterSetlistCityStatus');"
-                onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterSetlistCityList'); if(setlistWantedSongs.length) runSetlistSearch(); })"
-                onblur="setTimeout(()=>closeAC('acFilterSetlistCityList'),200)">
+                onkeydown="submitOnEnter(event, () => { selectFirstAC('acFilterSetlistCityList'); if(setlistWantedSongs.length) runSetlistSearch(); })">
               <span id="filterSetlistCityStatus" class="plaats-achter" aria-live="polite"></span>
               <div class="autocomplete-list" id="acFilterSetlistCityList"></div>
             </div>
@@ -2526,7 +2519,7 @@
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
 <link rel="preload" href="core.js?v=20261214a" as="script">
-<link rel="preload" href="utils.js?v=20261216a" as="script">
+<link rel="preload" href="utils.js?v=20261216b" as="script">
 <link rel="preload" href="veiligheid.js?v=20261213a" as="script">
 <link rel="preload" href="auth.js?v=20261213a" as="script">
 <link rel="preload" href="postcode.js?v=20261213a" as="script">
@@ -2557,7 +2550,7 @@
   }
 </script>
 <script src="core.js?v=20261214a"></script>
-<script src="utils.js?v=20261216a"></script>
+<script src="utils.js?v=20261216b"></script>
 <script src="veiligheid.js?v=20261213a"></script>
 <script src="auth.js?v=20261213a"></script>
 <script src="postcode.js?v=20261213a"></script>
