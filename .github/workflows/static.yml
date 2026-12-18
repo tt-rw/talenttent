@@ -28,9 +28,18 @@ jobs:
   # van een seconde na het uploaden, en dan staat het nog niet in de lijst van GitHub.
   build:
     runs-on: ubuntu-latest
+    # TT-472 (besluit Ronald 18-12-2026: "ad 1. ja"): vóór het publiceren
+    # vergelijkt tests/tt_indexnow.py de pagina's met de live site; die stap
+    # houdt de publicatie nooit tegen.
+    outputs:
+      urls: ${{ steps.indexnow.outputs.urls }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Welke pagina's veranderen (IndexNow)
+        id: indexnow
+        continue-on-error: true
+        run: python3 tests/tt_indexnow.py --voor >> "$GITHUB_OUTPUT"
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
@@ -48,3 +57,15 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+  # TT-472: na het publiceren hoort Bing welke pagina's veranderden. Alleen de
+  # echte site meldt; de testsite toont wat hij zou sturen. Weigert Bing, dan
+  # wordt deze run rood (de site staat dan al live) en mailt GitHub de eigenaar.
+  indexnow:
+    needs: [build, deploy]
+    if: needs.build.outputs.urls != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Bing melden (IndexNow)
+        run: python3 tests/tt_indexnow.py --melden "${{ needs.build.outputs.urls }}"
