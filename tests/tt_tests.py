@@ -9,19 +9,19 @@ Gebruik:    python3 tests/tt_tests.py
             python3 tests/tt_tests.py --blok blok_tt543_blok5,blok_xss
             (alleen de genoemde blokken, na een herstel)
             python3 tests/tt_tests.py --hervat
-            (de blokken van de volledige run van vandaag die nog niet liepen)
+            (de blokken van de laatste volledige run van vandaag die nog niet liepen)
 Uitvoer:    een regel per controle, plus een eindstand.
 Afsluitcode 0 = alles geslaagd, 1 = minstens een controle gezakt,
-2 = niet gestart: er draait al een testset of een andere browserproef, of
-de volledige run liep vandaag al.
+2 = niet gestart: er draait al een testset of een andere browserproef.
 
 Eén run tegelijk, en een afbrekend blok breekt de run niet af
 (8D TT-543 sessie 96, besluit Ronald 08-11-2026: "doe toch maar want
 anders maak je iedere keer dezelfde fout"). De volledige testset liep in
 sessie 96 drie keer: een tweede proef ernaast, en een blok dat afbrak
-nam de rest van de run mee. Ook niet meerdere volledige runs na elkaar
-(Ronald, 08-11-2026): de volledige run draait één keer per dag
-(projectinstructies §4); daarna --blok of --hervat. De stand staat in
+nam de rest van de run mee. TT-681 (besluit Ronald 18-12-2026: "ad 1. ja"):
+een tweede volledige run op dezelfde dag start weer; tot het script van
+TT-758 er is, draait bij elke wijziging de hele testset ("ad 1A"). De stand
+van de laatste volledige run (voor --hervat) staat in
 ~/.tt_testset_stand.json, in de werkomgeving, nooit in de repo.
 
 Wat laag 1 NIET dekt: database, RLS-regels, echt inloggen. Dat is laag 2,
@@ -35,6 +35,7 @@ import json
 import os
 import re
 import socketserver
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -5396,7 +5397,7 @@ window.TT_STUB.fnAntwoord = {};
         pg.check("#toestemmingVinkje")
         pg.evaluate("() => window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(150)
         pg.click("#toestemmingJaKnop"); pg.wait_for_timeout(600)
-        bd = pg.evaluate("""() => { const h = document.querySelector('#toestemmingInhoud h1');
+        bd = pg.evaluate("""() => { const h = document.querySelector('#toestemmingInhoud .panel-title');
           return { tekst: h.textContent, boven: Math.round(h.getBoundingClientRect().top),
                    kop: Math.round(document.querySelector('header').getBoundingClientRect().bottom) }; }""")
         check("goedkeuringspagina: 'Toestemming geven' is de hoofdknop, 'Weigeren' de tweede knop",
@@ -12105,8 +12106,8 @@ def blok_tt517_fase3():
     print("\nBlok 110 — TT-517 fase 3: de titel in de kop")
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     kop = html[html.index("<header>"):html.index("</header>")]
-    check("de kop heeft één titelvak (h1#kopTitel) naast het woordmerk",
-          kop.count('id="kopTitel"') == 1 and '<h1 class="kop-titel" id="kopTitel">' in kop, "")
+    check("de kop heeft één titelvak (h2#kopTitel, TT-472: de enige h1 is de kop van de landingspagina) naast het woordmerk",
+          kop.count('id="kopTitel"') == 1 and '<h2 class="kop-titel" id="kopTitel">' in kop, "")
     check("het woordmerk is geen knop meer: geen onclick, geen cursor (C1)",
           re.search(r'<div class="logo"[^>]*onclick', kop) is None and "cursor:pointer" not in kop, "")
     check("de te lange titel heet nu \"Toestemming\" (besluit a)",
@@ -18732,7 +18733,7 @@ def blok_tt543_onderdeel8():
               ouderApi = async (a) => (a === 'lezen' ? { stand: 'open', kind_voornaam: 'Noor' } : { ok: true });
               history.replaceState({}, '', '#toestemming/abc'); await toestemmingPaginaOpenen('abc'); await w(400);
               window.scrollTo(0, 0); await w(100);
-              const vak = $('toestemmingInhoud'), h1 = vak.querySelector('h1'), zin = vak.querySelector('.toestemming-melding');
+              const vak = $('toestemmingInhoud'), h1 = vak.querySelector('.panel-title'), zin = vak.querySelector('.toestemming-melding');
               const blokken = [...vak.querySelectorAll('.toestemming-blok')], akk = vak.querySelector('.toestemming-akkoord'), knoppen = vak.querySelector('.toestemming-knoppen');
               const kopRand = r(document.querySelector('#view-toestemming').closest('body').querySelector('header') || document.querySelector('header')).bottom;
               u.v4 = { titel: [cs(h1).color === cs(document.body).color, cs(h1).fontSize, cs(h1).lineHeight, cs(h1).letterSpacing],
@@ -18747,23 +18748,23 @@ def blok_tt543_onderdeel8():
                        onderBalk: Math.round(r(h1).top - kopRand) };
               ouderApi = async (a) => (a === 'lezen' ? { stand: 'open', kind_voornaam: LANG } : { ok: true });
               await toestemmingPaginaOpenen('abc'); await w(400);
-              u.lang = { titel: binnen(vak.querySelector('h1')), blokken: [...vak.querySelectorAll('.toestemming-blok p, .toestemming-akkoord span')].every(binnen), pagina: geenOverloop() };
+              u.lang = { titel: binnen(vak.querySelector('.panel-title')), blokken: [...vak.querySelectorAll('.toestemming-blok p, .toestemming-akkoord span')].every(binnen), pagina: geenOverloop() };
               // B1: "Bedankt!" en "Genoteerd": 8px tussen de zinnen.
               ouderApi = async (a) => (a === 'lezen' ? { stand: 'open', kind_voornaam: 'Noor' } : { ok: true });
               await toestemmingPaginaOpenen('abc'); await w(300);
               $('toestemmingVinkje').checked = true; toestemmingKnopBijwerken(); await ouderBesluit(true); await w(300);
               const zinnen = [...vak.querySelectorAll('.toestemming-melding')];
-              u.b1 = { titel: vak.querySelector('h1').textContent, afstand: zinnen.slice(1).map((z, i) => Math.round(r(z).top - r(zinnen[i]).bottom)) };
+              u.b1 = { titel: vak.querySelector('.panel-title').textContent, afstand: zinnen.slice(1).map((z, i) => Math.round(r(z).top - r(zinnen[i]).bottom)) };
               // V5: de eindschermen.
               u.v5 = [];
               for (const [stand, besloten] of [['goedgekeurd', '2026-11-10T10:00:00Z'], ['geweigerd', null], ['verlopen', null]]) {
                 ouderApi = async () => ({ stand, besloten_op: besloten, kind_voornaam: 'Noor' });
                 await toestemmingPaginaOpenen('abc'); await w(200);
-                u.v5.push([vak.querySelector('h1').textContent, [...vak.querySelectorAll('.toestemming-melding')].map(e => e.textContent)]);
+                u.v5.push([vak.querySelector('.panel-title').textContent, [...vak.querySelectorAll('.toestemming-melding')].map(e => e.textContent)]);
               }
               ouderApi = async () => { throw new Error('Onbekende link.'); };
               await toestemmingPaginaOpenen('kapot'); await w(200);
-              u.v5.push([vak.querySelector('h1').textContent, [...vak.querySelectorAll('.toestemming-melding')].map(e => e.textContent)]);
+              u.v5.push([vak.querySelector('.panel-title').textContent, [...vak.querySelectorAll('.toestemming-melding')].map(e => e.textContent)]);
               // F2: de knop op de pagina van de bevestigingslink staat in een knoppenstapel, 16px onder de zin (TT-595).
               toestemmingMeldingTonen('Je e-mailadres is bevestigd', ['Je profiel staat online.'], { tekst: 'Inloggen', actie: "void 0" }); await w(200);
               const knop = vak.querySelector('button');
@@ -24726,6 +24727,189 @@ def blok_tt472_paginas():
           d["index"]["link"].startswith(basis), d["index"]["link"])
     check("TT-472: geen JS-fout op de pagina's per instrument en de startpagina", not fouten, "; ".join(fouten)[:500])
 
+def blok_tt472_bing():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 200 — TT-472 Bing (besluiten Ronald 18-12-2026: "ad 1.3. ja" en
+    # "ad 1. ja"; richtlijnen 2, 3, 4 en 13 van Bing). Op het scherm verandert
+    # niets. (1) Eén hoofdkop per pagina: de kop van de landingspagina; de kop
+    # van de app, de schermtitels en de goedkeuringspagina zijn h2. (2) De
+    # paginalijst heeft per pagina een datum (lastmod, tests/tt_paginas.py
+    # --kaart). (3) IndexNow (tests/tt_indexnow.py): vóór het publiceren alleen
+    # de gewijzigde pagina's, de eerste keer alle; een fout houdt de
+    # publicatie nooit tegen; de testsite meldt niets; Bing weigert → rood.
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 200 — TT-472: één hoofdkop, de datum in de paginalijst en melden aan Bing")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tt_paginas", os.path.join(ROOT, "tests", "tt_paginas.py"))
+    tp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tp)
+    spec = importlib.util.spec_from_file_location("tt_indexnow", os.path.join(ROOT, "tests", "tt_indexnow.py"))
+    ix = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ix)
+    lees_ = lambda n: open(os.path.join(ROOT, n), encoding="utf-8", newline="").read()
+
+    # (1) één h1 per pagina, in de bestanden en in de browser
+    paginas = ["index.html"] + [tp.bestandsnaam(w) for w, _m, _r in tp.INSTRUMENTEN]
+    h1 = {n: re.findall(r"<h1\b[^>]*>", lees_(n)) for n in paginas}
+    check("TT-472: elke pagina (startpagina en vier instrumentpagina's) heeft precies één h1: de kop van de landingspagina",
+          all(v == ['<h1 class="landing-title">'] for v in h1.values()), str(h1)[:400])
+    js_h1 = [n for n in JS_FILES if "<h1" in lees_(n)]
+    check("TT-472: geen h1 in de scripts (de goedkeuringspagina en elk scherm gebruiken h2)", not js_h1, str(js_h1))
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, d = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for thema in ("dark", "light"):
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=thema)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(600)
+            d[thema] = pg.evaluate("""() => {
+              const cs = el => { const s = getComputedStyle(el); return [el.tagName, s.fontSize, s.fontWeight, s.lineHeight, s.marginTop, s.marginBottom]; };
+              const u = { start: document.querySelectorAll('h1').length, kop: cs(document.getElementById('kopTitel')),
+                schermen: [...document.querySelectorAll('.scherm-titel.zoek-titel')].map(e => [e.tagName, getComputedStyle(e).width]) };
+              showView('toestemming', 'redirect');
+              toestemmingMeldingTonen('Proefkop', ['Een regel.']);
+              const h = document.querySelector('#toestemmingInhoud .panel-title');
+              u.ouder = { h1: document.querySelectorAll('h1').length, kop: cs(h) };
+              return u; }""")
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    for thema, x in d.items():
+        check(f"TT-472 ({thema}): in de browser één h1 op de startpagina en op de goedkeuringspagina",
+              x["start"] == 1 and x["ouder"]["h1"] == 1, str(x)[:300])
+        check(f"TT-472 ({thema}): de kop van de app is een h2 van 17 vet zonder marge (huisstijl §3.9, maat ongewijzigd)",
+              x["kop"] == ["H2", "17px", "700", "22px", "0px", "0px"], str(x["kop"]))
+        check(f"TT-472 ({thema}): de zeven schermtitels zijn h2 en blijven alleen voor de schermlezer (1px breed)",
+              len(x["schermen"]) == 7 and all(s == ["H2", "1px"] for s in x["schermen"]), str(x["schermen"]))
+        check(f"TT-472 ({thema}): de kop van de goedkeuringspagina is een h2", x["ouder"]["kop"][0] == "H2", str(x["ouder"]))
+    check("TT-472: geen JS-fout bij de hoofdkoppen", not fouten, "; ".join(fouten)[:300])
+
+    # (2) de datum in de paginalijst
+    kaart = lees_("sitemap.xml")
+    check("TT-472: sitemap.xml noemt de vijf pagina's, elk met een datum (lastmod) die niet na vandaag ligt",
+          not tp.kaart_fouten(kaart), str(tp.kaart_fouten(kaart)))
+    with tempfile.TemporaryDirectory() as nu, tempfile.TemporaryDirectory() as toen:
+        for n in paginas:
+            for m in (nu, toen):
+                open(os.path.join(m, n), "w", encoding="utf-8").write("pagina " + n)
+        open(os.path.join(nu, "drummer-gezocht.html"), "w", encoding="utf-8").write("nieuw")
+        oud = tp.kaart(toen, toen, "2026-12-01").replace("<lastmod>2026-12-01</lastmod>", "<lastmod>2026-12-02</lastmod>", 1)
+        open(os.path.join(toen, "sitemap.xml"), "w", encoding="utf-8").write(oud)
+        dat = tp.datums(tp.kaart(nu, toen, "2026-12-18"))
+        os.remove(os.path.join(toen, "sitemap.xml"))
+        dat0 = tp.datums(tp.kaart(nu, toen, "2026-12-18"))
+    check("TT-472: een gewijzigde pagina krijgt de dag van vandaag, een ongewijzigde houdt haar datum",
+          dat == {"https://talenttent.org/": "2026-12-02", "https://talenttent.org/drummer-gezocht": "2026-12-18",
+                  "https://talenttent.org/gitarist-gezocht": "2026-12-01", "https://talenttent.org/bassist-gezocht": "2026-12-01",
+                  "https://talenttent.org/zanger-gezocht": "2026-12-01"}, str(dat))
+    check("TT-472: zonder vorige datum krijgt elke pagina de dag van vandaag",
+          set(dat0.values()) == {"2026-12-18"} and len(dat0) == 5, str(dat0))
+
+    # (3) melden aan Bing (IndexNow)
+    sleutel = ix.SLEUTEL
+    pad = os.path.join(ROOT, sleutel + ".txt")
+    check("TT-472: het sleutelbestand van IndexNow staat in de repo en bevat alleen de sleutel",
+          re.fullmatch(r"[0-9a-f]{32}", sleutel) and os.path.exists(pad) and open(pad, encoding="utf-8").read() == sleutel, sleutel)
+    check("TT-472: robots.txt laat het sleutelbestand en de pagina's open",
+          not any(r.strip() in ("Disallow: /", "Disallow: /" + sleutel + ".txt") for r in lees_("robots.txt").splitlines()), "")
+    yml = os.path.join(ROOT, ".github", "workflows", "static.yml")
+    if os.path.exists(yml):
+        y = open(yml, encoding="utf-8").read()
+        check("TT-472: static.yml vergelijkt vóór het publiceren (zonder de publicatie tegen te houden) en meldt erna",
+              "python3 tests/tt_indexnow.py --voor >> \"$GITHUB_OUTPUT\"" in y and "continue-on-error: true" in y
+              and "needs: [build, deploy]" in y and "tests/tt_indexnow.py --melden" in y, "")
+    else:
+        print("  (static.yml staat niet in deze map; Claude vergelijkt hem na het plakken met de kloon van de repo)")
+
+    live = tempfile.mkdtemp()
+    ontvangen, antwoord = [], {"status": 202}
+
+    class Nep(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            pad_ = self.path.split("?")[0]
+            if not pad_.startswith("/live/"):
+                self.send_response(404); self.end_headers(); return
+            naam = pad_[len("/live/"):] or "index.html"
+            if not naam.endswith((".html", ".txt")):
+                naam += ".html"
+            bestand = os.path.join(live, naam)
+            if not os.path.exists(bestand):
+                self.send_response(404); self.end_headers(); return
+            data = open(bestand, "rb").read()
+            self.send_response(200); self.send_header("Content-Length", str(len(data))); self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            ontvangen.append((self.path, self.headers.get("Content-Type"), data))
+            self.send_response(antwoord["status"]); self.end_headers()
+
+    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Nep)
+    nport = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def draai(*args, basis=None, echt=False):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GITHUB_", "TT_INDEXNOW_"))}
+        env.update({"TT_INDEXNOW_BASIS": basis or f"http://127.0.0.1:{nport}/live/",
+                    "TT_INDEXNOW_EINDPUNT": f"http://127.0.0.1:{nport}/indexnow", "TT_INDEXNOW_WACHT": "0.02"})
+        if echt:
+            env["TT_INDEXNOW_ECHT"] = "1"
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "tt_indexnow.py"), *args],
+                           capture_output=True, text=True, env=env, timeout=60)
+        return r.returncode, r.stdout, r.stderr
+
+    alle5 = "urls=" + " ".join(a for a, _n in ix.paginas()) + "\n"
+    for n in paginas + [sleutel + ".txt"]:
+        shutil.copy(os.path.join(ROOT, n), os.path.join(live, n))
+    u1 = draai("--voor")
+    open(os.path.join(live, "drummer-gezocht.html"), "a", encoding="utf-8").write("<!-- oud -->")
+    u2 = draai("--voor")
+    os.remove(os.path.join(live, sleutel + ".txt"))
+    u3 = draai("--voor")
+    u4 = draai("--voor", basis="http://127.0.0.1:9/live/")
+    check("TT-472: vóór het publiceren: niets gewijzigd geeft een lege lijst", u1[:2] == (0, "urls=\n"), str(u1)[:300])
+    check("TT-472: vóór het publiceren: alleen de gewijzigde pagina (drummer)",
+          u2[:2] == (0, "urls=https://talenttent.org/drummer-gezocht\n"), str(u2)[:300])
+    check("TT-472: vóór het publiceren: sleutelbestand nog niet live (de eerste keer) geeft alle vijf",
+          u3[:2] == (0, alle5) and len(ix.paginas()) == 5, str(u3)[:300])
+    check("TT-472: vóór het publiceren: live site onbereikbaar geeft alle vijf en afsluitcode 0 (houdt de publicatie niet tegen)",
+          u4[:2] == (0, alle5), str(u4)[:300])
+
+    shutil.copy(os.path.join(ROOT, sleutel + ".txt"), os.path.join(live, sleutel + ".txt"))
+    twee = "https://talenttent.org/ https://talenttent.org/drummer-gezocht"
+    ontvangen.clear(); m1 = draai("--melden", twee); post1 = list(ontvangen)
+    ontvangen.clear(); m2 = draai("--melden", twee, echt=True); post2 = list(ontvangen)
+    antwoord["status"] = 500
+    ontvangen.clear(); m3 = draai("--melden", twee, echt=True); post3 = list(ontvangen)
+    antwoord["status"] = 202
+    os.remove(os.path.join(live, sleutel + ".txt"))
+    ontvangen.clear(); m4 = draai("--melden", twee, echt=True); post4 = list(ontvangen)
+    ontvangen.clear(); m5 = draai("--melden", "", echt=True); post5 = list(ontvangen)
+    ontvangen.clear(); m6 = draai("--melden", "https://example.org/", echt=True); post6 = list(ontvangen)
+    srv.shutdown()
+    shutil.rmtree(live)
+    check("TT-472: de testsite meldt niets aan Bing (afsluitcode 0, geen verzoek)", m1[0] == 0 and not post1, str(m1)[:300])
+    inhoud = json.loads(post2[0][2]) if len(post2) == 1 else {}
+    check("TT-472: de echte site meldt de adressen in één verzoek, met host, sleutel en de plek van het sleutelbestand",
+          m2[0] == 0 and len(post2) == 1 and post2[0][0] == "/indexnow" and post2[0][1].startswith("application/json")
+          and inhoud == {"host": "talenttent.org", "key": sleutel, "keyLocation": f"https://talenttent.org/{sleutel}.txt",
+                         "urlList": twee.split()}, str((m2, post2))[:400])
+    check("TT-472: weigert Bing twee keer, dan afsluitcode 1 (de run wordt rood)", m3[0] == 1 and len(post3) == 2, str(m3)[:300])
+    check("TT-472: staat het sleutelbestand niet live, dan meldt hij niets en afsluitcode 1", m4[0] == 1 and not post4, str(m4)[:300])
+    check("TT-472: een lege lijst meldt niets (afsluitcode 0)", m5[0] == 0 and not post5, str(m5)[:300])
+    check("TT-472: een adres buiten talenttent.org meldt niets (afsluitcode 1)", m6[0] == 1 and not post6, str(m6)[:300])
+    check("TT-472: het eindpunt van Bing is www.bing.com/indexnow", ix.EINDPUNT == "https://www.bing.com/indexnow", ix.EINDPUNT)
+
+
 def blok_groep_a():
     # ─────────────────────────────────────────────────────────────
     # Blok 194 — groep A kleine punten (13-12-2026, besluiten Ronald op het
@@ -25639,6 +25823,7 @@ BLOKKEN = [
     blok_tt472_paginas,
     blok_tt109_zoekveld,
     blok_tt752_zoeklijst,
+    blok_tt472_bing,
 ]
 
 
@@ -25723,10 +25908,8 @@ def main():
         telt_mee = True
     else:
         if stand.get("datum") == vandaag:
-            print(f"NIET GESTART: de volledige testset liep vandaag al (start {stand.get('start')}, "
-                  f"{len(stand.get('klaar', []))} van {len(BLOKKEN)} blokken, uitslag: {stand.get('uitslag', 'onderbroken')}).")
-            print("Draai alleen de geraakte blokken: --blok naam1,naam2. Een onderbroken run: --hervat.")
-            return 2
+            print(f"Vandaag liep al een volledige run (start {stand.get('start')}, uitslag: "
+                  f"{stand.get('uitslag', 'onderbroken')}); deze run vervangt hem (TT-681).")
         stand = {"datum": vandaag, "start": time.strftime("%H:%M"), "klaar": []}
         schrijf_stand(stand)
         telt_mee = True

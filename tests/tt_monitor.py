@@ -300,6 +300,28 @@ def blok_a():
           not fout and not los and not mist,
           "A16", "maak ze opnieuw met tests/tt_paginas.py: %s" % kort(fout + los + ["%s niet in sitemap.xml" % n for n in mist]))
 
+    # A17 - TT-472 (besluit Ronald 18-12-2026: "ad 1.3. ja"; richtlijnen 3 en 13
+    # van Bing): elke pagina heeft één h1 (de kop van de landingspagina), geen
+    # script maakt een h1, en elke pagina in sitemap.xml heeft een datum.
+    paginas = ["index.html"] + sorted(verwacht)
+    h1 = [n for n in paginas if re.findall(r"<h1\b[^>]*>", lees(n)) != ['<h1 class="landing-title">']]
+    h1 += [b for b in sorted(os.listdir(REPO)) if b.endswith(".js") and b != "supabase.js" and "<h1" in lees(b)]
+    toets("A", "één hoofdkop (h1) per pagina en een datum per pagina in sitemap.xml (TT-472)",
+          not h1 and not pg.kaart_fouten(kaart),
+          "A17", "h1: %s; sitemap.xml: %s (maak hem met tests/tt_paginas.py --kaart)" % (kort(h1), kort(pg.kaart_fouten(kaart))))
+
+    # A18 - TT-472 (besluit Ronald 18-12-2026: "ad 1. ja"): het sleutelbestand
+    # van IndexNow staat in de hoofdmap met alleen de sleutel uit
+    # tests/tt_indexnow.py; zonder dat bestand weigert Bing elke melding.
+    spec = importlib.util.spec_from_file_location(
+        "tt_indexnow", os.path.join(REPO, "tests", "tt_indexnow.py"))
+    ix = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ix)
+    sleutelbestand = ix.SLEUTEL + ".txt"
+    toets("A", "het sleutelbestand van IndexNow staat in de repo (TT-472)",
+          os.path.exists(os.path.join(REPO, sleutelbestand)) and lees(sleutelbestand) == ix.SLEUTEL,
+          "A18", "%s ontbreekt of bevat iets anders dan de sleutel" % sleutelbestand)
+
 
 # ============================================================ B - huisstijl
 

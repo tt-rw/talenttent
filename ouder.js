@@ -464,11 +464,13 @@ async function toestemmingPaginaOpenen(code) {
 
 
 
+
+
 function toestemmingMeldingTonen(kop, regels, knop) {
   const vak = document.getElementById('toestemmingInhoud');
   if (!vak) return;
   vak.innerHTML = `
-    <h1 class="panel-title">${escHtml(kop)}</h1>
+    <h2 class="panel-title">${escHtml(kop)}</h2>
     ${regels.map(r => `<p class="toestemming-melding">${escHtml(r)}</p>`).join('\n    ')}` +
     (knop ? `\n    <div class="knoppen-stapel toestemming-knoppen"><button class="btn btn-primary" onclick="${knop.actie}">${escHtml(knop.tekst)}</button></div>` : '');
 }
@@ -495,7 +497,7 @@ function toestemmingGegevenOpenen() {
 function toestemmingVraagTonen(gegevens) {
   const naam = escHtml(gegevens.kind_voornaam);
   document.getElementById('toestemmingInhoud').innerHTML = `
-    <h1 class="panel-title">${naam} vraagt je toestemming</h1>
+    <h2 class="panel-title">${naam} vraagt je toestemming</h2>
     <p class="toestemming-melding">${naam} heeft een profiel gemaakt op TalentTent
        en kan pas verder als jij toestemming geeft.</p>
 
@@ -563,7 +565,7 @@ async function ouderBesluit(akkoord) {
     const vak = document.getElementById('toestemmingInhoud');
     if (akkoord) {
       vak.innerHTML = `
-        <h1 class="panel-title">Bedankt!</h1>
+        <h2 class="panel-title">Bedankt!</h2>
         <p class="toestemming-melding">Je toestemming is vastgelegd op
            ${escHtml(nlDatum(new Date().toISOString()))}. Je kind krijgt hier bericht over
            en kan het profiel afmaken.</p>
@@ -572,7 +574,7 @@ async function ouderBesluit(akkoord) {
         <p class="toestemming-melding">${TOESTEMMING_AFSLUITER}</p>`;
     } else {
       vak.innerHTML = `
-        <h1 class="panel-title">Genoteerd</h1>
+        <h2 class="panel-title">Genoteerd</h2>
         <p class="toestemming-melding">De aanvraag is vervallen. Er wordt geen profiel aangemaakt
            en er worden geen gegevens bewaard.</p>
         <p class="toestemming-melding">Je kind krijgt hier geen bericht over.</p>
