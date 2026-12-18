@@ -1115,6 +1115,9 @@ async function pbPlaatsen() {
 
 
   if (f.id) p.id = f.id;
+
+
+  else p.nieuw_id = ttNieuwNummer();
   const { error } = await db.rpc('tt_oproep_opslaan', { p });
   if (error && /al een oproep/.test(error.message || '')) {
 

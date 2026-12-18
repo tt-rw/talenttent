@@ -89,6 +89,7 @@ async function ttFetchJwtHerhaling(input, init) {
 
 
 
+
 const TT_OPNIEUW_BIJ_HAPER = new Set([
   'tt_al_gemeld', 'tt_band_oproep', 'tt_beeld', 'tt_check_username_available',
   'tt_deellink_open', 'tt_get_bands_public', 'tt_get_musicians_lijst',
@@ -109,20 +110,193 @@ function ttRpcNaam(input) {
   const m = /\/rest\/v1\/rpc\/([a-z0-9_]+)(?:[?#]|$)/.exec(adres);
   return m ? m[1] : null;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const TT_OPSLAAN_OPNIEUW = new Set([
+  'tt_accept_founder_offer', 'tt_deellink', 'tt_delete_own_profile', 'tt_dissolve_band',
+  'tt_expire_old_founder_offers', 'tt_gesprek_verbergen', 'tt_markeer_actief',
+  'tt_oproep_opslaan', 'tt_oproep_reageren', 'tt_oproep_sluiten', 'tt_oproep_verlengen',
+  'tt_ouder_koppelen', 'tt_push_abonneren', 'tt_push_uitzetten', 'tt_reactie_gezien',
+  'tt_reactie_intrekken', 'tt_reactie_uitnodigen', 'tt_save_band_wanted',
+  'tt_save_musician_koppelingen',
+]);
+
+
+
+const TT_TOEVOEGEN = {
+  bands: 'lees', band_covers: 'lees', band_invallers: 'lees', band_media: 'lees', band_nummers: 'lees',
+  messages: 'lees', musicians: 'lees', musician_reports: 'sleutel', contactberichten: 'sleutel',
+};
+
+const TT_TOEVOEGEN_SLEUTEL = new Set(['band_members', 'musician_blocks']);
+
+
+function ttNieuwNummer() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+function ttKop(init, naam) {
+  const k = init && init.headers;
+  if (!k) return '';
+  if (typeof k.get === 'function') return k.get(naam) || '';
+  const sleutel = Object.keys(k).find(x => x.toLowerCase() === naam.toLowerCase());
+  return sleutel ? String(k[sleutel]) : '';
+}
+
+
+function ttHerhaalPlan(input, init) {
+  const adres = typeof input === 'string' ? input : (input && input.url) || '';
+  const methode = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+  const rpc = ttRpcNaam(input);
+  if (rpc) return { opnieuw: TT_OPNIEUW_BIJ_HAPER.has(rpc) || TT_OPSLAAN_OPNIEUW.has(rpc), init };
+  if (/\/storage\/v1\/object\/(?!list\/|sign\/|public\/|info\/|authenticated\/|upload\/)[^/?#]+(?:[/?#]|$)/.test(adres)) {
+    if (methode === 'POST') return { opnieuw: true, init, foto: true };
+    if (methode === 'DELETE') return { opnieuw: true, init };
+    return { opnieuw: false, init };
+  }
+  const m = /\/rest\/v1\/([a-z0-9_]+)(?:[?#]|$)/.exec(adres);
+  if (!m) return { opnieuw: false, init };
+  const tabel = m[1];
+  if (methode === 'PATCH') return { opnieuw: true, init };
+  if (methode === 'DELETE') return { opnieuw: true, init, verwijderen: true };
+
+  if (methode !== 'POST') return { opnieuw: false, init };
+  if (/resolution=merge-duplicates/.test(ttKop(init, 'Prefer'))) return { opnieuw: true, init };
+  if (TT_TOEVOEGEN_SLEUTEL.has(tabel)) return { opnieuw: true, init, toevoegen: 'sleutel', tabel };
+  const soort = TT_TOEVOEGEN[tabel];
+  if (!soort || !init || typeof init.body !== 'string') return { opnieuw: false, init };
+  let rijen;
+  try { rijen = JSON.parse(init.body); } catch (e) { return { opnieuw: false, init }; }
+  const lijst = Array.isArray(rijen) ? rijen : [rijen];
+  if (!lijst.length || lijst.some(r => !r || typeof r !== 'object')) return { opnieuw: false, init };
+  lijst.forEach(r => { if (!r.id) r.id = ttNieuwNummer(); });
+
+  let nieuwAdres = adres;
+  try {
+    const u = new URL(adres);
+    const kolommen = u.searchParams.get('columns');
+    if (kolommen && !kolommen.split(',').includes('"id"')) {
+      u.searchParams.set('columns', `${kolommen},"id"`);
+      nieuwAdres = u.toString();
+    }
+  } catch (e) { return { opnieuw: false, init }; }
+  return {
+    opnieuw: true, toevoegen: soort, tabel, adres: nieuwAdres,
+    ids: lijst.map(r => r.id), init: Object.assign({}, init, { body: JSON.stringify(rijen) }),
+  };
+}
+
+function ttLeesKoppen(init) {
+  const k = {};
+  ['apikey', 'Authorization', 'Accept', 'X-Client-Info'].forEach(n => { const w = ttKop(init, n); if (w) k[n] = w; });
+  return k;
+}
+
+
+
+
+async function ttAlToegevoegd(antwoord, plan, adres) {
+  let fout = {};
+  try { fout = await antwoord.clone().json(); } catch (e) { }
+  const metRijen = /return=representation/.test(ttKop(plan.init, 'Prefer'));
+  if (plan.toevoegen === 'sleutel') {
+    return fout && fout.code === '23505' && !metRijen ? new Response(null, { status: 201 }) : antwoord;
+  }
+  const u = new URL(adres);
+  u.searchParams.delete('columns');
+  if (!metRijen) u.searchParams.set('select', 'id');
+  u.searchParams.set('id', `in.(${plan.ids.join(',')})`);
+  let terug;
+  try { terug = await ttFetchJwtHerhaling(u.toString(), { method: 'GET', headers: ttLeesKoppen(plan.init) }); } catch (e) { return antwoord; }
+  if (!terug.ok) return antwoord;
+  let tekst = await terug.text();
+  let data;
+  try { data = JSON.parse(tekst); } catch (e) { return antwoord; }
+  const rijen = Array.isArray(data) ? data : [data];
+  if (rijen.length !== plan.ids.length || rijen.some(r => !r || !plan.ids.includes(r.id))) return antwoord;
+  if (!metRijen) return new Response(null, { status: 201 });
+  if (Array.isArray(data)) tekst = JSON.stringify(data.slice().sort((a, b) => plan.ids.indexOf(a.id) - plan.ids.indexOf(b.id)));
+  return new Response(tekst, { status: 201, headers: { 'Content-Type': 'application/json' } });
+}
+
+
+
+async function ttAlVerwijderd(antwoord, plan, adres) {
+  if (!/return=representation/.test(ttKop(plan.init, 'Prefer'))) return antwoord;
+  let tekst = '';
+  try { tekst = (await antwoord.clone().text()).trim(); } catch (e) { return antwoord; }
+  if (tekst !== '[]') return antwoord;
+  const u = new URL(adres);
+  const rij = {};
+  u.searchParams.forEach((w, k) => { if (/^eq\./.test(w)) rij[k] = w.slice(3); });
+  const kolommen = (u.searchParams.get('select') || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!kolommen.length || kolommen.some(k => !(k in rij))) return antwoord;
+  try {
+    const kijk = await ttFetchJwtHerhaling(u.toString(), { method: 'GET', headers: Object.assign(ttLeesKoppen(plan.init), { Accept: 'application/json' }) });
+    if (!kijk.ok || (await kijk.text()).trim() !== '[]') return antwoord;
+  } catch (e) { return antwoord; }
+  const uit = {};
+  kolommen.forEach(k => { uit[k] = rij[k]; });
+  return new Response(JSON.stringify([uit]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
+
+
+async function ttFotoAlEr(antwoord, adres) {
+  let fout = {};
+  try { fout = await antwoord.clone().json(); } catch (e) { return antwoord; }
+  const bestaat = String(fout.statusCode) === '409' || /duplicate|already exists/i.test(`${fout.error || ''} ${fout.message || ''}`);
+  if (!bestaat) return antwoord;
+  const pad = decodeURIComponent(new URL(adres).pathname.replace(/^.*\/storage\/v1\/object\//, ''));
+  return new Response(JSON.stringify({ Key: pad, Id: null }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
 async function ttFetchMetHerhaling(input, init) {
-  const opnieuw = TT_OPNIEUW_BIJ_HAPER.has(ttRpcNaam(input));
+  const plan = ttHerhaalPlan(input, init);
+  const adres = plan.adres || input;
   for (let poging = 0; ; poging++) {
-    const laatste = !opnieuw || poging >= TT_HAPER_POGINGEN;
+    const laatste = !plan.opnieuw || poging >= TT_HAPER_POGINGEN;
     let antwoord;
     try {
-      antwoord = await ttFetchJwtHerhaling(input, init);
+      antwoord = await ttFetchJwtHerhaling(adres, plan.init);
     } catch (e) {
       if (laatste || (e && e.name === 'AbortError') || (init && init.signal && init.signal.aborted)) throw e;
       await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
       continue;
     }
-    if (laatste || !TT_HAPER_STATUS.includes(antwoord.status)) return antwoord;
-    await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
+    if (!laatste && TT_HAPER_STATUS.includes(antwoord.status)) {
+      await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
+      continue;
+    }
+    if (poging > 0) {
+      const tekst = typeof adres === 'string' ? adres : adres.url;
+      if (plan.toevoegen && !antwoord.ok) return ttAlToegevoegd(antwoord, plan, tekst);
+      if (plan.verwijderen && antwoord.ok) return ttAlVerwijderd(antwoord, plan, tekst);
+      if (plan.foto && !antwoord.ok) return ttFotoAlEr(antwoord, tekst);
+    }
+    return antwoord;
   }
 }
 

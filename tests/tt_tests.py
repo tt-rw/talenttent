@@ -25273,8 +25273,10 @@ def blok_tt447_haper():
     # TT-447 (besluiten Ronald 18-12-2026: "ad 2. ja", "ad 3. ja", ritme "ad 2.
     # prima"): een korte haper merkt de gebruiker niet. De 27 vragen die alleen
     # ophalen (plus tt_toestel_melden) gaan bij geen antwoord of 503/520 opnieuw
-    # na 1, 2 en 4 seconden; opslaan en versturen nooit. Echte supabase.js, het
-    # netwerk nagebootst (zoals blok 108).
+    # na 1, 2 en 4 seconden. TT-447 vervolg (besluit Ronald 18-12-2026: "ja"):
+    # opslaan en versturen ook, en nooit dubbel (vervangt "nooit opslaan of
+    # versturen", 09-10-2026). Echte supabase.js, het netwerk nagebootst (zoals
+    # blok 108).
     print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
@@ -25287,7 +25289,8 @@ def blok_tt447_haper():
         "tt_search_musicians_anon", "tt_search_musicians_by_songlist_anon",
         "tt_toestel_melden", "tt_weergavenamen", "tt_zoek_op_naam",
     }
-    # Slaan op of versturen (gemeten 18-12-2026): nooit opnieuw.
+    # Slaan op of versturen (gemeten 18-12-2026); een tweede keer geeft "gelukt"
+    # (database aangepast, TT-447 vervolg): opnieuw, nooit dubbel.
     OPSLAAN = {
         "tt_accept_founder_offer", "tt_deellink", "tt_delete_own_profile", "tt_dissolve_band",
         "tt_expire_old_founder_offers", "tt_gesprek_verbergen", "tt_markeer_actief",
@@ -25300,6 +25303,10 @@ def blok_tt447_haper():
     lijst = set(re.findall(r"'([a-z0-9_]+)'", m.group(1))) if m else set()
     check("de lijst in core.js is precies de besloten lijst (27)", lijst == BESLOTEN,
           f"extra: {sorted(lijst - BESLOTEN)}, mist: {sorted(BESLOTEN - lijst)}")
+    m2 = re.search(r"const TT_OPSLAAN_OPNIEUW = new Set\(\[(.*?)\]\);", core, re.S)
+    lijst2 = set(re.findall(r"'([a-z0-9_]+)'", m2.group(1))) if m2 else set()
+    check("de lijst opslaan in core.js is precies de besloten lijst (19)", lijst2 == OPSLAAN,
+          f"extra: {sorted(lijst2 - OPSLAAN)}, mist: {sorted(OPSLAAN - lijst2)}")
     check("geen functie staat in beide lijsten", not (BESLOTEN & OPSLAAN), str(BESLOTEN & OPSLAAN))
     aanroepen = set()
     for f in glob.glob(os.path.join(ROOT, "*.js")):
@@ -25393,16 +25400,146 @@ def blok_tt447_haper():
     check("de vraag buiten de bibliotheek om (deelkaart) probeert ook opnieuw",
           len(log["tt_get_musicians_public"]) == 2 and uit["direct"].get("status") == 200,
           f"{len(log['tt_get_musicians_public'])} vragen, {uit['direct']}")
-    check("opslaan gaat nooit opnieuw, ook niet zonder verbinding",
-          len(log["tt_oproep_opslaan"]) == 1 and uit["tt_oproep_opslaan"]["fout"] is not None,
-          f"{len(log['tt_oproep_opslaan'])} vragen, {uit['tt_oproep_opslaan']}")
-    check("versturen gaat nooit opnieuw, ook niet bij 503",
-          len(log["tt_oproep_reageren"]) == 1 and uit["tt_oproep_reageren"]["status"] == 503,
+    o = log["tt_oproep_opslaan"]
+    check("opslaan (oproep): na geen verbinding opnieuw, met dezelfde inhoud, en geslaagd",
+          len(o) == 2 and o[0][2] == o[1][2] and uit["tt_oproep_opslaan"]["fout"] is None and uit["tt_oproep_opslaan"]["data"] == "ok",
+          f"{len(o)} vragen, {uit['tt_oproep_opslaan']}")
+    check("versturen (reactie): na 503 opnieuw en geslaagd",
+          len(log["tt_oproep_reageren"]) == 2 and uit["tt_oproep_reageren"]["fout"] is None,
           f"{len(log['tt_oproep_reageren'])} vragen, {uit['tt_oproep_reageren']}")
     check("een geslaagde vraag gaat één keer", len(log["tt_inbox"]) == 1 and uit["tt_inbox"]["fout"] is None)
     check("een fout van de vraag zelf (400) gaat niet opnieuw",
           len(log["tt_mijn_naam"]) == 1 and uit["tt_mijn_naam"]["fout"] == "fout van de vraag",
           f"{len(log['tt_mijn_naam'])} vragen, {uit['tt_mijn_naam']}")
+    blok_tt447_schrijven()
+
+
+def blok_tt447_schrijven():
+    # TT-447 vervolg (besluit Ronald 18-12-2026: "ja"): toevoegen, bijwerken,
+    # verwijderen en een foto gaan na een haper opnieuw, en nooit dubbel. Het
+    # netwerk bootst na dat de eerste poging wel aankwam maar het antwoord
+    # wegviel ("weg"); de tweede botst dan op het nummer van de app.
+    print("\nBlok 199b — TT-447 vervolg: opslaan en versturen na een haper, nooit dubbel")
+    log = []
+    tabel = {"messages": [], "band_invallers": [], "bands": []}  # rijen die "in de database" staan
+    stappen = {}
+    def stap(sleutel, standaard):
+        lijst = stappen.get(sleutel)
+        return lijst.pop(0) if lijst else standaard
+    def route(r):
+        req = r.request
+        url = req.url
+        if "/auth/v1/" in url:
+            return r.fulfill(status=200, content_type="application/json", body="{}")
+        m = re.search(r"/(rest/v1|storage/v1/object|functions/v1)/([a-z0-9_-]+)", url)
+        if not m:
+            return r.fulfill(status=200, content_type="application/json", body="[]")
+        soort, naam = m.group(1), m.group(2)
+        body = req.post_data or ""
+        if "proef447" not in body and "proef447" not in url and naam not in ("messages", "band_invallers", "bands", "band_members"):
+            return r.fulfill(status=200, content_type="application/json", body="[]")
+        log.append((time.monotonic(), req.method, naam, url, body))
+        if soort == "rest/v1" and naam in tabel and req.method == "GET":
+            ids = re.search(r"id=in\.%28([^&]*)%29|id=in\.\(([^&)]*)\)", url)
+            want = (ids.group(1) or ids.group(2)).replace("%2C", ",").split(",") if ids else []
+            rijen = [x for x in tabel[naam] if x.get("id") in want]
+            rijen.reverse()  # de database kiest zelf een volgorde
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps(rijen))
+        if soort == "rest/v1" and naam == "band_members" and req.method == "GET" and "proef447" in url:
+            return r.fulfill(status=200, content_type="application/json", body=stap("bm-get", "[]"))
+        s_ = stap(f"{req.method} {naam}", (200, "[]"))
+        if soort == "rest/v1" and req.method == "POST" and naam in tabel and s_ != "fout":
+            for rij in (json.loads(body) if body.startswith("[") else [json.loads(body)]):
+                if not rij.get("id") or not any(x.get("id") == rij.get("id") for x in tabel[naam]):
+                    tabel[naam].append(dict(rij))
+                elif s_ == "weg" or (isinstance(s_, tuple) and s_[0] < 300):
+                    pass
+        if s_ == "weg":
+            return r.abort("failed")
+        if s_ == "fout":
+            s_ = (400, '{"code":"P0001","message":"Wacht op antwoord.","hint":"TT-481"}')
+        status, tekst = s_
+        return r.fulfill(status=status, content_type="application/json", body=tekst)
+    BOTS = (409, '{"code":"23505","message":"duplicate key value violates unique constraint"}')
+    stappen.update({
+        "POST messages": ["weg", BOTS, "fout"],
+        "POST band_invallers": [(503, "{}"), BOTS],
+        "POST musician_reports": ["weg", BOTS, "weg", (409, '{"code":"23503","message":"violates foreign key"}')],
+        "POST band_members": ["weg", BOTS],
+        "POST app_error_log": ["weg"],
+        "PATCH bands": ["weg", (200, '[{"id":"b1"}]')],
+        "DELETE band_members": ["weg", (200, "[]"), "weg", (200, "[]")],
+        "bm-get": ["[]", '[{"band_id":"b2"}]'],
+        "POST media": ["weg", (400, '{"statusCode":"409","error":"Duplicate","message":"The resource already exists"}')],
+        "POST delete-own-account": ["weg"],
+        "POST contactberichten": [(409, '{"code":"23505","message":"duplicate key"}')],
+    })
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.route("https://*.supabase.co/**", route)
+        page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        page.wait_for_timeout(300)
+        uit = page.evaluate("""async () => {
+          const kort = x => ({ data: x.data, fout: x.error ? (x.error.code || '') + ' ' + x.error.message : null, status: x.status });
+          const o = {};
+          o.bericht = kort(await db.from('messages').insert({ sender_id: 'a', recipient_id: 'b', body: 'proef447' }));
+          o.berichtEcht = kort(await db.from('messages').insert({ sender_id: 'a', recipient_id: 'b', body: 'proef447 echt' }));
+          o.invallers = kort(await db.from('band_invallers').insert([{ band_id: 'proef447', instrument: 'Bas' }, { band_id: 'proef447', instrument: 'Drums' }]).select('id'));
+          o.melding = kort(await db.from('musician_reports').insert({ reporter_id: 'a', target_type: 'muzikant', target_id: 'b', reason: 'proef447' }));
+          o.meldingAnder = kort(await db.from('musician_reports').insert({ reporter_id: 'a', target_type: 'muzikant', target_id: 'b', reason: 'proef447 2' }));
+          o.lid = kort(await db.from('band_members').insert({ band_id: 'proef447', musician_id: 'm', role: 'Lid', status: 'aangevraagd' }));
+          o.foutlog = kort(await db.from('app_error_log').insert({ source: 'proef447', message: 'x' }));
+          o.band = kort(await db.from('bands').update({ name: 'proef447' }).eq('id', 'b1').select('id'));
+          o.weg = kort(await db.from('band_members').delete().eq('band_id', 'b1').eq('musician_id', 'proef447').select('band_id'));
+          o.wegNiet = kort(await db.from('band_members').delete().eq('band_id', 'b2').eq('musician_id', 'proef447').select('band_id'));
+          const foto = await db.storage.from('media').upload('u1/proef447.jpg', new Blob(['x'], { type: 'image/jpeg' }), { upsert: false });
+          o.foto = { data: foto.data, fout: foto.error ? foto.error.message : null };
+          const fn = await db.functions.invoke('delete-own-account', { body: { p: 'proef447' } });
+          o.functie = { fout: fn.error ? String(fn.error.message || fn.error) : null };
+          o.contact = kort(await db.from('contactberichten').insert({ tekst: 'proef447' }));
+          return o;
+        }""")
+        browser.close()
+    httpd.shutdown()
+    def vragen(methode, naam):
+        return [x for x in log if x[1] == methode and x[2] == naam]
+    def kort(x):
+        return json.dumps(x, ensure_ascii=False)[:300]
+    b = vragen("POST", "messages")
+    ids = [json.loads(x[4]).get("id") for x in b]
+    check("bericht: de app geeft het bericht vooraf een nummer; na een haper gaat hetzelfde bericht met hetzelfde nummer opnieuw",
+          len(b) >= 2 and ids[0] and ids[0] == ids[1] and b[0][4] == b[1][4], kort(ids))
+    check("bericht: de tweede keer botst op het nummer; de app leest het bericht terug en meldt geslaagd, zonder melding",
+          uit["bericht"]["fout"] is None and len(tabel["messages"]) >= 1 and any(x[1] == "GET" and x[2] == "messages" for x in log), kort(uit["bericht"]))
+    check("bericht: een echte weigering bij de eerste poging (Wacht op antwoord) gaat niet opnieuw en blijft een fout",
+          uit["berichtEcht"]["fout"] and "Wacht op antwoord" in uit["berichtEcht"]["fout"] and len(b) == 3, kort(uit["berichtEcht"]))
+    v = vragen("POST", "band_invallers")
+    check("lijst rijen (invallers): het nummer staat in de kolommen van het adres, elke rij heeft een nummer",
+          len(v) == 2 and '%22id%22' in v[0][3] and all(r.get("id") for r in json.loads(v[0][4])), v[0][3][-80:] if v else "")
+    volg = [r["id"] for r in json.loads(v[0][4])] if v else []
+    check("lijst rijen: na 503 en een botsing krijgt de app de rijen terug, in de volgorde van verzenden",
+          uit["invallers"]["fout"] is None and [r["id"] for r in (uit["invallers"]["data"] or [])] == volg, kort(uit["invallers"]))
+    mr = vragen("POST", "musician_reports")
+    check("melding (de app mag hem niet teruglezen): na een haper telt de botsing op het nummer als geslaagd",
+          uit["melding"]["fout"] is None and len(mr) == 4 and json.loads(mr[0][4])["id"] == json.loads(mr[1][4])["id"], kort(uit["melding"]))
+    check("melding: een andere fout na een haper blijft een fout", uit["meldingAnder"]["fout"] and "23503" in uit["meldingAnder"]["fout"], kort(uit["meldingAnder"]))
+    check("lid uitnodigen (sleutel van twee kolommen): na een haper telt de botsing als geslaagd",
+          uit["lid"]["fout"] is None and len(vragen("POST", "band_members")) == 2, kort(uit["lid"]))
+    check("het foutenlog gaat nooit opnieuw", len(vragen("POST", "app_error_log")) == 1, str(len(vragen("POST", "app_error_log"))))
+    check("bijwerken (band): na een haper opnieuw en geslaagd", uit["band"]["fout"] is None and len(vragen("PATCH", "bands")) == 2, kort(uit["band"]))
+    check("verwijderen: een tweede keer vindt niets; de rij is weg, dus geslaagd met de rij zoals gevraagd",
+          uit["weg"]["fout"] is None and uit["weg"]["data"] == [{"band_id": "b1"}], kort(uit["weg"]))
+    check("verwijderen: staat de rij er nog (de regels weigerden), dan geen vals geslaagd",
+          uit["wegNiet"]["data"] == [], kort(uit["wegNiet"]))
+    check("foto: na een haper geeft \"bestaat al\" voor de eigen bestandsnaam geslaagd",
+          uit["foto"]["fout"] is None and (uit["foto"]["data"] or {}).get("path") == "u1/proef447.jpg" and len(vragen("POST", "media")) == 2, kort(uit["foto"]))
+    check("een mailfunctie (account verwijderen) gaat nooit opnieuw",
+          uit["functie"]["fout"] and len(vragen("POST", "delete-own-account")) == 1, kort(uit["functie"]))
+    c = vragen("POST", "contactberichten")
+    check("contact: het bericht krijgt een nummer; een botsing bij de eerste poging blijft een fout (geen haper, dus niet gelukt)",
+          len(c) == 1 and json.loads(c[0][4]).get("id") and uit["contact"]["fout"] and "23505" in uit["contact"]["fout"], kort(uit["contact"]))
 
 
 BLOKKEN = [

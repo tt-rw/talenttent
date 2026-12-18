@@ -1,6 +1,6 @@
 styles.css?v=20261216a
 supabase.js?v=2.118.0
-core.js?v=20261218a
+core.js?v=20261218b
 utils.js?v=20261216b
 veiligheid.js?v=20261213a
 auth.js?v=20261213a
@@ -13,4 +13,4 @@ bands.js?v=20261216a
 messages.js?v=20261207a
 push.js?v=20261213a
 modals-shared.js?v=20261116a
-prikbord.js?v=20261207b
+prikbord.js?v=20261218a
