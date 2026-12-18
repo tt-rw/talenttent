@@ -25269,6 +25269,142 @@ def blok_tt752_zoeklijst():
     check("geen paginafouten in blok 198", all(not r["fouten"] for r in uit.values()) and not fouten2,
           json.dumps({k: r["fouten"][:1] for k, r in uit.items()})[:400] + str(fouten2[:1]))
 
+def blok_tt447_haper():
+    # TT-447 (besluiten Ronald 18-12-2026: "ad 2. ja", "ad 3. ja", ritme "ad 2.
+    # prima"): een korte haper merkt de gebruiker niet. De 27 vragen die alleen
+    # ophalen (plus tt_toestel_melden) gaan bij geen antwoord of 503/520 opnieuw
+    # na 1, 2 en 4 seconden; opslaan en versturen nooit. Echte supabase.js, het
+    # netwerk nagebootst (zoals blok 108).
+    print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
+    core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
+    BESLOTEN = {
+        "tt_al_gemeld", "tt_band_oproep", "tt_beeld", "tt_check_username_available",
+        "tt_deellink_open", "tt_get_bands_public", "tt_get_musicians_lijst",
+        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_naam",
+        "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
+        "tt_prikbord", "tt_profiel_bands", "tt_profiel_stand", "tt_resolve_search_origin",
+        "tt_search_bands_anon", "tt_search_bands_for_musician", "tt_search_musicians",
+        "tt_search_musicians_anon", "tt_search_musicians_by_songlist_anon",
+        "tt_toestel_melden", "tt_weergavenamen", "tt_zoek_op_naam",
+    }
+    # Slaan op of versturen (gemeten 18-12-2026): nooit opnieuw.
+    OPSLAAN = {
+        "tt_accept_founder_offer", "tt_deellink", "tt_delete_own_profile", "tt_dissolve_band",
+        "tt_expire_old_founder_offers", "tt_gesprek_verbergen", "tt_markeer_actief",
+        "tt_oproep_opslaan", "tt_oproep_reageren", "tt_oproep_sluiten", "tt_oproep_verlengen",
+        "tt_ouder_koppelen", "tt_push_abonneren", "tt_push_uitzetten", "tt_reactie_gezien",
+        "tt_reactie_intrekken", "tt_reactie_uitnodigen", "tt_save_band_wanted",
+        "tt_save_musician_koppelingen",
+    }
+    m = re.search(r"const TT_OPNIEUW_BIJ_HAPER = new Set\(\[(.*?)\]\);", core, re.S)
+    lijst = set(re.findall(r"'([a-z0-9_]+)'", m.group(1))) if m else set()
+    check("de lijst in core.js is precies de besloten lijst (27)", lijst == BESLOTEN,
+          f"extra: {sorted(lijst - BESLOTEN)}, mist: {sorted(BESLOTEN - lijst)}")
+    check("geen functie staat in beide lijsten", not (BESLOTEN & OPSLAAN), str(BESLOTEN & OPSLAAN))
+    aanroepen = set()
+    for f in glob.glob(os.path.join(ROOT, "*.js")):
+        if os.path.basename(f) == "supabase.js":
+            continue
+        aanroepen |= set(re.findall(r"db\.rpc\('([a-z0-9_]+)'", open(f, encoding="utf-8").read()))
+    zonder = sorted(aanroepen - BESLOTEN - OPSLAAN)
+    check("elke databasefunctie van de app is ingedeeld: opnieuw proberen of opslaan", not zonder,
+          "nieuw, eerst indelen: " + ", ".join(zonder))
+    check("core.js geeft de herhaling nog steeds mee aan de databaseverbinding",
+          "createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: ttFetchMetHerhaling } })" in core)
+
+    plan = {
+        "tt_nieuwe_reacties": ["weg", "weg", (200, "3")],
+        "tt_profiel_bands": ["weg", "weg", "weg", "weg", (200, "[]")],
+        "tt_toestel_melden": ["weg", (204, "")],
+        "tt_prikbord": [(503, '{"message":"even niet"}'), (200, "[]")],
+        "tt_mijn_reacties": [(520, "{}"), (520, "{}"), (520, "{}"), (520, "{}"), (200, "[]")],
+        "tt_get_musicians_public": ["weg", (200, '[{"id":"x","avatar_url":null}]')],
+        "tt_oproep_opslaan": ["weg", (200, '"ok"')],
+        "tt_oproep_reageren": [(503, '{"message":"even niet"}'), (200, '"ok"')],
+        "tt_inbox": [(200, "[]")],
+        "tt_mijn_naam": [(400, '{"code":"22023","message":"fout van de vraag"}'), (200, '"x"')],
+    }
+    log = {k: [] for k in plan}
+    def route(r):
+        url = r.request.url
+        naam = url.split("/rest/v1/rpc/")[-1].split("?")[0] if "/rest/v1/rpc/" in url else None
+        if naam in plan and "proef447" in (r.request.post_data or ""):
+            i = len(log[naam])
+            log[naam].append((time.monotonic(), r.request.method, r.request.post_data))
+            stap = plan[naam][min(i, len(plan[naam]) - 1)]
+            if stap == "weg":
+                return r.abort("failed")
+            status, body = stap
+            return r.fulfill(status=status, content_type="application/json", body=body)
+        return r.fulfill(status=200, content_type="application/json", body="[]")
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.route("https://*.supabase.co/**", route)
+        page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        page.wait_for_timeout(300)
+        uit = page.evaluate("""async () => {
+          const P = { _p: 'proef447' };
+          const kort = x => ({ data: x.data, fout: x.error ? x.error.message : null, status: x.status });
+          const direct = (async () => {
+            const r = await ttFetchMetHerhaling(`${SUPABASE_URL}/rest/v1/rpc/tt_get_musicians_public`, {
+              method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: ['x'], _p: 'proef447' }) });
+            return { status: r.status, data: await r.json() };
+          })().catch(e => ({ fout: String(e) }));
+          const namen = ['tt_nieuwe_reacties', 'tt_profiel_bands', 'tt_toestel_melden', 'tt_prikbord',
+                         'tt_mijn_reacties', 'tt_oproep_opslaan', 'tt_oproep_reageren', 'tt_inbox', 'tt_mijn_naam'];
+          const r = await Promise.all(namen.map(n => db.rpc(n, P)));
+          const o = {};
+          namen.forEach((n, i) => { o[n] = kort(r[i]); });
+          o.direct = await direct;
+          return o;
+        }""")
+        browser.close()
+    httpd.shutdown()
+    def tussen(n):
+        t = [x[0] for x in log[n]]
+        return [round(t[i + 1] - t[i], 2) for i in range(len(t) - 1)]
+    a = log["tt_nieuwe_reacties"]
+    check("getal op de tegel Prikbord: twee keer geen verbinding, dan komt het getal toch binnen",
+          uit["tt_nieuwe_reacties"]["fout"] is None and uit["tt_nieuwe_reacties"]["data"] == 3 and len(a) == 3,
+          f"{len(a)} vragen, {uit['tt_nieuwe_reacties']}")
+    g = tussen("tt_nieuwe_reacties")
+    check("de tweede vraag na 1 seconde, de derde 2 seconden later",
+          len(g) == 2 and 0.9 <= g[0] <= 1.8 and 1.9 <= g[1] <= 2.8, str(g))
+    b = log["tt_profiel_bands"]
+    g = tussen("tt_profiel_bands")
+    check("bands op een profiel: blijft het weg, dan hoogstens drie keer opnieuw en daarna de fout",
+          len(b) == 4 and uit["tt_profiel_bands"]["fout"] is not None and uit["tt_profiel_bands"]["data"] is None,
+          f"{len(b)} vragen, {uit['tt_profiel_bands']}")
+    check("het ritme is 1, 2 en 4 seconden, zoals de bibliotheek",
+          len(g) == 3 and 0.9 <= g[0] <= 1.8 and 1.9 <= g[1] <= 2.8 and 3.9 <= g[2] <= 4.8, str(g))
+    t = log["tt_toestel_melden"]
+    check("soort toestel: na één haper geslaagd, met dezelfde inhoud",
+          len(t) == 2 and t[0][2] == t[1][2] and t[0][1] == t[1][1] == "POST" and uit["tt_toestel_melden"]["fout"] is None,
+          f"{len(t)} vragen, {uit['tt_toestel_melden']}")
+    check("prikbord: na 503 (Supabase even niet bereikbaar) geslaagd",
+          len(log["tt_prikbord"]) == 2 and uit["tt_prikbord"]["fout"] is None and uit["tt_prikbord"]["data"] == [],
+          f"{len(log['tt_prikbord'])} vragen, {uit['tt_prikbord']}")
+    check("520 blijft: na drie keer opnieuw komt het antwoord 520 bij de app",
+          len(log["tt_mijn_reacties"]) == 4 and uit["tt_mijn_reacties"]["status"] == 520,
+          f"{len(log['tt_mijn_reacties'])} vragen, {uit['tt_mijn_reacties']}")
+    check("de vraag buiten de bibliotheek om (deelkaart) probeert ook opnieuw",
+          len(log["tt_get_musicians_public"]) == 2 and uit["direct"].get("status") == 200,
+          f"{len(log['tt_get_musicians_public'])} vragen, {uit['direct']}")
+    check("opslaan gaat nooit opnieuw, ook niet zonder verbinding",
+          len(log["tt_oproep_opslaan"]) == 1 and uit["tt_oproep_opslaan"]["fout"] is not None,
+          f"{len(log['tt_oproep_opslaan'])} vragen, {uit['tt_oproep_opslaan']}")
+    check("versturen gaat nooit opnieuw, ook niet bij 503",
+          len(log["tt_oproep_reageren"]) == 1 and uit["tt_oproep_reageren"]["status"] == 503,
+          f"{len(log['tt_oproep_reageren'])} vragen, {uit['tt_oproep_reageren']}")
+    check("een geslaagde vraag gaat één keer", len(log["tt_inbox"]) == 1 and uit["tt_inbox"]["fout"] is None)
+    check("een fout van de vraag zelf (400) gaat niet opnieuw",
+          len(log["tt_mijn_naam"]) == 1 and uit["tt_mijn_naam"]["fout"] == "fout van de vraag",
+          f"{len(log['tt_mijn_naam'])} vragen, {uit['tt_mijn_naam']}")
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -25287,6 +25423,7 @@ BLOKKEN = [
     blok_browser,
     blok_xss,
     blok_jwt_herhaling,
+    blok_tt447_haper,
     blok_csp_melder,
     blok_tt481,
     blok_tt489,

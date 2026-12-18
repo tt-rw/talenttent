@@ -66,7 +66,7 @@ const herstelLinkVerlopen = /(^#|&)error_code=otp_expired(&|$)/.test(location.ha
 
 
 const TT_HERHAAL_NA_MS = 2000;
-async function ttFetchMetHerhaling(input, init) {
+async function ttFetchJwtHerhaling(input, init) {
   const antwoord = await fetch(input, init);
   if (antwoord.ok) return antwoord;
   let tekst = '';
@@ -74,6 +74,56 @@ async function ttFetchMetHerhaling(input, init) {
   if (!/issued at future/i.test(tekst)) return antwoord;
   await new Promise(klaar => setTimeout(klaar, TT_HERHAAL_NA_MS));
   return fetch(input, init);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const TT_OPNIEUW_BIJ_HAPER = new Set([
+  'tt_al_gemeld', 'tt_band_oproep', 'tt_beeld', 'tt_check_username_available',
+  'tt_deellink_open', 'tt_get_bands_public', 'tt_get_musicians_lijst',
+  'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mijn_naam',
+  'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties',
+  'tt_prikbord', 'tt_profiel_bands', 'tt_profiel_stand', 'tt_resolve_search_origin',
+  'tt_search_bands_anon', 'tt_search_bands_for_musician', 'tt_search_musicians',
+  'tt_search_musicians_anon', 'tt_search_musicians_by_songlist_anon',
+  'tt_toestel_melden', 'tt_weergavenamen', 'tt_zoek_op_naam',
+]);
+const TT_HAPER_STATUS = [503, 520];
+const TT_HAPER_POGINGEN = 3;
+function ttHaperWachttijd(poging) {
+  return Math.min(1000 * 2 ** poging, 30000);
+}
+function ttRpcNaam(input) {
+  const adres = typeof input === 'string' ? input : (input && input.url) || '';
+  const m = /\/rest\/v1\/rpc\/([a-z0-9_]+)(?:[?#]|$)/.exec(adres);
+  return m ? m[1] : null;
+}
+async function ttFetchMetHerhaling(input, init) {
+  const opnieuw = TT_OPNIEUW_BIJ_HAPER.has(ttRpcNaam(input));
+  for (let poging = 0; ; poging++) {
+    const laatste = !opnieuw || poging >= TT_HAPER_POGINGEN;
+    let antwoord;
+    try {
+      antwoord = await ttFetchJwtHerhaling(input, init);
+    } catch (e) {
+      if (laatste || (e && e.name === 'AbortError') || (init && init.signal && init.signal.aborted)) throw e;
+      await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
+      continue;
+    }
+    if (laatste || !TT_HAPER_STATUS.includes(antwoord.status)) return antwoord;
+    await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
+  }
 }
 
 const db = window.ttBackendMissing ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: ttFetchMetHerhaling } });
