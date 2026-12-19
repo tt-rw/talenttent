@@ -2735,13 +2735,13 @@ function openMediaSpeler(url, soort, titel, platform) {
     voet.innerHTML = '';
   } else if (embed) {
     beeld.innerHTML = `<iframe src="${escHtml(embed)}" title="${escHtml(naam)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
-    voet.innerHTML = `<a class="btn btn-ghost" href="${veilig}" target="_blank" rel="noopener noreferrer">${knopTekst}</a>`;
+    voet.innerHTML = `<a class="btn btn-ghost" href="${veilig}" target="_blank" rel="ugc nofollow noopener noreferrer">${knopTekst}</a>`;
   } else {
     beeld.innerHTML = `<div class="media-speler-uitleg">
       <div class="media-speler-platform">${escHtml(platform || 'Deze link')}</div>
       <p>${uitleg}</p>
     </div>`;
-    voet.innerHTML = `<a class="btn btn-primary" href="${veilig}" target="_blank" rel="noopener noreferrer">${knopTekst}</a>`;
+    voet.innerHTML = `<a class="btn btn-primary" href="${veilig}" target="_blank" rel="ugc nofollow noopener noreferrer">${knopTekst}</a>`;
   }
 
   document.getElementById('mediaSpelerModal').classList.add('visible');

@@ -1020,7 +1020,7 @@ function bandSocialsHTML(b) {
     }
     const link = bandSocialLink(soc, waarde);
     if (!link) return '';
-    return `<a class="social-knop" href="${link}" target="_blank" rel="noopener noreferrer" aria-label="${soc.naam} van ${escHtml(b.name)}">${soc.svg}</a>`;
+    return `<a class="social-knop" href="${link}" target="_blank" rel="ugc nofollow noopener noreferrer" aria-label="${soc.naam} van ${escHtml(b.name)}">${soc.svg}</a>`;
   }).join('');
 
 

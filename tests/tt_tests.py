@@ -25222,6 +25222,102 @@ def blok_groep_b():
 
 
 
+def blok_tt472_vast():
+    # ─────────────────────────────────────────────────────────────
+    # Blok 201 — TT-472 (besluiten Ronald 19-12-2026: "ja" op het beeld van de
+    # vaste tekst en "ja" op "alleen de vaste tekst"; besluit 18-12-2026 "beide
+    # punten ja"). (1) Pagina 2 van elke instrumentpagina heeft een vaste eigen
+    # kop, zin en eerste regel, zodat Google en Bing haar niet als kopie van de
+    # startpagina zien. Elke regel past op één regel, de afstanden zijn gelijk
+    # aan de startpagina. (2) Een link die een gebruiker plaatst (socials van een
+    # band, een link in de mediaspeler) krijgt rel="ugc nofollow".
+    # ─────────────────────────────────────────────────────────────
+    print("\nBlok 201 — TT-472: vaste tekst per instrumentpagina en links van gebruikers")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tt_paginas", os.path.join(ROOT, "tests", "tt_paginas.py"))
+    tp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tp)
+    lees_ = lambda n: open(os.path.join(ROOT, n), encoding="utf-8", newline="").read()
+    # (2) in de code: elk <a> met een adres uit een variabele dat een nieuw tabblad opent, heeft ugc nofollow
+    los = []
+    for n in JS_FILES:
+        for m in re.finditer(r'<a [^>`]*href="\$\{[^>`]*target="_blank"[^>`]*>', lees_(n)):
+            if 'rel="ugc nofollow noopener noreferrer"' not in m.group(0):
+                los.append(f"{n}: {m.group(0)[:90]}")
+    check("TT-472: elke link met een adres van een gebruiker heeft rel=\"ugc nofollow noopener noreferrer\" (code)", not los, "; ".join(los)[:500])
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, d = [], {}
+    httpd, port = serve()
+    MEET = """() => {
+      const s = document.querySelector('.landing-wat');
+      const li = s.querySelector('.landing-wat-lijst li');
+      const regels = e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+      const els = [s.querySelector('.landing-wat-kop'), s.querySelector('.landing-wat-intro'), ...s.querySelectorAll('.landing-wat-lijst li'), ...s.querySelectorAll('.landing-wat-knop, .landing-deel-zin')];
+      const r = els.map(e => e.getBoundingClientRect());
+      return { kop: s.querySelector('.landing-wat-kop').textContent, zin: s.querySelector('.landing-wat-intro').textContent,
+        b: li.querySelector('b').textContent, rest: li.lastChild.textContent,
+        regels: [regels(s.querySelector('.landing-wat-kop')), regels(s.querySelector('.landing-wat-intro')), regels(li.querySelector('b')), Math.round(li.getBoundingClientRect().height)],
+        afstand: r.slice(1).map((x, k) => Math.round(x.top - r[k].bottom)) };
+    }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for w, h in ((360, 780), (390, 844), (390, 664)):
+            for naam in ["index.html"] + [tp.bestandsnaam(x) for x, _m, _r in tp.INSTRUMENTEN]:
+                ctx = browser.new_context(viewport={"width": w, "height": h}, color_scheme="dark")
+                ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e, n=naam: fouten.append(f"{n}: {e}"))
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/{naam}", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate("document.fonts.ready")
+                d[f"{naam}{w}x{h}"] = pg.evaluate(MEET)
+                ctx.close()
+        # (2) in de browser: socials van een band en de mediaspeler (link en ingebedde video)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(f"links: {e}"))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+        pg.route("**/*youtube*/**", lambda r: r.abort())  # de ingebedde video laadt niet echt
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(700)
+        d["links"] = pg.evaluate("""async () => {
+          const div = document.createElement('div');
+          div.innerHTML = bandSocialsHTML({ name: 'Proefband', instagram: 'proefband', tiktok: 'proefband', youtube: 'proefband' });
+          const socials = [...div.querySelectorAll('a')].map(a => a.rel);
+          openMediaSpeler('https://example.org/mijn-muziek', 'link', 'Proef', 'Link');
+          await new Promise(r => setTimeout(r, 300));
+          const link = [...document.querySelectorAll('#mediaSpelerVoet a')].map(a => a.rel);
+          openMediaSpeler('https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'link', 'Proef', 'YouTube');
+          await new Promise(r => setTimeout(r, 300));
+          const video = [...document.querySelectorAll('#mediaSpelerVoet a')].map(a => a.rel);
+          return { socials, link, video };
+        }""")
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    for w, h in ((360, 780), (390, 844), (390, 664)):
+        start = d[f"index.html{w}x{h}"]
+        check(f"TT-472: startpagina op {w}×{h}: pagina 2 ongewijzigd",
+              [start["kop"], start["zin"], start["b"], start["rest"]] == ["Wij maken muziek. Jij ook?", "Hier vind je muzikanten om mee te spelen.", "Muzikanten bij jou in de buurt", "Zie wie je nog niet kent."], str(start))
+        for woord, meervoud, _r in tp.INSTRUMENTEN:
+            x = d[f"{tp.bestandsnaam(woord)}{w}x{h}"]
+            check(f"TT-472: {woord} op {w}×{h}: pagina 2 heeft de vaste eigen tekst",
+                  [x["kop"], x["zin"], x["b"], x["rest"]] == [f"{woord.capitalize()} gezocht?", f"Hier vind je {meervoud} om mee te spelen.",
+                                                             f"{meervoud.capitalize()} bij jou in de buurt", f"{tp.PLAATSEN}."], str(x))
+            check(f"TT-472: {woord} op {w}×{h}: kop, zin en eerste regel elk op één regel, hoogte van de eerste regel gelijk aan de startpagina",
+                  x["regels"][:3] == [1, 1, 1] and x["regels"][3] == start["regels"][3], f"{x['regels']} tegen {start['regels']}")
+            check(f"TT-472: {woord} op {w}×{h}: afstanden tussen de regels gelijk aan de startpagina",
+                  x["afstand"] == start["afstand"], f"{x['afstand']} tegen {start['afstand']}")
+    lk = d["links"]
+    check("TT-472: socials van een band: drie links, elk rel=\"ugc nofollow noopener noreferrer\"",
+          len(lk["socials"]) == 3 and all(r == "ugc nofollow noopener noreferrer" for r in lk["socials"]), str(lk["socials"]))
+    check("TT-472: mediaspeler (link en ingebedde video): de knop naar buiten heeft rel=\"ugc nofollow noopener noreferrer\"",
+          lk["link"] == ["ugc nofollow noopener noreferrer"] and lk["video"] == ["ugc nofollow noopener noreferrer"], str(lk))
+    check("TT-472: geen JS-fout bij blok 201", not fouten, "; ".join(fouten)[:500])
+
+
 def blok_tt109_zoekveld():
     # TT-109 (besluiten Ronald 15-12-2026): één zoekveld voor nummer of artiest op
     # de vier plekken, met het kruisje rechts in het veld; een tik op de artiest
@@ -25824,6 +25920,7 @@ BLOKKEN = [
     blok_tt109_zoekveld,
     blok_tt752_zoeklijst,
     blok_tt472_bing,
+    blok_tt472_vast,
 ]
 
 
