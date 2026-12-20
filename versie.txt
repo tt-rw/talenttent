@@ -1,4 +1,4 @@
-styles.css?v=20261216a
+styles.css?v=20261220a
 supabase.js?v=2.118.0
 core.js?v=20261218b
 utils.js?v=20261219a

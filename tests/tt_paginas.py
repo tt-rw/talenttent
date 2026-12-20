@@ -10,9 +10,11 @@ zijn (14-12-2026: drummer 9, gitarist 9, bassist 6, zanger 3).
 Elke pagina is index.html met alleen deze verschillen: titel, beschrijving,
 canonical en de kaartjes voor delen (og, twitter); data-instrument op
 #view-landing (core.js: landingVast(), geen wisselen); het woord en de regel
-onder de foto; op pagina 2 de kop, de zin eronder en de eerste regel van de lijst
-(vaste tekst per instrument, besluit Ronald 19-12-2026). Eén bron: wijzigt index.html, dan maakt dit script de pagina's
-opnieuw. Monitor A16 en testblok 196 zakken als een pagina afwijkt.
+onder de foto; op pagina 2 de kop, de eerste regel van de lijst (vaste tekst per
+instrument, besluit Ronald 19-12-2026) en de regel met de links naar de andere drie
+instrumentpagina's (besluiten Ronald 20-12-2026). Eén bron: wijzigt index.html, dan
+maakt dit script de pagina's opnieuw. Monitor A16 en testblok 196 zakken als een
+pagina afwijkt.
 
 Gebruik:
   python3 tests/tt_paginas.py <map>            # maakt de pagina's in <map>
@@ -52,10 +54,20 @@ REGEL = '<p class="landing-waarvoor" id="landingWaarvoor">Voor een jam op zondag
 # Pagina 2: een vaste eigen tekst per instrument, zodat Google en Bing de pagina niet
 # als kopie van de startpagina zien (TT-472; besluit Ronald 19-12-2026: "ja", op het
 # beeld van de vaste tekst; daarna "ja" op "alleen de vaste tekst"). Vast: geen getal
-# en geen stijlen per nacht. De plaatsen komen uit PLAATSEN, net als titel en beschrijving.
-KOP_WAT = '<h2 class="landing-wat-kop">Wij maken muziek. Jij ook?</h2>'
-ZIN_WAT = '<p class="landing-wat-intro">Hier vind je muzikanten om mee te spelen.</p>'
-EERSTE_WAT = '<li><b>Muzikanten bij jou in de buurt</b>Zie wie je nog niet kent.</li>'
+# en geen stijlen per nacht. Sinds 20-12-2026 (besluiten Ronald: "ad 1. B, zonder
+# onderregel." en "ja, weglaten.") geen zin onder de kop en geen plaatsen op pagina 2;
+# titel, beschrijving en deeltekst houden PLAATSEN.
+KOP_WAT = '<h2 class="landing-wat-kop">Wij maken muziek.<br>Doe je mee?</h2>'
+EERSTE_WAT = '>Ontdek muzikanten in je buurt</li>'
+
+
+def gezocht(eigen=None):
+    """De regel met de links naar de instrumentpagina's (TT-472, besluiten Ronald 20-12-2026:
+    "ad 1. ja. ondanks de huisstijl. we moeten wel." en "hou de tekst op 1 regel."). Op de
+    startpagina alle vier; op een instrumentpagina de andere drie, met "ook"."""
+    links = ['<a href="%s-gezocht">%s</a>' % (w, w) for w, _m, _r in INSTRUMENTEN if w != eigen]
+    begin = "Zoek je ook een " if eigen else "Zoek je een "
+    return '<p class="landing-gezocht">%s%s of %s?</p>' % (begin, ", ".join(links[:-1]), links[-1])
 
 
 def bestandsnaam(woord):
@@ -95,8 +107,8 @@ def pagina(index, woord, meervoud, regel):
     s = vervang(s, WOORD, WOORD.replace(">gitarist<", ">%s<" % woord), 1)
     s = vervang(s, REGEL, REGEL.replace(">Voor een jam op zondag.<", ">%s<" % regel), 1)
     s = vervang(s, KOP_WAT, '<h2 class="landing-wat-kop">%s gezocht?</h2>' % woord.capitalize(), 1)
-    s = vervang(s, ZIN_WAT, '<p class="landing-wat-intro">Hier vind je %s om mee te spelen.</p>' % meervoud, 1)
-    s = vervang(s, EERSTE_WAT, '<li><b>%s bij jou in de buurt</b>%s.</li>' % (meervoud.capitalize(), PLAATSEN), 1)
+    s = vervang(s, EERSTE_WAT, '>Ontdek %s in je buurt</li>' % meervoud, 1)
+    s = vervang(s, gezocht(), gezocht(woord), 1)
     return s
 
 

@@ -5582,7 +5582,8 @@ window.TT_STUB.fnAntwoord = {};
           woorden: LANDING_WOORDEN.map(w => w.woord), tempo: LANDING_TEMPO,
           dias: document.querySelectorAll('#landingDias .landing-dia').length,
           knoppen: [...document.querySelectorAll('#view-landing button')].map(b => b.textContent.trim()),
-          wat: document.querySelector('.landing-wat') ? [document.querySelector('.landing-wat-kop').textContent, document.querySelector('.landing-wat-intro').textContent, ...[...document.querySelectorAll('.landing-wat-lijst b')].map(b => b.textContent)] : null,
+          wat: document.querySelector('.landing-wat') ? [document.querySelector('.landing-wat-kop').innerHTML, ...[...document.querySelectorAll('.landing-wat-lijst li')].map(li => li.textContent)] : null,
+          intro: !!document.querySelector('.landing-wat-intro'),
           chips: document.querySelectorAll('#view-landing .chip, #view-landing .tag').length,
           sub: document.querySelector('.landing-sub'), tagline: document.querySelector('.tagline'),
           ot: document.querySelector('.landing-ondertitel').textContent,
@@ -5594,9 +5595,9 @@ window.TT_STUB.fnAntwoord = {};
               st49["woorden"] == WOORDEN49 and st49["dias"] == 10 and st49["tempo"] == 4000, json.dumps(st49)[:300])
         check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
               st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
-        check("TT-731 (besluiten Ronald 12-12-2026: \"ad 1. dat is prima. behalve: Samen klinkt het beter. die past niet, dus haal die zin weg.\"): de tweede pagina: \"Wij maken muziek. Jij ook?\", \"Hier vind je muzikanten om mee te spelen.\", dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
-              st49["wat"] == ["Wij maken muziek. Jij ook?", "Hier vind je muzikanten om mee te spelen.", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
-              json.dumps(st49["wat"], ensure_ascii=False))
+        check("TT-472 (besluiten Ronald 20-12-2026: \"ad 1. B, zonder onderregel.\", \"maak van Zie wie dezelfde nummers speelt: Zie wie jouw nummers speelt.\" en \"ja, weglaten.\"): de tweede pagina: \"Wij maken muziek.\" / \"Doe je mee?\", geen regel eronder, dan de vijf regels met een vinkje",
+              st49["wat"] == ["Wij maken muziek.<br>Doe je mee?", "Ontdek muzikanten in je buurt", "Van beginner tot gevorderd", "Zie wie jouw nummers speelt", "Bandlid nodig? Plaats een oproep", "Je eigen pagina met je muziek"]
+              and not st49["intro"], json.dumps([st49["wat"], st49["intro"]], ensure_ascii=False))
         check("TT-731 (besluiten Ronald 12-12-2026): de regel boven de knop is weg; \"Waar muzikanten elkaar vinden\" (zonder punt) staat onder het woordmerk; de verborgen regel in de kop is weg; de inlogregel blijft",
               st49["sub"] is None and st49["tagline"] is None and st49["ot"] == "Waar muzikanten elkaar vinden"
               and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps({k: st49[k] for k in ("sub", "tagline", "ot", "login")}, ensure_ascii=False))
@@ -5735,7 +5736,8 @@ window.TT_STUB.fnAntwoord = {};
                     verloop: getComputedStyle(document.querySelector('.landing-verloop')).backgroundImage,
                     regelKleur: getComputedStyle(document.querySelector('.landing-onder .landing-login')).color,
                     linkKleur: getComputedStyle(document.querySelector('.landing-onder .landing-inloggen')).color,
-                    midden: [...document.querySelectorAll('.landing-wat, .landing-wat > *')].every(e => getComputedStyle(e).textAlign === 'center') }; }""")
+                    midden: [...document.querySelectorAll('.landing-wat, .landing-wat > *:not(.landing-wat-lijst)')].every(e => getComputedStyle(e).textAlign === 'center')
+                      && getComputedStyle(document.querySelector('.landing-wat-lijst')).textAlign === 'left' }; }""")
                 # TT-731 (besluiten Ronald 12-12-2026: "ad 1. ja" op pagina 1 v2 en op pagina 2 in het midden): de foto even hoog als
                 # vóór 12-12-2026 (het scherm min 190; 654 op 390×844), onderaan verloop naar het donkere vlak (#0d0d0d) in licht en
                 # donker, de knop 32 onder de foto, de regel en de links in de kleuren van tekst op een foto; pagina 2 in het midden.
@@ -5772,7 +5774,7 @@ window.TT_STUB.fnAntwoord = {};
             c.close()
         check("TT-748: de foto staat vast aan de bovenkant, ook bij het inzoomen, op 360×780, 390×664, 390×844 en 430×932",
               not boven748, json.dumps(boven748))
-        check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\"); TT-731 (12-12-2026): de foto even hoog als vóór (654 op 390×844), verloop naar het donkere vlak, in licht en donker gelijk, de knop 32 onder de foto, pagina 2 in het midden",
+        check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\"); TT-731 (12-12-2026): de foto even hoog als vóór (654 op 390×844), verloop naar het donkere vlak, in licht en donker gelijk, de knop 32 onder de foto, pagina 2 in het midden (de vijf regels met een vinkje links uitgelijnd, TT-472 20-12-2026: \"ja, links uitgelijnd is beter.\")",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
         c, pg, fo, _ = ctx49(390, 844, reduced_motion="reduce")
@@ -25231,6 +25233,12 @@ def blok_tt472_vast():
     # startpagina zien. Elke regel past op één regel, de afstanden zijn gelijk
     # aan de startpagina. (2) Een link die een gebruiker plaatst (socials van een
     # band, een link in de mediaspeler) krijgt rel="ugc nofollow".
+    # Sinds 20-12-2026 (besluiten Ronald, op beeld): pagina 2 heeft de kop in 32,
+    # geen regel eronder, vijf regels met een geel vinkje (links uitgelijnd), de
+    # besloten witruimte (vanaf 700 hoog 32 · 12 · 40 · 24 · 12 · 24, lager
+    # 24 · 8 · 24 · 16 · 12 · 16) en onderaan de regel met gewone links naar de
+    # instrumentpagina's ("ad 1. ja. ondanks de huisstijl. we moeten wel.", "hou de
+    # tekst op 1 regel." en "ad 1. A": een tik opent de pagina bovenaan).
     # ─────────────────────────────────────────────────────────────
     print("\nBlok 201 — TT-472: vaste tekst per instrumentpagina en links van gebruikers")
     import importlib.util
@@ -25249,16 +25257,27 @@ def blok_tt472_vast():
     fouten, d = [], {}
     httpd, port = serve()
     MEET = """() => {
-      const s = document.querySelector('.landing-wat');
-      const li = s.querySelector('.landing-wat-lijst li');
-      const regels = e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
-      const els = [s.querySelector('.landing-wat-kop'), s.querySelector('.landing-wat-intro'), ...s.querySelectorAll('.landing-wat-lijst li'), ...s.querySelectorAll('.landing-wat-knop, .landing-deel-zin')];
-      const r = els.map(e => e.getBoundingClientRect());
-      return { kop: s.querySelector('.landing-wat-kop').textContent, zin: s.querySelector('.landing-wat-intro').textContent,
-        b: li.querySelector('b').textContent, rest: li.lastChild.textContent,
-        regels: [regels(s.querySelector('.landing-wat-kop')), regels(s.querySelector('.landing-wat-intro')), regels(li.querySelector('b')), Math.round(li.getBoundingClientRect().height)],
-        afstand: r.slice(1).map((x, k) => Math.round(x.top - r[k].bottom)) };
+      const v = document.getElementById('view-landing'); v.scrollTop = v.clientHeight;
+      const s = document.querySelector('.landing-wat'), R = e => e.getBoundingClientRect();
+      const kop = s.querySelector('.landing-wat-kop'), lis = [...s.querySelectorAll('.landing-wat-lijst li')];
+      const knop = s.querySelectorAll('.landing-wat-knop'), zin = s.querySelector('.landing-deel-zin'), gz = s.querySelector('.landing-gezocht');
+      const rg = document.createRange(); if (gz) rg.selectNodeContents(gz);
+      const vk = lis.map(l => { const svg = l.querySelector('svg.landing-vink'); if (!svg) return null; const r = R(svg), cs = getComputedStyle(svg);
+        return [Math.round(r.width), Math.round(r.height), Math.round(r.left - R(l).left), Math.round(r.top - R(l).top), cs.color, svg.getAttribute('stroke-width'), svg.querySelector('path').getAttribute('d')]; });
+      return { kop: kop.innerHTML, kopHoog: Math.round(R(kop).height), kopFont: getComputedStyle(kop).fontSize, intro: !!s.querySelector('.landing-wat-intro'),
+        lijst: lis.map(l => l.textContent), liHoog: lis.map(l => Math.round(R(l).height)), liLinks: lis.map(l => Math.round(R(l).left - R(s).left)),
+        liTekst: lis.map(l => [getComputedStyle(l).fontSize, getComputedStyle(l).fontWeight, getComputedStyle(l).textAlign]), vink: vk,
+        afstand: [Math.round(R(lis[0]).top - R(kop).bottom), ...lis.slice(1).map((l, k) => Math.round(R(l).top - R(lis[k]).bottom)),
+                  Math.round(R(knop[0]).top - R(lis[lis.length - 1]).bottom), Math.round(R(zin).top - R(knop[0]).bottom),
+                  Math.round(R(knop[1]).top - R(zin).bottom), gz ? Math.round(R(gz).top - R(knop[1]).bottom) : null],
+        gz: gz ? gz.textContent : null, gzHoog: gz ? Math.round(R(gz).height) : null, gzPast: gz ? rg.getBoundingClientRect().width <= R(gz).width + 0.5 : false,
+        gzFont: gz ? getComputedStyle(gz).fontSize : null, gzMidden: gz ? getComputedStyle(gz).textAlign : null,
+        links: gz ? [...gz.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href'), Math.round(R(a).height), getComputedStyle(a).fontWeight, getComputedStyle(a).textDecorationLine]) : [],
+        past: s.scrollHeight <= s.clientHeight + 1, onderBalk: Math.round(R(kop).top - R(document.querySelector('.app-topbar')).bottom) };
     }"""
+    # Een tik op een link opent de instrumentpagina bovenaan (besluit Ronald 20-12-2026: "ad 1. A").
+    TIK = """async (woord) => { const v = document.getElementById('view-landing'); v.scrollTop = v.clientHeight;
+      await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll('.landing-gezocht a')].find(a => a.textContent === woord).click(); return true; }"""
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for w, h in ((360, 780), (390, 844), (390, 664)):
@@ -25273,6 +25292,25 @@ def blok_tt472_vast():
                 pg.evaluate("document.fonts.ready")
                 d[f"{naam}{w}x{h}"] = pg.evaluate(MEET)
                 ctx.close()
+        # Een tik op "drummer" op de startpagina en op "gitarist" op de drummerpagina: de pagina opent bovenaan, vast op dat woord.
+        for van, woord in (("index.html", "drummer"), (tp.bestandsnaam("drummer"), "gitarist")):
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e, n=van: fouten.append(f"tik {n}: {e}"))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            # GitHub Pages geeft /drummer-gezocht als drummer-gezocht.html; de testserver niet.
+            pg.route(re.compile(r".*/(drummer|gitarist|bassist|zanger)-gezocht$"), lambda r: r.fulfill(
+                status=200, content_type="text/html; charset=utf-8", body=lees_(r.request.url.rsplit("/", 1)[1] + ".html")))
+            pg.goto(f"http://127.0.0.1:{port}/{van}", wait_until="load")
+            pg.wait_for_timeout(700)
+            with pg.expect_navigation(wait_until="load"):
+                pg.evaluate(TIK, woord)
+            pg.wait_for_timeout(700)
+            d[f"tik-{woord}"] = pg.evaluate("""() => ({ pad: location.pathname, woord: document.getElementById('landingWoord').textContent,
+              vast: document.getElementById('view-landing').getAttribute('data-instrument'), boven: document.getElementById('view-landing').scrollTop,
+              actief: document.getElementById('view-landing').classList.contains('active'), kop: document.querySelector('.landing-wat-kop').textContent })""")
+            ctx.close()
         # (2) in de browser: socials van een band en de mediaspeler (link en ingebedde video)
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
         ctx.route("https://*.supabase.co/**", lambda r: r.abort())
@@ -25297,19 +25335,37 @@ def blok_tt472_vast():
         ctx.close()
         browser.close()
     httpd.shutdown()
+    VINK = "M20 6 9 17l-5-5"
     for w, h in ((360, 780), (390, 844), (390, 664)):
-        start = d[f"index.html{w}x{h}"]
-        check(f"TT-472: startpagina op {w}×{h}: pagina 2 ongewijzigd",
-              [start["kop"], start["zin"], start["b"], start["rest"]] == ["Wij maken muziek. Jij ook?", "Hier vind je muzikanten om mee te spelen.", "Muzikanten bij jou in de buurt", "Zie wie je nog niet kent."], str(start))
-        for woord, meervoud, _r in tp.INSTRUMENTEN:
-            x = d[f"{tp.bestandsnaam(woord)}{w}x{h}"]
-            check(f"TT-472: {woord} op {w}×{h}: pagina 2 heeft de vaste eigen tekst",
-                  [x["kop"], x["zin"], x["b"], x["rest"]] == [f"{woord.capitalize()} gezocht?", f"Hier vind je {meervoud} om mee te spelen.",
-                                                             f"{meervoud.capitalize()} bij jou in de buurt", f"{tp.PLAATSEN}."], str(x))
-            check(f"TT-472: {woord} op {w}×{h}: kop, zin en eerste regel elk op één regel, hoogte van de eerste regel gelijk aan de startpagina",
-                  x["regels"][:3] == [1, 1, 1] and x["regels"][3] == start["regels"][3], f"{x['regels']} tegen {start['regels']}")
-            check(f"TT-472: {woord} op {w}×{h}: afstanden tussen de regels gelijk aan de startpagina",
-                  x["afstand"] == start["afstand"], f"{x['afstand']} tegen {start['afstand']}")
+        hoog = h >= 700
+        # A kop tot de eerste regel · B tussen de regels (4×) · C tot Doe mee · D tot de zin · E tot Deel · F tot de link-regel
+        ruimte = [32, 12, 12, 12, 12, 40, 24, 12, 24] if hoog else [24, 8, 8, 8, 8, 24, 16, 12, 16]
+        for naam, eigen, meervoud in [("index.html", None, "muzikanten")] + [(tp.bestandsnaam(x), x, m) for x, m, _r in tp.INSTRUMENTEN]:
+            x = d[f"{naam}{w}x{h}"]
+            andere = [i for i, _m, _r in tp.INSTRUMENTEN if i != eigen]
+            kop = f"{eigen.capitalize()} gezocht?" if eigen else "Wij maken muziek.<br>Doe je mee?"
+            check(f"TT-472: {naam} op {w}×{h}: pagina 2 heeft de besloten tekst (kop, geen regel eronder, vijf regels)",
+                  x["kop"] == kop and not x["intro"] and x["lijst"] == [f"Ontdek {meervoud} in je buurt", "Van beginner tot gevorderd",
+                  "Zie wie jouw nummers speelt", "Bandlid nodig? Plaats een oproep", "Je eigen pagina met je muziek"], str(x)[:400])
+            check(f"TT-472: {naam} op {w}×{h}: kop in 32 ({'twee regels' if not eigen else 'één regel'}), elke regel met een vinkje op één regel (17 vet, links uitgelijnd, 16 ingesprongen)",
+                  x["kopFont"] == "32px" and x["kopHoog"] == (36 if eigen else 72) and x["liHoog"] == [22] * 5 and x["liLinks"] == [32] * 5
+                  and all(l == ["17px", "700", "left"] for l in x["liTekst"]), str([x["kopHoog"], x["liHoog"], x["liLinks"], x["liTekst"]]))
+            check(f"TT-472: {naam} op {w}×{h}: het vinkje van de app (Lucide, lijn 3), 16 × 16, geel, 8 voor de tekst, midden op de regel",
+                  all(v is not None and v[:4] == [16, 16, 0, 3] and v[4] == "rgb(255, 184, 28)" and v[5] == "3" and v[6] == VINK for v in x["vink"]), str(x["vink"][:1]))
+            check(f"TT-472: {naam} op {w}×{h}: witruimte {ruimte} (besluit Ronald 20-12-2026: \"ja\"; onder 700 hoog de kleinere maten, ook 16 onder Doe mee)",
+                  x["afstand"] == ruimte, f"{x['afstand']} tegen {ruimte}")
+            check(f"TT-472: {naam} op {w}×{h}: de link-regel op één regel van 16 hoog, letter 12, in het midden, de links vet en onderstreept met een tikvlak van 44",
+                  x["gz"] == ("Zoek je ook een " if eigen else "Zoek je een ") + ", ".join(andere[:-1]) + " of " + andere[-1] + "?"
+                  and x["gzHoog"] == 16 and x["gzPast"] and x["gzFont"] == "12px" and x["gzMidden"] == "center"
+                  and [l[:2] for l in x["links"]] == [[i, f"{i}-gezocht"] for i in andere]
+                  and all(l[2] == 44 and l[3] == "700" and l[4] == "underline" for l in x["links"]), str([x["gz"], x["gzHoog"], x["gzPast"], x["links"]]))
+            check(f"TT-472: {naam} op {w}×{h}: pagina 2 past op het scherm, de kop onder het woordmerk",
+                  x["past"] and x["onderBalk"] >= 0, str([x["past"], x["onderBalk"]]))
+    for woord, van in (("drummer", "de startpagina"), ("gitarist", "de drummerpagina")):
+        x = d[f"tik-{woord}"]
+        check(f"TT-472 (besluit Ronald 20-12-2026: \"ad 1. A\"): een tik op \"{woord}\" op {van} opent de {woord}pagina bovenaan, vast op het woord",
+              x["pad"] == f"/{woord}-gezocht" and x["woord"] == woord and x["vast"] == woord and x["boven"] == 0 and x["actief"]
+              and x["kop"] == f"{woord.capitalize()} gezocht?", str(x))
     lk = d["links"]
     check("TT-472: socials van een band: drie links, elk rel=\"ugc nofollow noopener noreferrer\"",
           len(lk["socials"]) == 3 and all(r == "ugc nofollow noopener noreferrer" for r in lk["socials"]), str(lk["socials"]))

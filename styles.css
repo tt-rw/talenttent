@@ -2904,22 +2904,31 @@
 
   .landing-wat > :first-child { margin-top: auto; }
   .landing-wat > :last-child { margin-bottom: auto; }
-  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 12px; }
-  .landing-wat-intro { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
-  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
-  .landing-wat-lijst li { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
-  .landing-wat-lijst b { display: block; font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--op-foto); }
-  .landing-wat-knop { width: 100%; margin-top: 24px; }
 
-  @media (max-height: 700px) {
-    .landing-wat { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-    .landing-wat-lijst { gap: 8px; margin-top: 16px; }
-    .landing-wat-knop, .landing-deel-zin { margin-top: 16px; }
-  }
+
+  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 32px; line-height: var(--regel-32); letter-spacing: -0.01em; color: var(--op-foto); }
+  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 32px; padding-left: 16px; text-align: left; }
+  .landing-wat-lijst li { position: relative; padding-left: 24px; font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--op-foto); }
+  .landing-vink { position: absolute; left: 0; top: 3px; width: 16px; height: 16px; color: var(--merk); }
+  .landing-wat-knop { width: 100%; }
+  .landing-wat-lijst + .landing-wat-knop { margin-top: 40px; }
 
   .landing-deel-zin { margin-top: 24px; font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
   .landing-deel-zin + .landing-wat-knop { margin-top: 12px; }
   .landing-wat-knop.btn-ghost { color: var(--op-foto); border-color: var(--op-foto-zacht); }
+
+
+
+  .landing-gezocht { margin-top: 24px; font-size: 12px; line-height: var(--regel-12); white-space: nowrap; color: var(--op-foto-zacht); }
+  .landing-gezocht a { display: inline-flex; align-items: center; min-height: 44px; margin: -14px 0; font-weight: 700; color: var(--op-foto); text-decoration: underline; text-underline-offset: 3px; }
+
+
+  @media (max-height: 700px) {
+    .landing-wat { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .landing-wat-lijst { gap: 8px; margin-top: 24px; }
+    .landing-wat-lijst + .landing-wat-knop { margin-top: 24px; }
+    .landing-deel-zin, .landing-gezocht { margin-top: 16px; }
+  }
   .landing-title {
     font-family: 'Inter', sans-serif;
     font-weight: 900;
