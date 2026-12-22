@@ -1021,10 +1021,25 @@ function werkOpslaanBij() { zetOpslaanAan(tegelHeeftWijzigingen()); }
 
 
 
-function terugNaOpslaan(id) {
+
+
+
+function terugNaOpslaan(id, nieuw) {
 
   tegelVoorraadWissen();
+  if (id.startsWith('band')) bandTegelsBijwerken(nieuw.id, nieuw);
+  else {
+    tegelRegelsVraag++;
+    if (tegelRegels.mid === myMusicianId) tegelRegels.regels[id] = tegelRegelHTML(id, nieuw);
+  }
   if (activeTegelScreen === id) appTerug();
+  else tegelOverzichtVerversen();
+}
+
+
+function tegelOverzichtVerversen() {
+  if (huidigeView !== 'profieltegels' || activeTegelScreen !== 'overview') return;
+  if (bewerkBandId) renderBandTegels(); else renderTegels();
 }
 
 function openTegelOverview() {
@@ -1370,7 +1385,7 @@ async function saveWieBenJe() {
   wbjGeboorteBijOpenen = birthDateStr;
   wbjSnapshot = wbjFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
-  terugNaOpslaan('wieBenJe');
+  terugNaOpslaan('wieBenJe', { weergavenaam: opProfiel, username, city });
 }
 
 
@@ -1435,7 +1450,8 @@ async function saveWatSpeelJe() {
 
   wspSnapshot = wspFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
-  terugNaOpslaan('watSpeelJe');
+  terugNaOpslaan('watSpeelJe', { musician_instruments: wspState.instruments.map(instrument => ({ instrument })),
+    musician_genres: wspState.genres.map(genre => ({ genre })) });
 }
 
 
@@ -1527,7 +1543,7 @@ async function saveJeSetlist() {
   if (error) { showToast(friendlyErrorMessage(error, 'je gegevens opslaan')); return; }
   jstSnapshot = jstFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
-  terugNaOpslaan('jeSetlist');
+  terugNaOpslaan('jeSetlist', { musician_songs: jstSongs });
 }
 
 
@@ -1748,7 +1764,7 @@ async function saveJeMediahoek() {
 
   mhSnapshot = mhFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
-  terugNaOpslaan('mediahoek');
+  terugNaOpslaan('mediahoek', { avatar_url: mhAvatarUrl, musician_media: linkMedia.concat(fileMedia) });
 }
 
 

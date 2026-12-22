@@ -1129,8 +1129,9 @@ function renderZoekResultaten(lijst, opts) {
   }
 
   const verruimd = verruimdNotice(opts.verruimd, zoekMeervoud());
+
   const locationHint = opts.showLocationHint
-    ? `<p class="zoek-uitleg">Dit zijn ${total} willekeurige ${zoekMeervoud()} uit heel Nederland — vul een plaats in voor resultaten bij jou in de buurt.</p>`
+    ? '<p class="zoek-uitleg">Vul een plaats in voor resultaten bij jou in de buurt.</p>'
     : '';
   const kaarten = musicianViewMode === 'grid';
   el.innerHTML = `
@@ -1142,6 +1143,8 @@ function renderZoekResultaten(lijst, opts) {
       ${lijst.map(x => zoekItemHTML(x, kaarten)).join('')}
     </div>`;
   zoekRegelsPassen();
+  zoekRegelKijker.disconnect();
+  zoekRegelKijker.observe(el.lastElementChild);
   onthoudBijwerken();
   setTimeout(lijstVerderControleren, 0);
 }
@@ -1243,7 +1246,8 @@ function zoekRegelHTML(o) {
 
 function zoekRegelsPassen() {
   const lijst = document.getElementById('searchResults');
-  if (!lijst || !lijst.clientWidth) return;
+  zoekRegelBreed = lijst ? lijst.clientWidth : 0;
+  if (!zoekRegelBreed) return;
   lijst.querySelectorAll('.zoek-regel').forEach(r => {
     const e = r.querySelector('.zr-eerste[data-kort]'), p = r.querySelector('.zr-plaats'), w = r.querySelector('.zr-woord');
     r.classList.remove('zr-zonder-plaats', 'zr-woord-kort');
@@ -1258,7 +1262,15 @@ function zoekRegelsPassen() {
     r.classList.remove('zr-meten');
   });
 }
-window.addEventListener('resize', () => { clearTimeout(zoekRegelsPassen.t); zoekRegelsPassen.t = setTimeout(zoekRegelsPassen, 100); });
+
+
+
+
+let zoekRegelBreed = 0;
+const zoekRegelKijker = new ResizeObserver(() => {
+  const lijst = document.getElementById('searchResults');
+  if (lijst.clientWidth && lijst.clientWidth !== zoekRegelBreed) requestAnimationFrame(zoekRegelsPassen);
+});
 
 
 function aantalNummersVan(m) {

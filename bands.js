@@ -351,7 +351,13 @@ async function executeRemoveMember(bandId, musicianId, memberName, bandName) {
     if (bandName) stilBericht(musicianId, `Je staat niet meer in de bezetting van ${bandName}. Bedankt voor het meespelen.`);
     mijnBandsVerversen();
 
-    if (bewerkBandId === bandId) bbLaadLeden();
+    if (bewerkBandId === bandId) {
+      bbLaadLeden();
+      if (bandTegelData.id === bandId) {
+        bandTegelsBijwerken(bandId, { band_members: (bandTegelData.data.band_members || []).filter(m => m.musician_id !== musicianId) });
+        tegelOverzichtVerversen();
+      }
+    }
   } catch (e) {
     logCaught('executeRemoveMember', e);
     showToast(friendlyErrorMessage(e, 'het lid verwijderen'));
@@ -1386,6 +1392,14 @@ function bandTegelsZetten(id, data) {
   bandTegelData = { id, data };
 }
 
+
+
+function bandTegelsBijwerken(id, nieuw) {
+  if (bandTegelData.id !== id) return;
+  bandTegelRegelsVraag++;
+  bandTegelsZetten(id, { ...bandTegelData.data, ...nieuw });
+}
+
 function bandTegelRegelHTML(id, b) {
   const lijst = (x) => Array.isArray(x) ? x : [];
   const leeg = (wat) => `<span class="tegel-leeg">Nog leeg</span> · ${escHtml(wat)}`;
@@ -1566,6 +1580,7 @@ async function zetBandStand(stand) {
       .update({ stand }).eq('id', id).select('id'));
     if (error) throw error;
     showToast('Wijzigingen opgeslagen.');
+    if (bandTegelData.id === id) bandTegelData.data.stand = stand;
     renderBandBeheer();
     mijnBandsVerversen();
   } catch (e) {
@@ -1698,12 +1713,13 @@ async function saveBandWie() {
   if (bioFout) fouten.push(bioFout);
   if (showFieldErrors(fouten)) return;
   if (bwFieldSnapshot() === bwSnapshot) return;
+  const id = bewerkBandId, niveau = bwNiveau || null;
 
   const { error } = rijenGeraakt(await db.from('bands').update({
     name: naam, zip, city: normalizeCityName(city), city_source: bandCitySource,
     description: waardeVan('bwBio') || null,
-    niveau: bwNiveau || null
-  }).eq('id', bewerkBandId).select('id'));
+    niveau
+  }).eq('id', id).select('id'));
   if (error) {
     logCaught('saveBandWie', error);
     showToast(friendlyErrorMessage(error, 'de bandgegevens opslaan'));
@@ -1715,7 +1731,7 @@ async function saveBandWie() {
   bwSnapshot = bwFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
   mijnBandsVerversen();
-  terugNaOpslaan('bandWie');
+  terugNaOpslaan('bandWie', { id, name: naam, city: normalizeCityName(city), niveau });
 }
 
 
@@ -2099,7 +2115,7 @@ async function saveBandBezetting() {
     bbSnapshot = bbFieldSnapshot();
     showToast('Wijzigingen opgeslagen.');
     mijnBandsVerversen();
-    terugNaOpslaan('bandBezetting');
+    terugNaOpslaan('bandBezetting', { id, band_wanted: bbWanted.map(instrument => ({ instrument })), band_invallers: rijen || [] });
     if (nieuweRollen.length) pbVraagOproepVoorRol(id, nieuweRollen);
   } catch (e) {
     logCaught('saveBandBezetting', e);
@@ -2333,7 +2349,7 @@ async function saveBandMuziek() {
     bmzSnapshot = bmzFieldSnapshot();
     showToast('Wijzigingen opgeslagen.');
     mijnBandsVerversen();
-    terugNaOpslaan('bandMuziek');
+    terugNaOpslaan('bandMuziek', { ...b, id });
   } catch (e) {
     logCaught('saveBandMuziek', e);
     showToast(friendlyErrorMessage(e, 'de muziek opslaan'));
@@ -2591,7 +2607,7 @@ async function saveBandMedia() {
     bmSnapshot = bmFieldSnapshot();
     showToast('Wijzigingen opgeslagen.');
     mijnBandsVerversen();
-    terugNaOpslaan('bandMedia');
+    terugNaOpslaan('bandMedia', { ...b, id });
   } catch (e) {
     logCaught('saveBandMedia', e);
     showToast(friendlyErrorMessage(e, 'de media opslaan'));

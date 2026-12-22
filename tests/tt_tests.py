@@ -9890,6 +9890,7 @@ window.TT_STUB.fnAntwoord = {};
           // 6. onder de 16: geen keuze
           S.rpcResults.tt_get_my_birth_date = new Date(new Date().getFullYear() - 14, 5, 15).toISOString().slice(0, 10); S.rpcResults.tt_mijn_naam = () => S.mijnNaam();
           S.data.musicians[0].naam_tonen = 'gebruikersnaam';
+          tegelVoorraadWissen(); // TT-764: het overzicht vroeg na opslaan de gegevens van de vorige leeftijd al
           await openWieBenJe(); await w();
           u.tegel14 = { zichtbaar: document.getElementById('wbjNaamKeuze').style.display !== 'none' };
 
@@ -21874,8 +21875,9 @@ def blok_ronde2_zoeken():
     st = u.get("start", {})
     check("TT-645: eerst 50 rijen, geen regel \"Toont de eerste\", geen draaiend teken; de telling over alle 500",
           st.get("rijen") == 50 and not st.get("melding") and not st.get("teken") and st.get("telling") == "500 muzikanten gevonden", j)
-    check("TT-645: de regel zonder plaats noemt het aantal van de hele lijst (500), niet de eerste 50",
-          (st.get("plaatsRegel") or "").startswith("Dit zijn 500 willekeurige muzikanten uit heel Nederland"), j)
+    # TT-762 (besluit Ronald 22-12-2026: "ad 1. ja"): dezelfde korte zin bij elk aantal, dus ook bij één.
+    check("TT-762: zonder plaats staat er: Vul een plaats in voor resultaten bij jou in de buurt.",
+          st.get("plaatsRegel") == "Vul een plaats in voor resultaten bij jou in de buurt.", j)
     r30 = u.get("rij30", {})
     check("TT-645: rij 29 in beeld laadt nog niets; rij 30 laadt de volgende 50", u.get("rij29") == 50 and r30.get("rijen") == 100, j)
     check("TT-645: de rijen die er al stonden blijven staan (geen knipperen), geen dubbele, dezelfde afstand bij de naad",
@@ -25297,7 +25299,7 @@ def blok_groep_b():
               t.classList.remove('visible'); closeGeblokkeerdModal(); await w(300);
               // Na Opslaan in een tegel: terug op Profiel bewerken telt dat scherm.
               showView('profieltegels'); await w(300); await openTegelScreen('wieBenJe'); await w(400);
-              showToast('Wijzigingen opgeslagen.', 60000); terugNaOpslaan('wieBenJe'); await w(80);
+              showToast('Wijzigingen opgeslagen.', 60000); terugNaOpslaan('wieBenJe', { username: 'ronnie', city: 'Den Haag' }); await w(80);
               u.naTegel = { ...meet(), onderbalk: balk('.app-bottom-nav'), opslaanBalk: balk('.wizard-action-bar') };
               t.classList.remove('visible');
               return u; }""")
@@ -26000,6 +26002,138 @@ def blok_tt447_schrijven():
           len(c) == 1 and json.loads(c[0][4]).get("id") and uit["contact"]["fout"] and "23505" in uit["contact"]["fout"], kort(uit["contact"]))
 
 
+def blok_losse_eindjes_22_12():
+    print("\nBlok 202 — TT-764 en TT-757: na opslaan staat het nieuwe meteen in de tegel; de regel in Zoeken past ook na terug")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten = []
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        body = stub_js + "\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };\n"
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+        for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/*.supabase.co/**", "**/x.test/**"):
+            pg.route(pat, lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+        fouten.clear()  # de start leest de kale rijen van de stub; de proef zet hieronder eigen gegevens klaar
+        u = pg.evaluate(r"""async () => {
+          const S = window.TT_STUB, $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms));
+          const tekst = sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim());
+          const u = {};
+          currentUser = { id: 'u1', email: 'test@talenttent.org' }; myMusicianId = 'm1'; hasOwnProfile = true;
+          window.getMyMusicianId = async () => myMusicianId;
+          const lid = (id, naam, rol) => ({ band_id: 'b9', role: rol, rollen: ['Drums'], status: 'bevestigd', joined_at: '2026-01-01', founder_offer: false, musician_id: id, musicians: { id, weergavenaam: naam, username: naam, avatar_url: null } });
+          const leden = [lid('m1', 'Ronald', 'Oprichter'), lid('m2', 'Rafaela', 'Lid')];
+          S.data.band_members = leden;
+          S.data.band_invallers = [{ id: 'i1', band_id: 'b9', instrument: 'Zang', created_at: '2026-01-01' }];
+          S.data.bands = [{ id: 'b9', name: 'Van Delft', city: 'Delft', zip: '2611', description: 'Wij.', genres: ['Rock'], niveau: 3, founder_id: 'm1', stand: 'actief', soort: 'beide',
+            avatar_url: null, band_members: leden, band_wanted: [], band_media: [], band_nummers: [], band_covers: [], band_invallers: [] }];
+          S.data.musicians = [{ id: 'm1', user_id: 'u1', weergavenaam: 'Ronald', username: 'ronald', city: 'Den Haag', zip: '2497', bio: '', avatar_url: null, stand: 'actief', naam_tonen: 'gebruikersnaam',
+            musician_instruments: [{ instrument: 'Drums', niveau: 3 }], musician_genres: [{ genre: 'Rock' }],
+            musician_songs: [1, 2, 3].map(n => ({ song_title: 'n' + n, song_artist: 'a', mastery_level: null })), musician_media: [] }];
+          S.rpcResults.tt_musicians_ages = [{ id: 'm1', age: 30 }];
+          S.rpcResults.tt_get_my_birth_date = '1990-01-01';
+          S.rpcResults.tt_mijn_naam = [{ fname: 'Ronald', lname: null }];
+
+          // De vraag van het overzicht blijft hangen: wat er dan staat, komt niet uit de database.
+          const echt = db.from.bind(db);
+          let traag = false;
+          db.from = t => {
+            const q = echt(t), sel = q.select.bind(q);
+            q.select = (k, ...r) => traag && ((t === 'bands' && k === BAND_TEGEL_KOLOMMEN) || (t === 'musicians' && /^weergavenaam, username, city, avatar_url, musician_instruments/.test(k || '')))
+              ? { eq() { return this; }, single() { return new Promise(() => {}); } } : sel(k, ...r);
+            return q;
+          };
+          const naOpslaan = async (id, zet, bewaar, regels) => {
+            openTegelScreen(id); await w(200);
+            zet(); await bewaar(); await w(500);
+            return { overzicht: activeTegelScreen === 'overview', regel: tekst(regels) };
+          };
+          pbVraagOproepVoorRol = async () => {}; // de vraag na een nieuwe open rol hoort niet bij deze proef
+          // ── de band ──
+          await openBandScherm('b9'); await w(300);
+          traag = true;
+          openBandTegels('b9'); await w(200);
+          const B = '#bandTegelsWrap .tile-sub';
+          u.bandVoor = tekst(B);
+          u.wie = await naOpslaan('bandWie', () => { bwNiveau = 4; $('bwNaam').value = 'Van Rijswijk'; }, saveBandWie, B);
+          u.wie.sterren = document.querySelector(B).innerHTML === tegelSterren(4);
+          u.wie.naam = [document.querySelector('#bandTegelOverviewScreen .band-naam-regel').textContent, tekst('#bandBeheerBlok .tile-sub').pop()];
+          u.bezetting = await naOpslaan('bandBezetting', () => { bbWanted.push('Basgitaar'); }, saveBandBezetting, B);
+          Object.assign(S.data.bands[0], { band_wanted: [{ instrument: 'Basgitaar' }], band_invallers: S.data.band_invallers }); // de stub geeft de hele rij terug
+          u.muziek = await naOpslaan('bandMuziek', () => { bmzGenres.push('Funk'); }, async () => { S.data.bands[0].band_covers = [{ id: 'c1', song_title: 'x', song_artist: 'y' }]; await saveBandMuziek(); }, B);
+          u.media = await naOpslaan('bandMedia', () => { $('bmInstagram').value = 'vanrijswijk'; }, async () => { S.data.bands[0].band_media = [{ id: 'f1', media_type: 'foto', url: 'https://x.test/1.jpg' }]; await saveBandMedia(); }, B);
+          openTegelScreen('bandBezetting'); await w(200);
+          await executeRemoveMember('b9', 'm2', 'Rafaela', ''); await w(200);
+          appTerug(); await w(400);
+          u.lidWeg = tekst(B)[1];
+          // Al terug op het overzicht voordat het opslaan klaar was.
+          openTegelScreen('bandWie'); await w(200);
+          bwNiveau = 2; const klaar = saveBandWie(); openTegelOverview(); await klaar; await w(100);
+          u.eerderTerug = document.querySelector(B).innerHTML === tegelSterren(2);
+          function tegelSterren(n) { const d = document.createElement('div'); d.innerHTML = bandTegelRegelHTML('bandWie', { city: 'Delft', niveau: n }); return d.innerHTML; }
+
+          // ── de muzikant ──
+          traag = false; showView('myprofile'); await w(300);
+          tegelRegels = { mid: null, regels: {} }; await loadMyProfile(); await w(200);
+          traag = true; showView('profieltegels'); await w(200);
+          const M = '#tegelsWrap .tile-sub';
+          u.muzVoor = tekst(M);
+          u.wieBenJe = await naOpslaan('wieBenJe', () => { $('wbjUsername').value = 'ronnie'; wbjUsernameOk = true; }, saveWieBenJe, M);
+          u.watSpeelJe = await naOpslaan('watSpeelJe', () => { wspState.genres.push('Funk'); }, saveWatSpeelJe, M);
+          u.setlist = await naOpslaan('jeSetlist', () => { jstAddSong('n4', 'a'); }, saveJeSetlist, M);
+          u.mediahoek = await naOpslaan('mediahoek', () => { mhMediaLinks.push({ url: 'https://soundcloud.com/x/y', inBanner: false }); }, saveJeMediahoek, M);
+          traag = false; db.from = echt;
+
+          // ── TT-757: de lijst wordt getekend terwijl een ander scherm open staat ──
+          musicianViewMode = 'list';
+          showView('search'); await w(200);
+          runSearch = async () => {}; // de lijst komt hieronder uit de proef zelf
+          openZoekScherm('muzikanten'); await w(300);
+          return u;
+        }""")
+        z = pg.evaluate(r"""async () => {
+          const w = ms => new Promise(r => setTimeout(r, ms));
+          const rij = () => { const r = document.querySelector('#searchResults .zoek-regel'), e = r.querySelector('.zr-eerste');
+            return { breed: r.clientWidth, heel: e.scrollWidth <= e.clientWidth + 0.5, plaats: getComputedStyle(r.querySelector('.zr-plaats')).display !== 'none' }; };
+          const lijst = [{ id: 'x1', soort: 'muzikant', weergavenaam: 'Ronald', city: 'Leidschendam-Voorburg', distance_km: 3, musician_instruments: [{ instrument: 'Basgitaar' }], musician_genres: [], aantal: [{ count: 13 }] }];
+          const uit = {};
+          renderZoekResultaten(lijst, { total: 1 }); await w(100); uit.direct = rij();
+          showView('about'); await w(150);
+          renderZoekResultaten(lijst, { total: 1 }); await w(150); uit.verborgen = rij().breed;
+          appTerug(); await w(400); uit.terug = rij();
+          return uit;
+        }""")
+        pg.set_viewport_size({"width": 540, "height": 844}); pg.wait_for_timeout(300)
+        z["breder"] = pg.evaluate("document.querySelector('#searchResults .zoek-regel').classList.contains('zr-zonder-plaats')")
+        pg.set_viewport_size({"width": 360, "height": 844}); pg.wait_for_timeout(300)
+        z["smaller"] = pg.evaluate("document.querySelector('#searchResults .zoek-regel').classList.contains('zr-zonder-plaats')")
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
+    r = lambda k, i: (u[k]["regel"] + [""] * 4)[i]
+    check("TT-764: elke tegel gaat na Opslaan terug naar het overzicht",
+          all(u[k]["overzicht"] for k in ("wie", "bezetting", "muziek", "media", "wieBenJe", "watSpeelJe", "setlist", "mediahoek")), j(u))
+    check("TT-764 band: Wie zijn we toont meteen de nieuwe ervaring, terwijl de database nog niet antwoordde", u["wie"]["sterren"], j([u["bandVoor"], u["wie"]]))
+    check("TT-764 band: een nieuwe naam staat meteen onder de titel en in Bandbeheer",
+          u["wie"]["naam"] == ["Van Rijswijk", "permanent verwijderen van Van Rijswijk"], j(u["wie"]))
+    check("TT-764 band: Onze bezetting, Onze muziek en Onze media tonen meteen het nieuwe",
+          [r("bezetting", 1), r("muziek", 2), r("media", 3)] == ["2 leden · 1 open rol · 1 invaller", "Rock, Funk · 1 cover", "1 foto"],
+          j([u["bezetting"], u["muziek"], u["media"]]))
+    check("TT-764 band: een lid uit de band telt meteen niet meer mee", u["lidWeg"] == "1 lid · 1 open rol · 1 invaller", j(u["lidWeg"]))
+    check("TT-764: wie al terug was voordat het opslaan klaar was, ziet ook het nieuwe", u["eerderTerug"], "")
+    check("TT-764 muzikant: de vier tegels tonen meteen het nieuwe",
+          [r("wieBenJe", 0), r("watSpeelJe", 1), r("setlist", 2), r("mediahoek", 3)]
+          == ["ronnie · Den Haag", "Drums · Rock, Funk", "4 nummers", "1 link"],
+          j([u["muzVoor"], u["wieBenJe"], u["watSpeelJe"], u["setlist"], u["mediahoek"]]))
+    check("TT-757: getekend achter een ander scherm, dan terug: het instrument staat er heel, de plaats valt weg (zoals bij direct tekenen)",
+          z["verborgen"] == 0 and z["direct"] == z["terug"] and z["terug"]["heel"] and not z["terug"]["plaats"], j(z))
+    check("TT-757: een breder venster zet de plaats terug, een smaller haalt hem weg", not z["breder"] and z["smaller"], j(z))
+    check("Blok 202: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26099,6 +26233,7 @@ BLOKKEN = [
     blok_tt752_zoeklijst,
     blok_tt472_bing,
     blok_tt472_vast,
+    blok_losse_eindjes_22_12,
 ]
 
 
