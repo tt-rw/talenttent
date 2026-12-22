@@ -499,22 +499,34 @@ function onCitySearchInput(value, listId) {
     try {
 
 
-      const pattern = orValue('%' + likeSafe(q) + '%');
-      const { data, error } = await db.from('postcode_cache')
-        .select('city, alternatieve_schrijfwijzen')
-        .or(`city.ilike.${pattern},alternatieve_schrijfwijzen.ilike.${pattern}`)
-        .limit(50);
-      if (error) throw error;
 
-      const seen = new Set();
-      const names = [];
-      (data || []).forEach(row => {
+
+
+
+      const term = likeSafe(q);
+      const vraag = pattern => db.from('postcode_cache')
+        .select('city, alternatieve_schrijfwijzen')
+        .or(`city.ilike.${pattern},alternatieve_schrijfwijzen.ilike.${pattern}`);
+      const antwoorden = await Promise.all([
+        vraag(orValue(term + '%')).order('city').limit(50),
+        vraag(orValue('%' + term + '%')).limit(50)
+      ]);
+      const mis = antwoorden.find(r => r.error);
+      if (mis) throw mis.error;
+
+      const klein = term.toLowerCase();
+      const rangVan = naam => naam === klein ? 0 : naam.startsWith(klein) ? 1 : 2;
+      const rang = new Map();
+      antwoorden.flatMap(r => r.data || []).forEach(row => {
         const display = pickDisplayCity(row.city, row.alternatieve_schrijfwijzen);
-        const key = display.toLowerCase();
-        if (display && !seen.has(key)) { seen.add(key); names.push(display); }
+        if (!display) return;
+        const r = Math.min(...[display, row.city, row.alternatieve_schrijfwijzen]
+          .map(n => rangVan(String(n || '').toLowerCase())));
+        rang.set(display, Math.min(r, rang.get(display) ?? 2));
       });
-      names.sort((a, b) => a.localeCompare(b, 'nl'));
-      const top = names.slice(0, 8);
+      const top = [...rang.keys()]
+        .sort((a, b) => rang.get(a) - rang.get(b) || a.localeCompare(b, 'nl'))
+        .slice(0, 8);
       citySuggestCache.set(cacheKey, top);
       if (seq !== citySearchSeq) return;
       renderCitySuggestions(ac, top, listId);

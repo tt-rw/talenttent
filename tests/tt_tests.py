@@ -80,7 +80,7 @@ results = []
 
 
 # TT-543 onderdeel 6 (besluit Ronald 12-11-2026, O-4: "a"): een keuze met uitleg in het menu van Status en Bandstatus.
-UITLEG_GOED = {"naamEenRegel": True, "letter": ["12px"], "kleurAlsTegel": True, "minstens44": True, "hoogteUitleg": [50, 50, 50], "onderNaam": True}  # TT-605: elke stand heeft een uitleg  # 50px: 6 + 22 + 0 + 16 + 6 (TT-543 laag 3, 3-12 A; was 58px met 8px)
+UITLEG_GOED = {"naamEenRegel": True, "letter": ["12px"], "kleurAlsTegel": True, "minstens44": True, "hoogteUitleg": [54, 54, 54], "onderNaam": True}  # TT-605: elke stand heeft een uitleg  # 54px: 8 + 22 + 0 + 16 + 8 (TT-598, besluit Ronald 22-12-2026 op beeld; was 50px met 6; 0 tussen naam en uitleg blijft, 3-12 A)
 
 
 def korte_link(url, soort, doel, codes):
@@ -500,6 +500,17 @@ def blok1_statisch():
     check("TT-483b: core.js meldt elke weigering aan het foutenlog (bron csp:, buiten de teller van 20)",
           "function ttCspMelden" in core and "'csp:' + soort" in core
           and "window.ttCspWeigeringen = { push: ttCspMelden }" in core, "")
+    # TT-658 punt 4 en TT-759 (onderhoudsronde 21-12-2026, besluiten Ronald 21-12-2026):
+    # een overgang noemt zijn eigenschappen (huisstijl §3.20), en een tekstvak met een
+    # hoogste hoogte (veldGroeit() laat het dan zelf scrollen) neemt de laag erachter
+    # niet mee.
+    css759 = re.sub(r"/\*.*?\*/", "", open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read(), flags=re.S)
+    check("TT-658: geen `transition: all` in styles.css",
+          not re.search(r"transition(?:-property)?\s*:\s*all\b", css759),
+          str(re.findall(r"[^{}]*\{[^{}]*transition(?:-property)?\s*:\s*all\b", css759))[:300])
+    zonder759 = [m.group(1).strip() for m in re.finditer(r"([^{}]*\btextarea\b[^{}]*)\{([^{}]*)\}", css759)
+                 if "max-height" in m.group(2) and "overscroll-behavior" not in m.group(2)]
+    check("TT-759: elk tekstvak met een hoogste hoogte heeft overscroll-behavior", not zonder759, str(zonder759)[:300])
 
 
 # --------------------------------------------------------------------------
@@ -6186,8 +6197,8 @@ window.TT_STUB.fnAntwoord = {};
         goud55 = "rgb(255, 184, 28)"
         check("titel 'Profielvolledigheid' in goud, geen vinkjes en geen tiptekst meer",
               all(d55[k]["label"] == "Profielvolledigheid" and d55[k]["labelKleur"] == goud55 and d55[k]["vinkjes"] == 0 and d55[k]["tip"] == 0 for k in d55), json.dumps(d55))
-        check("het percentage staat direct achter het gele stuk (6px), in goud",
-              d55["half"]["finish"] == 6 and d55["vol"]["finish"] == 6 and d55["half"]["pct"] == "50%" and d55["half"]["pctKleur"] == goud55, json.dumps(d55))
+        check("het percentage staat direct achter het gele stuk (8px, TT-598), in goud",
+              d55["half"]["finish"] == 8 and d55["vol"]["finish"] == 8 and d55["half"]["pct"] == "50%" and d55["half"]["pctKleur"] == goud55, json.dumps(d55))
         check("0%: geen geel stuk; 100%: geen grijze rest; het percentage blijft binnen de rand",
               not d55["nul"]["fill"] and d55["nul"]["rest"] and d55["vol"]["fill"] and not d55["vol"]["rest"]
               and all(d55[k]["binnenRand"] for k in d55) and d55["vol"]["pct"] == "100%", json.dumps(d55))
@@ -8875,9 +8886,13 @@ window.TT_STUB.fnAntwoord = {};
             + profielHoesHTML({ foto: null, naam: 'x', regels: '', knoppen: '', media: [{ media_type: 'foto', url: O + 'media/u1/3_c.jpg', in_banner: true }, { media_type: 'video', url: O + 'media/u1/4_d.mp4', in_banner: true }] })
             + `<img ${kleinFotoAttr('https://img.youtube.com/vi/abc/hqdefault.jpg')} alt=""><img ${fotoBronAttr('blob:http://x/1')} alt="">`;
           u.direct = [...vak.querySelectorAll('img,video')].map(e => e.getAttribute('src') || 'data:' + e.dataset.ttFoto);
+          // TT-763: zolang de link ontbreekt, tekent de browser geen kapot plaatje met de naam.
+          const zicht = () => [...vak.querySelectorAll('img')].map(e => [e.hasAttribute('src'), getComputedStyle(e).visibility]);
+          u.zichtVoor = zicht();
           for (let i = 0; i < 20 && vak.querySelector('[data-tt-foto]'); i++) await w(50);
           u.na = [...vak.querySelectorAll('img,video')].map(e => e.getAttribute('src'));
           u.over = vak.querySelectorAll('[data-tt-foto]').length;
+          u.zichtNa = zicht();
           u.video = (vak.querySelector('video') || {}).getAttribute ? vak.querySelector('video').getAttribute('src') : null;
           u.tekenen1 = tekenen().map(c => ({ b: c.bucket, n: c.paden.length, sec: c.sec, paden: c.paden }));
           const img = vak.querySelector('img');
@@ -8924,6 +8939,10 @@ window.TT_STUB.fnAntwoord = {};
         prot105 = [x for x in d105["na"] if x and not x.startswith("https://img.youtube.com/") and not x.startswith("blob:")]
         check("afgeschermd: profielfoto's, mediategel, banner in de hoes (foto en video) krijgen een tijdelijke link",
               d105["over"] == 0 and len(prot105) == 5 and all(teken105(x) for x in prot105) and None not in d105["na"], j105)
+        check("TT-763: een foto zonder link is onzichtbaar (geen kapot plaatje met de naam), met link zichtbaar",
+              sum(1 for bron, _ in d105["zichtVoor"] if not bron) >= 4
+              and all(z == ("visible" if bron else "hidden") for bron, z in d105["zichtVoor"])
+              and all(bron and z == "visible" for bron, z in d105["zichtNa"]), j105)
         check("afgeschermd: YouTube en een voorbeeld (blob) blijven ongewijzigd",
               "https://img.youtube.com/vi/abc/hqdefault.jpg" in d105["na"] and "blob:http://x/1" in d105["na"], j105)
         check("afgeschermd: de video houdt zijn #t=0.1 (eerste beeld)", teken105(d105["video"]) and d105["video"].endswith("#t=0.1"), j105)
@@ -10047,7 +10066,7 @@ window.TT_STUB.fnAntwoord = {};
               d85["tegel"]["titel"] == "Status" and d85["tegel"]["sub"] == "Tijdelijk niet beschikbaar" and d85["tegel"]["oud"] == [], j85("tegel"))
         check("Status: het menu van Bandstatus, tekst links (huisstijl §3.4), met de uitleg voor een muzikant (TT-605, besluit Ronald 14-11-2026: \"zinnen 3 is beter.\")",
               {k: v for k, v in d85["menu"].items() if k != "uitleg"} == {"open": True, "regels": [["Actief", "zichtbaar en uit te nodigen"], ["Tijdelijk niet beschikbaar", "zichtbaar, even geen uitnodigingen"], ["Inactief", "onzichtbaar"]], "gekozen": 1, "tekstLinks": True}, j85("menu"))
-        check("Status (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 50px (3-12 A), de andere 44px",
+        check("Status (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 54px (3-12 A, TT-598), de andere 44px",
               d85["menu"]["uitleg"] == UITLEG_GOED, j85("menu"))
         check("een keuze werkt meteen: de kolom stand, de tegel en de melding 'Wijzigingen opgeslagen.' (zoals Bandstatus)",
               d85["naInactief"] == {"rij": "inactief", "tegel": "Inactief", "toast": "Wijzigingen opgeslagen."}
@@ -11409,6 +11428,44 @@ window.TT_STUB.fnAntwoord = {};
         check("Enter kiest nooit uit een dichte lijst", d98["dicht"] == "2522", j98("dicht"))
         check("een bewaarde zoekopdracht met een postcode bewaart de plaats: 'Den Haag'",
               d98["tekst"] == "Den Haag", j98("tekst"))
+        # TT-760 (22-12-2026): de getypte plaats zelf staat bovenaan en Enter kiest hem; was: op alfabet de eerste
+        # ("Delft" gaf Assendelft). De stub filtert niet; hier een lijst die dat doet zoals de database, met de grens van 50.
+        p98.evaluate(r"""() => {
+          const S = window.TT_STUB, echt = db.from.bind(db);
+          const rij = (city, alt = '') => ({ city, alternatieve_schrijfwijzen: alt });
+          const rijen = [...Array(60)].map((_, i) => rij('Barendrecht ' + i)).concat(
+            ['Assendelft', 'Delft', 'Delfgauw', 'Den Hoorn', 'Hoorn', 'Hoornaar', 'Beneden-Leeuwen', 'Ede', 'Edam', 'Appingedam', 'Bosschenhoofd', 'Oss', 'Echt', 'Echtenerbrug'].map(c => rij(c)),
+            [rij('Luchthaven Schiphol', 'LUCHTH SCHIPHOL'), rij('Rijp', 'DE RYP')]);
+          S.rpcResults.tt_resolve_search_origin = () => [{ lat: 52, lng: 4.36 }];
+          window.__storing = false;
+          db.from = t => t !== 'postcode_cache' ? echt(t) : (() => {
+            let pat = '', max = 1e9, volg = false;
+            const b = { select() { return b; }, or(s) { pat = s.match(/city\.ilike\."([^"]*)"/)[1]; return b; }, order() { volg = true; return b; },
+              ilike(_k, p) { pat = p; return b; }, eq() { return b; }, maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+              limit(n) { max = n; return b; },
+              then(ok, nee) {
+                const re = new RegExp('^' + pat.toLowerCase().replace(/%/g, '.*') + '$');
+                let d = rijen.filter(r => re.test(r.city.toLowerCase()) || re.test(r.alternatieve_schrijfwijzen.toLowerCase()));
+                if (volg) d = d.slice().sort((x, y) => x.city < y.city ? -1 : 1);
+                return Promise.resolve(window.__storing ? { data: null, error: { message: 'stuk' } } : { data: d.slice(0, max), error: null }).then(ok, nee); } };
+            return b; })();
+        }""")
+        r760 = {}
+        for q in ("Delft", "delft", "Hoorn", "Ede", "Oss", "Echt", "Del", "de ryp"):
+            p98.evaluate("() => { const v = document.getElementById('filterCity'); v.value = ''; v.dispatchEvent(new Event('input')); v.focus(); }")
+            p98.keyboard.type(q, delay=20); p98.wait_for_timeout(700)
+            lijst = p98.evaluate("() => [...document.querySelectorAll('#acFilterCityList .ac-item')].map(e => e.textContent)")
+            p98.keyboard.press("Enter"); p98.wait_for_timeout(300)
+            r760[q] = {"lijst": lijst, "na": p98.evaluate("() => document.getElementById('filterCity').value")}
+        j760 = json.dumps(r760, ensure_ascii=False)
+        check("TT-760: de plaats die je typt en Enter blijft die plaats: Delft, Hoorn, Ede, Oss en Echt (ook in kleine letters)",
+              all(r760[q]["na"].lower() == q.lower() and r760[q]["lijst"][:1] == [r760[q]["na"]] for q in ("Delft", "delft", "Hoorn", "Ede", "Oss", "Echt")), j760[:900])
+        check("TT-760: daarna de plaatsen die ermee beginnen, dan de rest, op alfabet",
+              r760["Hoorn"]["lijst"] == ["Hoorn", "Hoornaar", "Den Hoorn"] and r760["Del"]["lijst"] == ["Delfgauw", "Delft", "Assendelft"], j760[:900])
+        check("TT-760: een andere schrijfwijze telt mee als de plaats zelf ('de ryp' geeft Rijp)", r760["de ryp"]["lijst"][:1] == ["Rijp"], j760[:900])
+        st760 = p98.evaluate("""async () => { window.__storing = true; const v = document.getElementById('filterCity'); v.value = 'Edam'; v.dispatchEvent(new Event('input'));
+            await new Promise(r => setTimeout(r, 700)); return [document.getElementById('acFilterCityList').classList.contains('open'), v.value]; }""")
+        check("TT-760: bij een storing geen lijst, en het veld houdt de tekst", st760 == [False, "Edam"], json.dumps(st760))
         check("blok 98: geen paginafouten", not f98, "; ".join(f98)[:300])
         c98.close()
 
@@ -18420,7 +18477,7 @@ def blok_tt543_onderdeel6_blok3():
                                                         ["Bandprofiel verwijderen", "permanent verwijderen van Nachtploeg"]], j("tegels"))
     check("Bandstatus: het keuzemenu onder de tegel, tekst links, drie standen met de uitleg voor een band (TT-605, besluit Ronald 14-11-2026: \"ja\"); Actief gekozen",
           {k: v for k, v in d["menu"].items() if k != "uitleg"} == {"open": True, "regels": [["Actief", "zichtbaar"], ["Tijdelijk niet beschikbaar", "zichtbaar, maar even niet actief"], ["Inactief", "onzichtbaar"]], "gekozen": 0, "tekstLinks": True}, j("menu"))
-    check("Bandstatus (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 50px (3-12 A), de andere 44px",
+    check("Bandstatus (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 54px (3-12 A, TT-598), de andere 44px",
           d["menu"]["uitleg"] == UITLEG_GOED, j("menu"))
     check("8D (O-7): 'Zeker?' bij een cover in Onze muziek staat op de rechterlijn van het kruisje (0px), met de vaste opmaak (setlist-zeker, geen opmaak in de regel), tikvlak 44px",
           d["coverZeker"] == {"tekst": "Zeker?", "verschil": 0, "stijlInRegel": None, "klasse": True, "hoogte": 44}, j("coverZeker"))
@@ -19353,7 +19410,7 @@ def blok_tt543_laag3():
         breed = m["tegel"] * 0.75
         check(f"{b}px: het menu van Account verwijderen is 3/4 van de tegel, of net zo breed als de langste keuze als die niet past, in het midden (3-11 B)",
               abs(m["links"] - m["rechts"]) <= 1 and (abs(m["menu"] - breed) <= 1 or m["menu"] > breed) and m["menu"] <= m["tegel"] and len(set(m["rijen"][:3])) == 1, json.dumps(m))
-        check(f"{b}px: in een menu staat de uitleg 0px onder de keuze, de rij 50px hoog (3-12 A)", set(m["uitleg"]) == {0} and 50 in m["rijen"], json.dumps(m))
+        check(f"{b}px: in een menu staat de uitleg 0px onder de keuze, de rij 54px hoog (3-12 A, TT-598)", set(m["uitleg"]) == {0} and 54 in m["rijen"], json.dumps(m))
         check(f"{b}px: Mijn bands 16px tussen twee banden; Berichten 8px tussen twee rijen (3-2)", uitslag[(b, "mijn-bands")]["bandenGap"] == "16px" and uitslag[(b, "berichten")]["rijTussen"] == 8, "")
         check(f"{b}px: van beeld of icoon tot tekst 16px in een rij (3-7)",
               set(uitslag[(b, "berichten")]["rijGap"]) == {"16px"} and set(uitslag[(b, "zoeken-start")]["zoekGap"]) == {"16px"}
@@ -19391,6 +19448,65 @@ def blok_tt595_tt596():
     for n, t in js.items():
         f += [n + ": " + m.group(0) for m in re.finditer(r"style=\\?[\"'][^\"']*" + afst, t)]
     check("TT-595: geen marge, opvulling of tussenruimte van 20px meer (styles.css en elke stijl in de regel)", not f, str(f[:6]))
+    # TT-598 (besluiten Ronald 22-12-2026: "één vaste afrondregel (naar het dichtstbijzijnde veelvoud van 4, bij twijfel
+    # naar boven)" en "ad 1. ja, zoals nieuw."): elke afstand is een veelvoud van 4. Hieronder de maten die blijven:
+    # uitgerekend (een knop, veld of rij van precies 44, een teken op zijn lijn, de onderbalk) of al besloten
+    # (inspringing 10, een laag bericht). Een nieuwe afwijking zakt; een regel die niet meer bestaat, gaat uit de lijst.
+    BLIJFT = {
+        '#bcCoversLijst > .profile-song-row | padding: 22px 0',
+        '.bottom-nav-btn | gap: 3px',
+        '.bottom-nav-btn | margin: 6px 4px',
+        '.btn.btn-bezig::after | margin: -10px 0 0 -10px',
+        '.hoes .profiel-knoppen | margin: -22px 0 0',
+        '.hoes-pijl | margin-top: -22px',
+        '.kop-terug | margin-left: -5px',
+        '.landing-gezocht a | margin: -14px 0',
+        '.landing-knop, .landing-wat-knop | padding-bottom: 11px',
+        '.landing-knop, .landing-wat-knop | padding-top: 11px',
+        '.landing-wat-knop.btn-ghost | padding-bottom: calc(11px - var(--line))',
+        '.landing-wat-knop.btn-ghost | padding-top: calc(11px - var(--line))',
+        '.media-rij input.media-rij-url:focus | padding: 4px 6px',
+        '.media-rij input.nummer-titel:focus | padding: 4px 6px',
+        '.message-bubble | padding: 6px 10px',
+        '.message-bubble-time | margin: 7px 0 0 10px',
+        '.messages-composer-row textarea | padding: 10px 16px',
+        '.messages-day-divider | margin: 12px 0 6px',
+        '.mm-gekozen .song-remove | margin: -4px -14px -4px 0',
+        '.nav-menu-btn | padding: 8px 10px',
+        '.pb-getal | padding: 1px 6px',
+        '.pb-lees-knop | margin: 0 25px 24px',
+        '.picker-badge | padding: 6px 26px 6px 10px',
+        '.picker-badge.has-level | padding: 8px 26px 6px 10px',
+        '.picker-field | padding: 10px var(--field-inset)',
+        '.picker-list-item | padding: 14px 10px',
+        '.picker-list-item.selected | padding-left: 7px',
+        '.profiel-knoppen .deel-knop:last-child | padding-right: 9px',
+        '.profiel-knoppen .nav-menu-btn | padding-left: 9px',
+        '.profiel-knoppen .nav-menu-btn | padding-right: 9px',
+        '.profiel-knoppen | margin: -14px 0',
+        '.search-mode-tab | padding: 10px 8px',
+        '.setlist-artiest | padding-right: 22px',
+        '.setlist-kop | padding: 0 17px 8px 0',
+        '.setlist-rij | padding: 12px 16px 3px 16px',
+        '.song-remove.setlist-zeker | padding: 0 15px 0 0',
+        '.unread-badge | padding: 1px 6px',
+        '.zoek-wissen-knop | margin-right: 2.5px',
+    }
+    nu = set()
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", zonder):
+        sel = " ".join(m.group(1).split(";")[-1].split())
+        for d in re.finditer(r"(?<![\w-])((?:margin|padding|gap|row-gap|column-gap)(?:-[a-z]+)?)\s*:\s*([^;]+)", m.group(2)):
+            if any(float(x) % 4 and float(x) not in (1, 2) for x in re.findall(r"(?<![\w.#])(\d+(?:\.\d+)?)px", d.group(2))):
+                nu.add(f"{sel} | {d.group(1)}: {' '.join(d.group(2).split())}")
+    check("TT-598: elke afstand is een veelvoud van 4, behalve de vastgelegde uitzonderingen", not (nu - BLIJFT), str(sorted(nu - BLIJFT)[:6]))
+    check("TT-598: de lijst met uitzonderingen klopt met styles.css", not (BLIJFT - nu), str(sorted(BLIJFT - nu)[:6]))
+    f = []
+    for n, t in [("index.html", html)] + list(js.items()):
+        for m in re.finditer(r"style=\\?[\"']([^\"']*)", t):
+            for d in re.finditer(r"(?<![\w-])(?:margin|padding|gap)(?:-[a-z]+)?\s*:\s*([^;]+)", m.group(1)):
+                if any(float(x) % 4 and float(x) not in (1, 2) for x in re.findall(r"(?<![\w.#])(\d+(?:\.\d+)?)px", d.group(1))):
+                    f.append(n + ": " + d.group(0))
+    check("TT-598: ook een stijl in de regel heeft alleen veelvouden van 4", not f, str(f[:6]))
     # Dode regels weg (besluit Ronald 14-11-2026: "ja, dode code hoort niet in de app").
     dood = [x for x in ("header { padding: 16px 20px 12px; }", ".nav-btn", ".nav-spacer", ".app-nav {", ".app-nav::")
             if x in zonder]
@@ -22409,6 +22525,9 @@ S.data.prikbord_zoek = [];
           pbMijnOpen = null; pbZetTab('mijn'); await w(500);
           u.duiding.mijn = $('pbDuiding').textContent;
           const kaarten = [...document.querySelectorAll('#pbMijnLijst .pb-kaart-oproep')];
+          // TT-761: tussen twee kaarten 8 (huisstijl §2.5, "Tussen twee vlakken").
+          const ruimtes = id => { const k = [...document.querySelectorAll('#' + id + ' .pb-kaart-oproep')].map(e => e.getBoundingClientRect()); return k.slice(1).map((r, i) => Math.round((r.top - k[i].bottom) * 10) / 10); };
+          u.ruimteMijn = ruimtes('pbMijnLijst');
           u.mijn = { dicht: kaarten.every(k => !k.querySelector('.pb-kandidaat')),
             regels: kaarten.map(k => [tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]) };
           pbMijnKlap('o9'); await w(100);
@@ -22492,6 +22611,7 @@ S.data.prikbord_zoek = [];
           // --- Mijn Reacties ---
           pbZetTab('reacties'); await w(500);
           u.duiding.reacties = $('pbDuiding').textContent;
+          u.ruimteReacties = ruimtes('pbReactiesLijst');
           u.reacties = [...document.querySelectorAll('#pbReactiesLijst .pb-kaart-oproep')].map(k => [tekst(k.querySelector('.result-row-naam')), tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]);
           u.reactiesVerwacht = pbReacties.map(r => [r.oproep.naam, pbWatTitel(r.oproep)]);
           u.reactiesFoto = document.querySelectorAll('#pbReactiesLijst .result-row-avatar').length;
@@ -22665,6 +22785,8 @@ S.data.prikbord_zoek = [];
     check("TT-396 cluster 2: zonder kandidaten: Oproep verwijderen? en de knop kan meteen", wg["zonder"] == {"kop": "Oproep verwijderen?", "zin": "Er zijn geen reacties. Je oproep verdwijnt.", "knopAan": True, "keuzes": 0}, j(wg["zonder"]))
     check("TT-396 cluster 2 en deel 4: Mijn Reacties zonder datum, rechts Reactie verstuurd · Je bent uitgenodigd · Gesloten (sessie 206: \"ad 1. rechts\"; sessie 221: de afloopdatum nergens)",
           [x[2:] for x in u["reacties"]] == [["Reactie verstuurd"], ["Je bent uitgenodigd"], ["Gesloten"]], j(u["reacties"]))
+    check("TT-761: tussen de kaarten onder Mijn oproepen en Mijn reacties staat 8",
+          len(u["ruimteMijn"]) > 0 and len(u["ruimteReacties"]) > 0 and set(u["ruimteMijn"] + u["ruimteReacties"]) == {8}, j([u["ruimteMijn"], u["ruimteReacties"]]))
     check("TT-396 Mijn reacties: bovenaan de naam van wie de oproep plaatste, daaronder wat hij zoekt; geen foto (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ja\" en \"ja, laat de foto weg.\")",
           [x[:2] for x in u["reacties"]] == u["reactiesVerwacht"] and u["reactiesFoto"] == 0, j([u["reacties"], u.get("reactiesVerwacht"), u.get("reactiesFoto")]))
     check("TT-396 cluster 2, deel 4 en sessie 235 ad 1 (360 breed): Mijn Reacties open: je eigen bericht en de knoppen, Oproep bekijken breed; Naar het gesprek past niet naast Intrekken, dus onder elkaar; geen tekst op twee regels; een gesloten oproep zonder knoppen",
@@ -23596,7 +23718,7 @@ S.data.prikbord_zoek = [];
     check("TT-704: het rode getal volgt het spoor: de nieuwe kandidaat heeft \"Nieuw\" en een rood 1 (besluit Ronald sessie 229, op het beeld: \"ad 1. ja\")",
           t.get("getalKandidaat") == ["1"], j(t))
     check("TT-704: het rode 1 staat op dezelfde lijn als \"Nieuw\" (midden gelijk), met dezelfde ruimte als tussen naam en \"Nieuw\"",
-          (t.get("lijn") or {}).get("midden") == 0 and (t.get("lijn") or {}).get("tussen") == (t.get("lijn") or {}).get("naamNieuw") == 14, j(t.get("lijn")))
+          (t.get("lijn") or {}).get("midden") == 0 and (t.get("lijn") or {}).get("tussen") == (t.get("lijn") or {}).get("naamNieuw") == 16, j(t.get("lijn")))
     check("TT-704: het rode getal staat ook op de kaart van elke oproep met een nieuwe kandidaat, ook dicht (besluit Ronald sessie 229: \"ad 2. ja\"); past een titel niet, dan de korte vorm (sessie 205)",
           t.get("kaartGetal") == {"pbMijn-o9": "1", "pbMijn-o8": "1"} and t.get("titelPast"), j(t))
     check("TT-704: een tik op de kandidaat toont zijn bericht en vraagt \"gezien\" (stap 4)",
