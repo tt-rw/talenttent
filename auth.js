@@ -65,6 +65,9 @@ async function signIn() {
 
 
 
+
+
+
 async function signOut() {
   currentUser = null;
   fotoLinksWissen();
@@ -74,7 +77,7 @@ async function signOut() {
 
   await ttSeintjeUitzetten();
   try {
-    await db.auth.signOut();
+    await db.auth.signOut({ scope: 'local' });
   } catch (e) {
     logCaught('signOut', e);
   }

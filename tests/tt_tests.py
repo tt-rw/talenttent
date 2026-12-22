@@ -6811,9 +6811,9 @@ window.TT_STUB.fnAntwoord = {};
               d58["verlaten"] == ["Je staat dan niet meer in de bezetting van Nachtploeg.", "Band verlaten"], j58("verlaten"))
         check("een andere view laat geen band of open tegel achter; Profiel bewerken toont je eigen tegels",
               d58["weg"] == [None, "overview"] and d58["eigen"] == ["", "none"], json.dumps([d58["weg"], d58["eigen"]]))
-        check("de bio staat inline (TT-410a): een zichtbaar tekstveld zonder grijze voorbeeldtekst, met de knop Voorbeelden (TT-696) en een regel uitleg, zonder voorzetknoppen, voor muzikant én band",
-              d58["bioMuzikant"] == ["TEXTAREA", True, 0, "", True, True]
-              and d58["bioBand"] == ["TEXTAREA", True, 0, "", True, True], json.dumps([d58["bioMuzikant"], d58["bioBand"]]))
+        check("de bio staat inline (TT-410a): een zichtbaar tekstveld zonder grijze voorbeeldtekst, met de knop Voorbeelden (TT-696), zonder uitleg eronder (TT-583, besluit Ronald 22-12-2026) en zonder voorzetknoppen, voor muzikant én band",
+              d58["bioMuzikant"] == ["TEXTAREA", True, 0, "", True, False]
+              and d58["bioBand"] == ["TEXTAREA", True, 0, "", True, False], json.dumps([d58["bioMuzikant"], d58["bioBand"]]))
         check("het bio-venster bestaat niet meer: geen element, geen functie",
               d58["bioGeenVenster"] == [True, "undefined"], json.dumps(d58["bioGeenVenster"]))
         check("Bandprofiel verwijderen (blok 3, 7d): een kop met de vraag, het gevolg met de namen van de leden, Terug en rood omlijnd Bandprofiel verwijderen; daarna Mijn Bands",
@@ -14880,8 +14880,7 @@ def blok_onderhoud_0611():
           u.tipWeg = { tegel: !document.getElementById('mhTipText') && !document.querySelector('#mediahoekScreen .media-tip'),
             wizard: !document.getElementById('wizardMhTipText') && !document.querySelector('#step3 .media-tip'),
             functies: ['mhStartTipCycle', 'wizardMhStartTipCycle'].filter(f => typeof window[f] === 'function'),
-            zin: document.querySelector('#mediahoekScreen .panel-sub').textContent.trim() === document.querySelector('#step3 .panel-sub').textContent.trim()
-              && document.querySelector('#mediahoekScreen .panel-sub').textContent.trim() === 'Met goede media valt je profiel veel meer op.' };
+            zin: !document.querySelector('#mediahoekScreen .panel-sub') && !document.querySelector('#step3 .panel-sub') };
           document.getElementById('bottomNavSearch').click(); await w(200);
           // TT-561 D7: een profiel dat niet bestaat is geen storing
           showView('profiel', undefined, { id: 'bestaat-niet' }); await w(800);
@@ -14898,7 +14897,7 @@ def blok_onderhoud_0611():
         check("TT-561: een storing toont op Mijn Bands de foutstaat, niet 'Nog geen bands'",
               "Laden lukt nu niet" in uit["bands"] and "Nog geen bands" not in uit["bands"], uit["bands"][:160])
         check("TT-561: zonder profiel (geen rij) blijft het 'Nog geen profiel'", "Nog geen profiel" in uit["geenProfiel"], uit["geenProfiel"][:160])
-        check("TT-543 blok 3 en 4: de wisselende tip is weg in Je mediahoek en wizardstap 4; beide zeggen alleen 'Met goede media valt je profiel veel meer op.' (voorstel 24)",
+        check("TT-543 blok 3 en 4: de wisselende tip is weg in Je mediahoek en wizardstap 4, en ook de uitleg onder de kop (TT-583, besluit Ronald 22-12-2026)",
               uit["tipWeg"] == {"tegel": True, "wizard": True, "functies": [], "zin": True}, json.dumps(uit["tipWeg"]))
         # TT-510: tikvlak van "Wachtwoord vergeten?" 44px, zonder het veld of Inloggen te raken.
         page.evaluate("currentUser = null; showView('auth')"); page.wait_for_timeout(300)
@@ -15098,8 +15097,8 @@ def blok_tt543_blok1():
           return u; }""")
         browser.close()
     httpd.shutdown()
-    check("stap 1: geen uitleg bovenaan, geboortedatum \"dd-mm-jjjj\", Plaats niet doorschijnend, de zin onder de bio (voorstellen 1, 2, 4, 5)",
-          u["stap1"] == {"sub": False, "datum": "dd-mm-jjjj", "plaatsDoorzichtig": "1", "bioZin": "Dit is vaak het eerste wat andere muzikanten van je lezen."}, json.dumps(u["stap1"]))
+    check("stap 1: geen uitleg bovenaan, geboortedatum \"dd-mm-jjjj\", Plaats niet doorschijnend, geen uitleg onder de bio (voorstellen 1, 2 en 4; TT-583, besluit Ronald 22-12-2026)",
+          u["stap1"] == {"sub": False, "datum": "dd-mm-jjjj", "plaatsDoorzichtig": "1", "bioZin": None}, json.dumps(u["stap1"]))
     check("stap 1: vanaf 16 de keuze Naam op je profiel, standaard Echte naam, met \"Zo zien anderen je: Sander de Vries\" (voorstel 2)",
           u["naam16"][0] != "none" and u["naam16"][1:] == ["Zo zien anderen je: Sander de Vries", "echt"], json.dumps(u["naam16"]))
     check("stap 1: Gebruikersnaam kiezen toont de gebruikersnaam en zit in de bewaarde voortgang",
@@ -15226,9 +15225,9 @@ def blok_tt543_blok2():
             sub = next((e[1] for k, e in zip(kn, d["eronder"]) if k.startswith("Foto")), None)
             if kn[-1] == "De laatste stap" and d["eronder"][-1] != ["akkoord-regel", 12]:
                 sub = -1
-            check(f"{breed}px {naam}: koppen {kn}, 22px vet op één regel, op de linkerlijn van de velden; 32px tussen twee onderwerpen; 12px tot het veld (TT-543 laag 3, 3-5 A)" + ("; 4px tot de regel eronder" if sub is not None else ""),
+            check(f"{breed}px {naam}: koppen {kn}, 22px vet op één regel, op de linkerlijn van de velden; 32px tussen twee onderwerpen; 12px tot het veld (TT-543 laag 3, 3-5 A)" + ("; geen uitleg onder de kop (TT-583)" if sub is not None else ""),
                   d["koppen"] == kn and d["maat"] == MAAT and d["links"] == [d["veldLinks"]] and d["erboven"][-1] == 32
-                  and d["eronder"][0][1] == 12 and (sub is None or sub == 4) and (kn[0] != "Instrumenten *" or d["eronder"][1][1] == 12) and d["lijnen"] == 0, json.dumps(d))
+                  and d["eronder"][0][1] == 12 and (sub is None or sub == 12) and (kn[0] != "Instrumenten *" or d["eronder"][1][1] == 12) and d["lijnen"] == 0, json.dumps(d))
         check(f"{breed}px stap 2: de i van Niveau op de rechterrand van het veld", u["stap2"]["iRand"] == 0, str(u["stap2"]["iRand"]))
         eerste = [u[k]["eersteBoven"] for k in ("stap2", "stap4", "tegel2", "tegel4")]
         check(f"{breed}px de eerste kop van een scherm staat bovenaan, waar het eerste label stond: geen 32px boven het eerste onderwerp",
@@ -17105,7 +17104,8 @@ def blok_tt582_bundel():
     #   (besluiten 8 en F6, sessie 112): de koppen zijn hoofdstukkoppen (32px
     #   erboven, 20px tot de inhoud, 4px tot een uitleg) en de plusknoppen
     #   tellen als veld (.picker-field), 8px onder een uitleg. Veldnaam tot
-    #   veld 4px en tussen velden 16px blijven.
+    #   veld 4px en tussen velden 16px blijven. TT-583 (besluiten Ronald 22-12-2026):
+    #   de uitleg onder de bio en bij Eigen nummers is weg.
     # TT-584 terug met een open menu: de eerste druk sluit alleen het menu.
     # TT-586 een veld met suggesties schuift bij de tik tot 20px onder de kop.
     # TT-588 keuzemenu: warmgele pijl met vervaging als er meer regels zijn;
@@ -17119,7 +17119,7 @@ def blok_tt582_bundel():
     # L>H 34 = 4 + 22 + 8, was 12 zonder sterren); Onze muziek heeft het gekozen genre als rij (V>V 72, dan V>H 64).
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
     # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4],["V>H",8]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>H",64],["H>V",8],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -17655,7 +17655,8 @@ def blok_tt543_onderdeel6():
               u.media = { tabs: $('bandMediaScreen').querySelectorAll('.media-tab, .drop-zone, .media-rij').length,
                 laatste: $('bmMediaGrid').lastElementChild.classList.contains('media-toevoegen-plek'),
                 tegels: $('bmMediaGrid').querySelectorAll('.media-thumb').length,
-                zin: $('bandMediaScreen').querySelector('.hoofdstuk-kop + .panel-sub').textContent.trim(),
+                zin: $('bandMediaScreen').querySelector('.panel-sub')?.textContent.trim() || null,
+                nummerZin: $('bandMuziekScreen').textContent.includes('Bezoekers spelen ze af'),
                 wijzig: $('bandMediaScreen').querySelector('.avatar-edit-btn').getAttribute('style'),
                 regels: [...$('bandMediaScreen').querySelectorAll('.avatar-info p')].map(p => p.textContent.trim()) };
               // Toevoegen, Link: het venster; de link komt als tegel in het raster.
@@ -17715,13 +17716,13 @@ def blok_tt543_onderdeel6():
               [x[0] for x in plus] == ["Lid uitnodigen", "Open rol toevoegen", "Invaller toevoegen", "Genre", "Nummer toevoegen"]
               and all(x[1] == "15px" and x[2] == 44 and x[3] == "dashed" for x in plus)
               and all(v["oudePlus"] == 0 for v in s.values()), json.dumps(plus, ensure_ascii=False))
-        check(f"{n} 1b, F7: in Wie zijn we de zin \"Dit is vaak het eerste wat muzikanten van jullie lezen.\" en \"Vult vanzelf in\" bij Plaats",
-              u["wieZin"] == ["Dit is vaak het eerste wat muzikanten van jullie lezen."] and u["wiePlaats"] == "Vult vanzelf in", json.dumps([u["wieZin"], u["wiePlaats"]], ensure_ascii=False))
+        check(f"{n} 1b, F7: in Wie zijn we geen uitleg onder het tekstvak (TT-583, besluit Ronald 22-12-2026), wel \"Vult vanzelf in\" bij Plaats",
+              u["wieZin"] == [] and u["wiePlaats"] == "Vult vanzelf in", json.dumps([u["wieZin"], u["wiePlaats"]], ensure_ascii=False))
         check(f"{n} blok 2 (B2-8): geen formulier en geen datum bij een invaller, alleen \"+ Invaller toevoegen\"; nergens staat een element met hidden in beeld (TT-589)",
               u["inval"] == [False, False, False, "Invaller toevoegen"] and u["hiddenZichtbaar"] == [], json.dumps([u["inval"], u["hiddenZichtbaar"]]))
         md = u["media"]
-        check(f"{n} 10, F3 tot en met F5: Onze media zoals Je mediahoek: geen tabbladen of sleepvak, één raster met + Toevoegen, één zin, geen bestandseisen, geen opmaak in de regel",
-              md["tabs"] == 0 and md["laatste"] and md["tegels"] == 2 and md["zin"] == "Met goede media valt jullie bandpagina veel meer op."
+        check(f"{n} 10, F3 tot en met F5: Onze media zoals Je mediahoek: geen tabbladen of sleepvak, één raster met + Toevoegen, geen uitleg onder de kop en geen uitleg bij Eigen nummers (TT-583, besluit Ronald 22-12-2026), geen bestandseisen, geen opmaak in de regel",
+              md["tabs"] == 0 and md["laatste"] and md["tegels"] == 2 and md["zin"] is None and md["nummerZin"] is False
               and md["wijzig"] is None and md["regels"] == ["Tik op de foto om hem te verschuiven."] and u["linkVenster"], json.dumps(md, ensure_ascii=False))
     check("geen paginafouten in blok 146", not fouten, "; ".join(fouten)[:300])
 
@@ -20144,7 +20145,7 @@ def blok_bundel_d():
             ? new Promise(r => setTimeout(() => { volgorde.push('uitzetten'); r({ data: null, error: null }); }, 1500))
             : echtRpc(n, p);
           const echtUit = db.auth.signOut.bind(db.auth);
-          db.auth.signOut = () => { volgorde.push('supabase'); return echtUit(); };
+          db.auth.signOut = (o) => { volgorde.push('supabase'); v.bereik = o && o.scope; return echtUit(); };
           S.session = { user: { id: 'u1', email: 'test@talenttent.org' } }; currentUser = S.session.user;
           showView('about'); await w(100);
           const t1 = performance.now();
@@ -20251,6 +20252,8 @@ def blok_bundel_d():
     check("TT-654: met een abonnement en een trage database: de landingspagina direct, het abonnement daarna weg, dan pas Supabase",
           v["traag"]["scherm"] == "landing" and v["traag"]["ms"] <= 100 and v["traag"]["uitgeschreven"] == 1
           and v["traag"]["volgorde"] == ["uitzetten", "supabase"], jv)
+    check("TT-701: uitloggen geldt alleen voor dit apparaat (scope local); andere apparaten blijven ingelogd",
+          v.get("bereik") == "local", str(v.get("bereik")))
     check("TT-654: zonder service worker geven abonnement en seintjes na hoogstens 2 seconden 'geen'",
           v["registratie"]["abonnement"] is None and v["registratie"]["meldingen"] == 0
           and v["registratie"]["ms"] <= 2600 and v["registratie"]["ms2"] <= 2600, jv)
