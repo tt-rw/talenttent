@@ -1860,12 +1860,16 @@ function setlistKeuzesKoppelen(lijst, p, zet) {
 
 function openBeheersingInfo() {
   document.getElementById('niveauInfoModalContent').innerHTML = `
-    <div class="filter-title" style="margin-bottom:12px;">Beheersing per nummer</div>
+    <h2 class="scherm-titel">Beheersing per nummer</h2>
     <p class="beheersing-uitleg"><b>Basis</b> — je kent de structuur.</p>
     <p class="beheersing-uitleg"><b>Bijna</b> — soepel, bijna klaar.</p>
     <p class="beheersing-uitleg"><b>Podium</b> — je speelt het live zonder problemen.</p>
     <p class="beheersing-uitleg" style="color:var(--muted);">Mag ook later.</p>`;
   document.getElementById('niveauInfoModal').classList.add('visible');
+}
+
+function sluitNiveauInfo() {
+  document.getElementById('niveauInfoModal').classList.remove('visible');
 }
 
 function renderSongs() {

@@ -428,7 +428,7 @@ async function saveNewPassword() {
 
 
 
-const IG_VELDEN = ['igNieuwEmail', 'igHuidigWachtwoord', 'igNieuwWachtwoord1', 'igNieuwWachtwoord2'];
+const IG_VELDEN = ['igNieuwEmail', 'igHuidigWachtwoord', 'igNieuwWachtwoord1'];
 
 function igVeldenLeeg() {
   IG_VELDEN.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -535,10 +535,8 @@ async function wijzigWachtwoord() {
   const modal = document.getElementById('inloggegevensModal');
   const huidigEl = document.getElementById('igHuidigWachtwoord');
   const pw1El = document.getElementById('igNieuwWachtwoord1');
-  const pw2El = document.getElementById('igNieuwWachtwoord2');
   const huidig = huidigEl.value;
   const pw1 = pw1El.value;
-  const pw2 = pw2El.value;
 
   igMeldingWeg();
   clearFieldErrors(modal);
@@ -549,8 +547,6 @@ async function wijzigWachtwoord() {
 
 
   else if (huidig && pw1 === huidig) fouten.push([pw1El, TEKST_ZELFDE_WACHTWOORD]);
-  if (!pw2) fouten.push([pw2El, 'Herhaal je nieuwe wachtwoord']);
-  else if (pw1 && pw1 !== pw2) fouten.push([pw2El, 'Deze komt niet overeen met het wachtwoord hierboven']);
   if (showFieldErrors(fouten)) return;
 
 
@@ -585,7 +581,6 @@ async function wijzigWachtwoord() {
   }
   huidigEl.value = '';
   pw1El.value = '';
-  pw2El.value = '';
   igMelding('✓ Je wachtwoord is gewijzigd. Je blijft gewoon ingelogd.');
 }
 

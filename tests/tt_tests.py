@@ -2676,11 +2676,12 @@ def blok_browser():
           await new Promise(res => setTimeout(res, 50));
           r.dicht = !document.getElementById('meldModal').classList.contains('visible');
           r.naDoel = meldDoel;
-          r.naReden = meldReden;
+          // TT-410a: de keuze blijft voor wie hetzelfde doel opnieuw meldt; een ander doel begint leeg.
+          await openMeldModal('muzikant', 'm8', 'Ander'); r.naReden = meldReden; closeMeldModal();
           return r;
         }""")
         check("terugknop sluit de meldmodal", melden2["dicht"], "")
-        check("en maakt meldDoel en meldReden leeg",
+        check("en maakt meldDoel leeg; bij een ander doel is meldReden leeg (TT-410a)",
               melden2["voorDoel"] and melden2["voorReden"] == "Ongepast gedrag"
               and melden2["naDoel"] is None and melden2["naReden"] is None,
               json.dumps(melden2))
@@ -2753,8 +2754,8 @@ def blok_browser():
         check("Instellingen opent het venster met het huidige adres erin",
               opening["open"] and opening["huidig"] == "oud@talenttent.org",
               json.dumps(opening))
-        check("het venster houdt zijn kruisje én data-close (TT-294)",
-              opening["kruisje"] and opening["dataClose"] == "closeInloggegevens",
+        check("het venster heeft de pijl van de kop en data-close, geen kruisje (TT-294, TT-410a)",
+              not opening["kruisje"] and opening["dataClose"] == "closeInloggegevens",
               json.dumps(opening))
 
         controles = page.evaluate("""async () => {
@@ -2880,38 +2881,37 @@ def blok_browser():
         wachtwoord = page.evaluate("""async () => {
           const h = document.getElementById('igHuidigWachtwoord');
           const p1 = document.getElementById('igNieuwWachtwoord1');
-          const p2 = document.getElementById('igNieuwWachtwoord2');
           const fout = (el) => { const p = el.closest('.field').querySelector('.field-msg');
             return p ? p.textContent : null; };
           const wachtwoordCalls = () => window.TT_STUB.calls
             .filter(c => c.name === 'updateUser' && c.attrs && c.attrs.password).length;
           const r = {};
 
-          h.value = ''; p1.value = 'kort'; p2.value = 'anders';
+          h.value = ''; p1.value = 'kort';
           await wijzigWachtwoord();
           r.huidigLeeg = fout(h);
           r.teKort = fout(p1);
-          r.ongelijk = fout(p2);
+          r.eenVeld = !document.getElementById('igNieuwWachtwoord2'); // TT-410a (besluit Ronald 22-12-2026: "ad 2. ja")
           r.naControles = wachtwoordCalls();
 
           window.TT_STUB.authError = { message: 'Invalid login credentials' };
-          h.value = 'verkeerd'; p1.value = 'nieuwgeheim1'; p2.value = 'nieuwgeheim1';
+          h.value = 'verkeerd'; p1.value = 'nieuwgeheim1';
           await wijzigWachtwoord();
           r.verkeerdHuidig = fout(h);
           r.naVerkeerd = wachtwoordCalls();
           window.TT_STUB.authError = null;
 
-          h.value = 'goedgeheim'; p1.value = 'nieuwgeheim1'; p2.value = 'nieuwgeheim1';
+          h.value = 'goedgeheim'; p1.value = 'nieuwgeheim1';
           await wijzigWachtwoord();
           r.naGoed = wachtwoordCalls();
           r.melding = document.getElementById('igMelding').textContent;
-          r.veldenLeeg = !h.value && !p1.value && !p2.value;
+          r.veldenLeeg = !h.value && !p1.value;
           return r;
         }""")
-        check("de drie wachtwoordfouten staan elk bij hun eigen veld",
+        check("de twee wachtwoordfouten staan elk bij hun eigen veld; Wachtwoord herhalen is weg (TT-410a)",
               wachtwoord["huidigLeeg"] and "huidige wachtwoord" in wachtwoord["huidigLeeg"]
               and wachtwoord["teKort"] and "minimaal 8 tekens" in wachtwoord["teKort"]
-              and wachtwoord["ongelijk"] and "komt niet overeen" in wachtwoord["ongelijk"]
+              and wachtwoord["eenVeld"]
               and wachtwoord["naControles"] == 0, json.dumps(wachtwoord))
         check("een verkeerd huidig wachtwoord houdt de wijziging tegen (TT-299)",
               wachtwoord["verkeerdHuidig"]
@@ -4147,7 +4147,7 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         knoppen = re.findall(r'<button class="modal-close"[^>]*>(.*?)</button>', html322, re.S)
         teken = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'  # het sluitteken uit Lucide (TT-543 onderdeel 10, 2-13)
         check("elk kruisje in index.html is het sluitteken, nergens meer de letter ✕",
-              len(knoppen) == 9 and all(teken in k and "✕" not in k for k in knoppen), str(len(knoppen)))  # 9 sinds TT-396 (Tips voor een goede oproep); 11 sinds TT-543 blok 3 (Link toevoegen); 10 sinds TT-543 onderdeel 4 (Lid uitnodigen weg); 8 sinds TT-543 draaiwielen deel 2 (de twee vensters met een lijst weg)
+              len(knoppen) == 3 and all(teken in k and "✕" not in k for k in knoppen), str(len(knoppen)))  # 3 sinds TT-410a (22-12-2026: een venster heeft de kop van de app); 9 sinds TT-396 (Tips voor een goede oproep); 11 sinds TT-543 blok 3 (Link toevoegen); 10 sinds TT-543 onderdeel 4 (Lid uitnodigen weg); 8 sinds TT-543 draaiwielen deel 2 (de twee vensters met een lijst weg)
         check("elk kruisje heeft een aria-label",
               all("aria-label" in t for t in re.findall(r'<button class="modal-close"[^>]*>', html322)), "")
         terug322 = re.findall(r'<button class="modal-back"[^>]*>(.*?)</button>', html322, re.S)
@@ -4157,7 +4157,7 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         page.wait_for_timeout(80)
         kruis322 = page.evaluate("""() => {
           const uit = {};
-          for (const id of ['niveauInfoModal', 'legalModal', 'inloggegevensModal']) {
+          for (const id of ['mediaLightbox']) {
             const ov = document.getElementById(id);
             if (!ov) { uit[id] = null; continue; }
             ov.classList.add('visible');
@@ -4614,21 +4614,21 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         check("Meldingen heeft geen blok Bewaarde zoekopdracht meer (besluit Ronald 27-11-2026)",
               inst["blokken"] == 3 and not inst["plek"] and not inst["tekst"], json.dumps(inst))
         mailblok = ip39.evaluate("""() => { const b = document.getElementById('digestFrequencyControl').closest('.modal-blok');
-            return [b.querySelector('.voorkeur-kop').textContent, (b.querySelector('.voorkeur-uitleg') || {}).textContent]; }""")
+            return [b.querySelector('.hoofdstuk-kop').textContent, (b.querySelector('.voorkeur-uitleg') || {}).textContent]; }""")
         check("de mail heet 'Mail bij nieuwe matches' en zegt dat de muzikanten bij je zoekopdracht erin staan",
               mailblok == ["Mail bij nieuwe matches", "Berichten, bands die jou zoeken en muzikanten bij je bewaarde zoekopdracht."], json.dumps(mailblok))
         # Het venster als geheel (opdracht Ronald 27-10-2026): vette koppen, één
         # linkerlijn, elke keuzeknop even breed, geen knop Opslaan.
         vk = ip39.evaluate("""() => { const m = document.getElementById('searchPrefsModal');
             const L = s => [...m.querySelectorAll(s)].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left));
-            const koppen = [...m.querySelectorAll('.voorkeur-kop')].filter(e => e.offsetParent);
-            return { links: [...new Set(L('.filter-title, .voorkeur-intro, .voorkeur-kop, .voorkeur-uitleg, .segmented-control'))],
+            const koppen = [...m.querySelectorAll('.hoofdstuk-kop')].filter(e => e.offsetParent);
+            return { links: [...new Set(L('.voorkeur-intro, .hoofdstuk-kop, .voorkeur-uitleg, .segmented-control'))],
                      breed: [...new Set([...m.querySelectorAll('.segmented-btn')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width)))],
                      koppen: koppen.map(k => k.textContent + ':' + getComputedStyle(k).fontWeight + ':' + getComputedStyle(k).fontSize),
                      opslaan: [...m.querySelectorAll('button')].some(b => b.textContent.trim() === 'Opslaan') }; }""")
-        check("Meldingen (TT-672, was E-mailvoorkeuren): alles op één linkerlijn, elke keuzeknop even breed, vette koppen van 17px, geen knop Opslaan",
+        check("Meldingen (TT-672, was E-mailvoorkeuren): alles op één linkerlijn, elke keuzeknop even breed, koppen van 22px zoals op elk scherm (TT-410a), geen knop Opslaan",
               len(vk["links"]) == 1 and len(vk["breed"]) == 1 and not vk["opslaan"]
-              and vk["koppen"] == ["Mail bij nieuwe matches:700:17px", "Oproepen:700:17px", "Seintje op dit toestel:700:17px"], json.dumps(vk))  # sinds TT-396 met de keuze Oproepen
+              and vk["koppen"] == ["Mail bij nieuwe matches:700:22px", "Oproepen:700:22px", "Seintje op dit toestel:700:22px"], json.dumps(vk))  # sinds TT-396 met de keuze Oproepen
         # Een keuze bij Mail bij nieuwe matches slaat meteen op.
         ip39.click("#digestFrequencyControl .segmented-btn[data-mode='weekly']")
         ip39.wait_for_timeout(400)
@@ -5270,14 +5270,13 @@ window.TT_STUB.fnAntwoord = {};
           openInloggegevens();
           const h = document.getElementById('igHuidigWachtwoord');
           const p1 = document.getElementById('igNieuwWachtwoord1');
-          const p2 = document.getElementById('igNieuwWachtwoord2');
           const voor = wwCalls();
-          h.value = 'zelfde123'; p1.value = 'zelfde123'; p2.value = 'zelfde123';
+          h.value = 'zelfde123'; p1.value = 'zelfde123';
           await wijzigWachtwoord();
           r.igGelijk = fout(p1); r.igGelijkCalls = wwCalls() - voor;
 
           window.TT_STUB.updateUserError = OUD;
-          h.value = 'anders123'; p1.value = 'nieuwgeheim1'; p2.value = 'nieuwgeheim1';
+          h.value = 'anders123'; p1.value = 'nieuwgeheim1';
           await wijzigWachtwoord();
           r.igServer = fout(p1); r.igToast = toast();
           window.TT_STUB.updateUserError = null;
@@ -7446,7 +7445,7 @@ window.TT_STUB.fnAntwoord = {};
           const terugKnoppen = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Terug');
           uit.terugOverig = terugKnoppen.filter(b => !/^prevStep/.test(b.getAttribute('onclick') || '')).map(b => b.getAttribute('onclick'));
           uit.wizardStappen = terugKnoppen.length - uit.terugOverig.length;
-          uit.keuzeknoppen = ['confirmModal', 'meldModal']
+          uit.keuzeknoppen = ['confirmModal']
             .map(id => [...$(id).querySelectorAll('.btn-ghost')].map(b => b.textContent.trim())[0]);
           return uit;
         }""")
@@ -7456,7 +7455,7 @@ window.TT_STUB.fnAntwoord = {};
         check("TT-408 C: het verplichte gebruikersnaamscherm sluit niet met de terugknop", d64["verplicht"], json.dumps(d64))
         check("TT-408 A: geen grote Terug-knop meer buiten de wizardstappen", d64["terugOverig"] == [], json.dumps(d64))
         check("TT-408: de wizard houdt zijn vier Terug-knoppen, één per stap (TT-543: 4 stappen)", d64["wizardStappen"] == 4, json.dumps(d64))
-        check("TT-408: in een keuzevraag heet de knop Annuleren", d64["keuzeknoppen"] == ["Annuleren"] * 2, json.dumps(d64))
+        check("TT-408: in een keuzevraag heet de knop Annuleren", d64["keuzeknoppen"] == ["Annuleren"], json.dumps(d64))
         # TT-408 stap 3 (06-10-2026, besluit Ronald: "alle velden waar het kruisje
         # overbodig is kan je het kruisje weghalen"): het kruisje blijft alleen
         # staan waar het de enige uitgang is.
@@ -7469,7 +7468,8 @@ window.TT_STUB.fnAntwoord = {};
             ov.classList.add('visible');
             const zichtbaar = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
             const kruis = [...ov.querySelectorAll('.modal-close')].filter(zichtbaar).length;
-            const pijl = [...ov.querySelectorAll('.kop-terug, .modal-back')].filter(zichtbaar).length;
+            werkTerugKnopBij(); // TT-410a: de pijl in de kop van de app, met een sluitfunctie op het venster
+            const pijl = ov.classList.contains('venster-scherm') && typeof window[ov.dataset.close] === 'function' && zichtbaar(document.getElementById('navTerugBtn')) ? 1 : 0;
             const knop = [...ov.querySelectorAll('button')].filter(b => zichtbaar(b) && uitTekst.test(b.textContent.trim())).length;
             if (kruis) uit.metKruis.push(ov.id); else uit.zonderKruis.push(ov.id);
             if (!kruis && !pijl && !knop) uit.zonderUitgang.push(ov.id);
@@ -7487,7 +7487,7 @@ window.TT_STUB.fnAntwoord = {};
         # TT-543 blok 3: Link toevoegen kwam erbij (11); TT-543 onderdeel 4 (B4): Lid uitnodigen is weg (10);
         # TT-543 draaiwielen deel 2: de twee vensters met een lijst zijn weg (8).
         # TT-396: Tips voor een goede oproep kwam erbij (9).
-        check("TT-408: er zijn negen kruisjes, elk als enige uitgang", len(re.findall(r'<button class="modal-close"', open(os.path.join(ROOT, "index.html"), encoding="utf-8").read())) == 9, "")
+        check("TT-408: er zijn drie kruisjes, elk als enige uitgang (TT-410a: foto, video en het blad Voorbeelden)", len(re.findall(r'<button class="modal-close"', open(os.path.join(ROOT, "index.html"), encoding="utf-8").read())) == 3, "")
         check("geen paginafouten in blok 64", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
 
@@ -8108,7 +8108,7 @@ window.TT_STUB.fnAntwoord = {};
           S.data.messages = [];
           u.tegelVoor = [...document.querySelectorAll('#bandBeheerBlok .tile-sub')].map(e => e.textContent.trim());
           await openOverdragen(); await w(150);
-          u.venster = { open: $('overdragenModal').classList.contains('visible'), kop: $('overdragenModal').querySelector('.hoofdstuk-kop').textContent,
+          u.venster = { open: $('overdragenModal').classList.contains('visible'), kop: $('overdragenModal').querySelector('.scherm-titel').textContent,
                         tekst: $('overdragenTekst').textContent, kruisje: !!$('overdragenModal').querySelector('.modal-close') };
           u.keuze = [...document.querySelectorAll('#overdragenLijst .bb-naam')].map(b => b.textContent);
           document.querySelectorAll('#overdragenLijst .bb-rij-knop')[0].click(); await w(300);
@@ -9802,8 +9802,8 @@ window.TT_STUB.fnAntwoord = {};
         css83 = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
         # TT-517 fase 3: elk scherm 20px onder de kop; vier regels: Zoeken, elk
         # scherm met .search-wrap of main, Mijn Profiel, Inloggen en Nieuw wachtwoord.
-        check("--kop-ruimte (16px) staat in :root en de vijf regels (Zoeken, schermen met .search-wrap of main, Mijn Profiel, Inloggen, de hoes) gebruiken hem (TT-543 laag 3, besluit Ronald 13-11-2026, 3-6b)",
-              "--kop-ruimte: 16px" in css83 and css83.count("var(--kop-ruimte)") == 5, str(css83.count("var(--kop-ruimte)")))
+        check("--kop-ruimte (16px) staat in :root en de zes regels (Zoeken, schermen met .search-wrap of main, Mijn Profiel, Inloggen, de hoes, een venster; TT-410a) gebruiken hem (TT-543 laag 3, besluit Ronald 13-11-2026, 3-6b)",
+              "--kop-ruimte: 16px" in css83 and css83.count("var(--kop-ruimte)") == 6, str(css83.count("var(--kop-ruimte)")))
         check("geen paginafouten in blok 83", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
 
@@ -11310,7 +11310,7 @@ window.TT_STUB.fnAntwoord = {};
           const dekt = () => { const a = r(img), b = r(vlak); return a.left <= b.left + 0.5 && a.top <= b.top + 0.5 && a.right >= b.right - 0.5 && a.bottom >= b.bottom - 0.5; };
           u.uit = { open: $('uitsnedeModal').classList.contains('visible'), titel: $('uitsnedeTitel').textContent,
                     kruisje: !!document.querySelector('#uitsnedeModal .modal-close'),
-                    eenLijn: [...new Set(['uitsnedeTitel', 'uitsnedeVlak', 'uitsnedeAnnuleren'].map(id => Math.round(r($(id)).left))
+                    eenLijn: [...new Set(['uitsnedeVlak', 'uitsnedeKnop'].map(id => Math.round(r($(id)).left))
                       .concat([Math.round(r(document.querySelector('#uitsnedeModal .uitsnede-hint')).left)]))].length === 1,
                     knoppen: [...document.querySelectorAll('#uitsnedeModal .btn-row .btn')].map(b => b.className.replace('btn ', '') + ':' + b.textContent),
                     rond: $('uitsnedeKlein').classList.contains('rond') && !$('uitsnedeKlein').hidden, knop: $('uitsnedeKnop').textContent,
@@ -11334,7 +11334,7 @@ window.TT_STUB.fnAntwoord = {};
           const b2 = kiesUitsnede(bestand, 'vierkant'); await w(300);
           u.uit.band = !$('uitsnedeKlein').classList.contains('rond') && !$('uitsnedeKlein').hidden && $('uitsnedeTitel').textContent === 'Bandfoto';
           u.uitlegTekst.vierkant = document.querySelector('#uitsnedeModal .uitsnede-hint').textContent;
-          $('uitsnedeAnnuleren').click();
+          terugKnop();
           u.uit.afgebroken = (await b2) === null && !$('uitsnedeModal').classList.contains('visible');
           // 5. Geen GIF als profielfoto of bandfoto; bij media wel.
           const gif = new File([new Uint8Array([71, 73, 70])], 'dans.gif', { type: 'image/gif' });
@@ -11369,16 +11369,16 @@ window.TT_STUB.fnAntwoord = {};
         u97 = d97["uit"]
         check("uitsnede: het venster opent met 'Profielfoto', een cirkel en de knop 'Gebruik deze foto' (44px)",
               u97["open"] and u97["titel"] == "Profielfoto" and u97["rond"] and u97["knop"] == "Gebruik deze foto" and u97["knopHoog"] >= 44, json.dumps(u97))
-        check("uitsnede: titel, vlak, uitleg en knoppen op één linkerlijn", u97["eenLijn"], json.dumps(u97))
-        check("uitsnede: geen kruisje (TT-409); Annuleren links als tweede knop, de hoofdknop rechts (TT-228)",
-              not u97["kruisje"] and u97["knoppen"] == ["btn-ghost:Annuleren", "btn-primary:Gebruik deze foto"], json.dumps(u97))
+        check("uitsnede: vlak, uitleg en knop op één linkerlijn", u97["eenLijn"], json.dumps(u97))
+        check("uitsnede: geen kruisje (TT-409) en geen Annuleren (TT-410a: de pijl in de kop); één hoofdknop",
+              not u97["kruisje"] and u97["knoppen"] == ["btn-primary:Gebruik deze foto"], json.dumps(u97))
         check("uitsnede: een kader van 4:3 (TT-517 fase 5); een liggende foto van 3:2 vult het precies (de hoogte past)",
               u97["kader43"] and u97["dekt"] and u97["hoogte"], json.dumps(u97))
         check("uitsnede: nooit een lege rand, ook niet bij ver uitzoomen of ver schuiven; zoomen tot 4×",
               u97["dektUitgezoomd"] and u97["dektVerschoven"] and u97["maxZoom"] == 4, json.dumps(u97))
         check("uitsnede: 'Gebruik deze foto' geeft een JPG van 4:3 van de gekozen plek (rechts: blauw), venster dicht (TT-517 fase 5)",
               u97["uitkomst"] == {"type": "image/jpeg", "maat": [1067, 800], "rechtsBlauw": True, "dicht": True}, json.dumps(u97["uitkomst"]))
-        check("uitsnede: bij een bandfoto een gestippeld vierkant, geen cirkel; Annuleren breekt af zonder foto",
+        check("uitsnede: bij een bandfoto een gestippeld vierkant, geen cirkel; de pijl breekt af zonder foto",
               u97["band"] and u97["afgebroken"], json.dumps(u97))
         check("geen GIF als profielfoto of bandfoto (besluit Ronald); bij media mag het wel; geen uitsnedevenster voor een GIF",
               bool(d97["gif"]["profiel"]) and "GIF" not in d97["gif"]["profiel"] and d97["gif"]["media"] is None and not d97["gif"]["venster"], j97("gif"))
@@ -12141,8 +12141,8 @@ def blok_tt517_fase2():
         check("licht: een veld op de pagina is wit (#FFFEFA), donker grijs (#242424)",
               uit["licht"]["veldPagina"] == "rgb(255, 254, 250)" and uit["donker"]["veldPagina"] == "rgb(36, 36, 36)",
               json.dumps([uit["licht"]["veldPagina"], uit["donker"]["veldPagina"]]))
-        check("licht: een veld in een venster houdt het crème vlak (vensters houden hun vlak, §24)",
-              uit["licht"]["veldVenster"] == "rgb(246, 243, 236)", json.dumps(uit["licht"]["veldVenster"]))
+        check("licht: een veld in een venster is wit, zoals op elk scherm (TT-410a, besluit Ronald 22-12-2026: \"maak het overal gelijk\")",
+              uit["licht"]["veldVenster"] == "rgb(255, 254, 250)", json.dumps(uit["licht"]["veldVenster"]))
         check("geen JS-fout in blok 109", not fouten, "; ".join(fouten)[:300])
         browser.close()
     httpd.shutdown()
@@ -12600,7 +12600,7 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instrumen
           mhMediaLinks = []; mhRenderMediaGrid();
           let t = mhToggleMediaBanner(0); await w(300);
           u.teken = { venster: $('uitsnedeModal').classList.contains('visible'), titel: $('uitsnedeTitel').textContent };
-          $('uitsnedeAnnuleren').click(); await t;
+          terugKnop(); await t;
           u.teken.naAnnuleren = [mhMediaFiles[0].inBanner, mhMediaFiles[0].uitsnede || null];
           t = mhToggleMediaBanner(0); await w(300); uitsnedeGebruiken(); await t;
           u.teken.gekozen = [mhMediaFiles[0].inBanner, !!uitsnedeGeldig(mhMediaFiles[0].uitsnede),
@@ -14149,7 +14149,7 @@ def blok_tt481():
           currentUser = { id: 'u1', email: 'sanne@talenttent.org' };
           openInloggegevens();
           S.updateUserError = ZWAK;
-          $('igHuidigWachtwoord').value = 'huidig123'; $('igNieuwWachtwoord1').value = 'wachtwoord'; $('igNieuwWachtwoord2').value = 'wachtwoord'; toastWeg();
+          $('igHuidigWachtwoord').value = 'huidig123'; $('igNieuwWachtwoord1').value = 'wachtwoord'; toastWeg();
           await wijzigWachtwoord();
           u.wijzigWw = { tekst: regel('igNieuwWachtwoord1'), toast: toastAan() };
           S.updateUserError = { status: 422, code: 'email_exists', message: 'A user with this email address has already been registered' };
@@ -15202,10 +15202,10 @@ def blok_tt543_blok2():
               const tegel = [...document.querySelectorAll('#view-instellingen .tile')].find(t => (t.getAttribute('onclick') || '').includes('openInloggegevens'));
               u.tegel = [tekst(tegel.querySelector('.tile-title')), tekst(tegel.querySelector('.tile-sub'))];
               openInloggegevens(); await w(300);
-              const vt = document.querySelector('#inloggegevensModal .filter-title');
+              const vt = document.querySelector('#inloggegevensModal .scherm-titel');
               u.venster = tekst(vt);
               u.vensterZin = vt.nextElementSibling.tagName === 'P';
-              u.vensterOnder = getComputedStyle(vt).marginBottom + (vt.hasAttribute('style') ? ' style' : '');
+              u.vensterOnder = document.getElementById('kopTitel').textContent;
               closeInloggegevens(); showView('about');
               return u; }""")
             ctx.close()
@@ -15239,7 +15239,7 @@ def blok_tt543_blok2():
     check("TT-570: ingelogd zonder profiel is het e-mailadres alleen-lezen, zonder zin erbij (besluit Ronald 07-11-2026)",
           u["ingelogd"]["zinnen"] == 0 and u["ingelogd"]["alleenLezen"], json.dumps(u["ingelogd"]))
     check("Instellingen: tegel \"Je inloggegevens\" met \"e-mailadres en wachtwoord\"; het venster heet ook \"Je inloggegevens\", zonder zin eronder, 16px tot de inhoud (besluit Ronald 07-11-2026; TT-595, 14-11-2026: was 20px)",
-          u["tegel"] == ["Je inloggegevens", "e-mailadres en wachtwoord"] and u["venster"] == "Je inloggegevens" and not u["vensterZin"] and u["vensterOnder"] == "16px",
+          u["tegel"] == ["Je inloggegevens", "e-mailadres en wachtwoord"] and u["venster"] == "Je inloggegevens" and not u["vensterZin"] and u["vensterOnder"] == "Je inloggegevens",
           json.dumps([u["tegel"], u["venster"], u["vensterZin"], u["vensterOnder"]]))
     check("geen paginafouten in blok 134", not fouten, "; ".join(fouten)[:300])
 
@@ -15496,7 +15496,7 @@ def blok_tt543_blok3():
               $('wizMediaToevoegen').click(); await w(300); $('wizMediaToevoegenMenu').querySelectorAll('.choice-option')[2].click(); await w(400);
               const box = document.querySelector('#linkToevoegenModal .modal-box'), veld = $('linkToevoegenVeld'), knop = $('linkToevoegenKnop');
               const label = document.querySelector('#linkToevoegenModal label'), plat = $('linkToevoegenPlatform');
-              u.venster = { open: $('linkToevoegenModal').classList.contains('visible'), titel: document.querySelector('#linkToevoegenModal .filter-title').textContent.trim(),
+              u.venster = { open: $('linkToevoegenModal').classList.contains('visible'), titel: document.querySelector('#linkToevoegenModal .scherm-titel').textContent.trim(),
                 leeg: [veld.value, plat.textContent, knop.disabled], focus: document.activeElement === veld,
                 schermvullend: Math.round(R(box).width) === window.innerWidth, knopTekst: knop.textContent.trim() };
               veld.value = 'youtu.be/dQw4w9WgXcQ'; veld.dispatchEvent(new Event('input'));
@@ -15964,7 +15964,7 @@ def blok_tt543_blok4b():
               u.terug = { venster: open() }; uitsnedeGebruiken(); await t2; await w(300);
               u.terug.plek = dicht(mhAvatarKader, start); u.terug.uploads = ups().length; u.terug.bron = mhAvatarBron === O + 'avatars/u1/heel.jpg';
               const voor = [mhAvatarUrl, mhAvatarBron, JSON.stringify(mhAvatarKader)];
-              const t3 = mhAvatarTik(); await w(500); $('uitsnedeAnnuleren').click(); await t3; await w(100);
+              const t3 = mhAvatarTik(); await w(500); terugKnop(); await t3; await w(100);
               u.annuleren = { dicht: !open(), gelijk: JSON.stringify(voor) === JSON.stringify([mhAvatarUrl, mhAvatarBron, JSON.stringify(mhAvatarKader)]) };
               // Een bron die niet te openen is: een melding, geen venster.
               mhAvatarBron = O + 'avatars/u1/weg.jpg'; await mhAvatarTik(); await w(100);
@@ -17119,7 +17119,7 @@ def blok_tt582_bundel():
     # L>H 34 = 4 + 22 + 8, was 12 zonder sterren); Onze muziek heeft het gekozen genre als rij (V>V 72, dan V>H 64).
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
     # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4],["V>H",8]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>H",64],["H>V",8],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4],["V>H",8]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>H",64],["H>V",8],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -18644,17 +18644,17 @@ def blok_tt543_onderdeel7():
           openInloggegevens(); $('igNieuwEmail').value = 'jesse.nieuw@gmail.com'; await wijzigEmail(); await w(200);
           u.email = $('confirmMessage').textContent;
           $('confirmModal').classList.remove('visible');
-          // Punt 7: een vette kop per blok, de maten van E-mailvoorkeuren (kop tot inhoud 8px) en TT-582 (regel tot veld 4px).
+          // Punt 7: een vette kop per blok, de maten van een gewoon scherm (kop tot inhoud 12px, TT-410a) en TT-582 (regel tot veld 4px).
           const ig = $('inloggegevensModal'), bl = ig.querySelectorAll('.modal-blok');
-          const k1 = bl[0].querySelector('.voorkeur-kop'), nu = bl[0].querySelector('.field-status'), in1 = $('igNieuwEmail');
-          const k2 = bl[1].querySelector('.voorkeur-kop'), lab = bl[1].querySelector('label');
+          const k1 = bl[0].querySelector('.hoofdstuk-kop'), nu = bl[0].querySelector('.field-status'), in1 = $('igNieuwEmail');
+          const k2 = bl[1].querySelector('.hoofdstuk-kop'), lab = bl[1].querySelector('label');
           openSearchPrefsModal(); await w(300);
-          const ek = document.querySelector('#searchPrefsModal .voorkeur-kop') || [...document.querySelectorAll('.modal-overlay.visible .voorkeur-kop')].find(k => !ig.contains(k));
+          const ek = document.querySelector('#searchPrefsModal .hoofdstuk-kop');
           const stijl = e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.lineHeight, c.color]; };
           u.inlog = { koppen: [k1.textContent, k2.textContent], labelMail: !bl[0].querySelector('label'), veldNaam: in1.getAttribute('aria-label'),
                       kopNu: Math.round(r(nu).top - r(k1).bottom), nuVeld: Math.round(r(in1).top - r(nu).bottom), kopLabel: Math.round(r(lab).top - r(k2).bottom),
                       kopLijn: Math.round(r(k1).left) === Math.round(r(in1).left) && Math.round(r(k2).left) === Math.round(r(in1).left),
-                      alsVoorkeuren: JSON.stringify(stijl(k1)) === JSON.stringify(stijl(ek)) && Math.round(r(ek.nextElementSibling).top - r(ek).bottom) === 8 };
+                      alsVoorkeuren: JSON.stringify(stijl(k1)) === JSON.stringify(stijl(ek)) && Math.round(r(ek.nextElementSibling).top - r(ek).bottom) === 12 };
           document.querySelectorAll('.modal-overlay.visible').forEach(m => m.classList.remove('visible'));
           // Punt 8: Geblokkeerde muzikanten als rij met foto, zoals Beheer overdragen.
           blokkadeDoorMij = new Set(['m2']); const oudLaad = window.laadBlokkades; window.laadBlokkades = async () => {};
@@ -18704,8 +18704,8 @@ def blok_tt543_onderdeel7():
     check("een gewone vraag daarna: geen keuzes, de knop aan", d["gewoon"] == {"keuzes": "", "uit": False}, j("gewoon"))
     check("punt 6 (TT-347): de vraag bij E-mailadres wijzigen is de tekst van Ronald",
           d["email"] == "We sturen ter bevestiging een e-mail naar jesse.nieuw@gmail.com. Na jouw bevestiging log je in met dit e-mailadres. Kun je bij die mailbox?", j("email"))
-    check("punt 7: Je inloggegevens heeft per blok een vette kop (E-mailadres, Wachtwoord) als in E-mailvoorkeuren: kop tot inhoud 8px, regel tot veld 4px, op de lijn van het veld",
-          d["inlog"] == {"koppen": ["E-mailadres", "Wachtwoord"], "labelMail": True, "veldNaam": "Nieuw e-mailadres", "kopNu": 8, "nuVeld": 4, "kopLabel": 8,
+    check("punt 7: Je inloggegevens heeft per blok een vette kop (E-mailadres, Wachtwoord) als in Meldingen: kop tot inhoud 12px (TT-410a), regel tot veld 4px, op de lijn van het veld",
+          d["inlog"] == {"koppen": ["E-mailadres", "Wachtwoord"], "labelMail": True, "veldNaam": "Nieuw e-mailadres", "kopNu": 12, "nuVeld": 4, "kopLabel": 12,
                          "kopLijn": True, "alsVoorkeuren": True}, j("inlog"))
     check("punt 8: Geblokkeerde muzikanten is een rij met foto (40px), naam 15px, plaats eronder en Opheffen (44px)",
           d["geblokkeerd"] == {"foto": 40, "naam": "Dylan", "naamLetter": "15px", "plaats": "Den Haag", "knop": ["Opheffen", 44]}, j("geblokkeerd"))
@@ -19837,7 +19837,7 @@ def blok_bundel1_media():
               for (const [naam, start] of routes) {
                 start(); await w(400);
                 u.zin[naam] = hint().textContent; u.regels[naam] = regels(hint());
-                document.getElementById('uitsnedeAnnuleren').click(); await w(200);
+                terugKnop(); await w(200);
               }
               // De melding: de echte keuze van een bestand op de drie plekken, met de duur die showToast krijgt.
               const echt = window.showToast, oproepen = [];
@@ -21092,7 +21092,7 @@ def blok_bevindingen_1711():
           showView('instellingen'); await w(150);
           u.meldingenTegel = tekst('#view-instellingen .tile-title').filter(x => /meldingen|voorkeuren/i.test(x));
           await openSearchPrefsModal(); await w(150);
-          u.meldingenKop = document.querySelector('#searchPrefsModal .filter-title').textContent.trim();
+          u.meldingenKop = document.querySelector('#searchPrefsModal .scherm-titel').textContent.trim();
           closeSearchPrefsModal();
 
           // TT-673: elk rood venster een eigen zin bij het vinkje.
@@ -22323,8 +22323,8 @@ S.data.prikbord_zoek = [];
           u["tipTekst"] == "Ken je elkaar nog niet? Spreek dan af op een plek waar ook anderen zijn, zoals een oefenruimte of muziekschool.", u["tipTekst"])
     check("TT-396 cluster 1 ad 3: bij Reageren staat de tip voor wie 21 of jonger is, met de kop De eerste afspraak",
           u["tip19"] == ["De eerste afspraak", u["tipTekst"]] and u["tip22"] is False and u["tipsModal21"] is True, j([u["tip19"], u["tip22"], u["tipsModal21"]]))
-    check("TT-396 cluster 1 ad 3: de tip staat 12 onder de uitleg en 16 boven de melding over media, zoals twee meldingen elders",
-          u["afstanden"] == [12, 16], j(u["afstanden"]))
+    check("TT-396 cluster 1 ad 3: de tip staat 16 onder de uitleg (TT-410a, zoals in elk venster) en 16 boven de melding over media, zoals twee meldingen elders",
+          u["afstanden"] == [16, 16], j(u["afstanden"]))
     check("TT-695: onder de 16 kies je 13-15 en 16-18 (niet meer 16-17)", u["g15"] == ["13-15 jaar", "16-18 jaar"], j(u["g15"]))
     check("TT-695: met 18 kies je alle vijf groepen, ook 13-15", u["g18"] == ["13-15 jaar", "16-18 jaar", "19-24 jaar", "25-34 jaar", "35+ jaar"], j(u["g18"]))
     check("TT-695: met 19 staat 13-15 er niet bij", u["g19"] == ["16-18 jaar", "19-24 jaar", "25-34 jaar", "35+ jaar"], j(u["g19"]))
@@ -23211,7 +23211,7 @@ S.data.prikbord_zoek = [];
               await pbReagerenOpen(); await w(300);
               const kop = $('pbReagerenKop'), sub = $('pbReagerenSub'), ps = sub.querySelectorAll('p');
               const eerste = $('pbReagerenInhoud').firstElementChild || document.querySelector('#pbReagerenModal .field-group');
-              u.venster = { kop: tekst(kop), regels: [...ps].map(tekst), onderKop: Math.round(r(sub).top - r(kop).bottom),
+              u.venster = { kop: tekst(kop), regels: [...ps].map(tekst), onderKop: Math.round(r(sub).top - r(document.querySelector('header')).bottom),
                 witregel: Math.round(r(ps[1]).top - r(ps[0]).bottom), totVolgende: Math.round(r(eerste).top - r(sub).bottom),
                 eenRegel: Math.round(r(ps[0]).height), regelHoogte: parseFloat(getComputedStyle(ps[0]).lineHeight),
                 maat: getComputedStyle(ps[0]).fontSize, voorbeeld: !!document.querySelector('#pbReagerenModal .pb-voorbeeld') };
@@ -23315,8 +23315,8 @@ S.data.prikbord_zoek = [];
         check(f"{n}: venster Reageren: kop Reageren, \"Oproep: <titel>\", witregel, \"<naam> ziet je profiel en jullie gezamenlijke nummers.\", geen voorbeeld (sessie 216)",
               v.get("kop") == "Reageren" and v.get("regels") == ["Oproep: Nachtploeg zoekt een drummer", "Nachtploeg ziet je profiel en jullie gezamenlijke nummers."]
               and v.get("voorbeeld") is False, j(v))
-        check(f"{n}: venster Reageren: 4 onder de kop, witregel 16, 12 tot de inhoud en tot het veld, de titel op één regel, 12px (huisstijl §2.5)",
-              v.get("onderKop") == 4 and v.get("witregel") == 16 and v.get("totVolgende") == 12 and v.get("totVeld") == 12
+        check(f"{n}: venster Reageren: 16 onder de kop van de app, witregel 16, 16 tot de inhoud en tot het veld (TT-410a, zoals Contact), de titel op één regel, 12px (huisstijl §2.5)",
+              v.get("onderKop") == 16 and v.get("witregel") == 16 and v.get("totVolgende") == 16 and v.get("totVeld") == 16
               and v.get("eenRegel") == round(v.get("regelHoogte") or 0) and v.get("maat") == "12px", j(v))
         check(f"{n}: zonder gezamenlijke nummers: \"<naam> ziet je profiel.\"", v.get("zonder") == "jesse_drums ziet je profiel.", j(v))
         check(f"{n}: na Versturen \"Reactie verstuurd. Het antwoord vind je in Berichten.\" (sessie 215: \"ad 3. ja\")",
@@ -24350,7 +24350,7 @@ def blok_tt736():
               const fout = el => { const f = el.closest('.field'); const msg = f && f.querySelector('.field-msg'); return msg ? msg.textContent.trim() : ''; };
               u.menuDicht = !document.getElementById('navMenuDropdown').classList.contains('visible');
               u.open = m.classList.contains('visible');
-              u.titel = m.querySelector('.filter-title').textContent.trim();
+              u.titel = document.getElementById('kopTitel').textContent;
               u.labels = [...m.querySelectorAll('label')].map(l => l.textContent.trim());
               u.mailLeeg = mail.value === '';
               u.knoppen = knoppen.map(k => k.textContent.trim());
@@ -24394,8 +24394,8 @@ def blok_tt736():
     for breed, d in u.items():
         check(f"{breed}: een tik op Contact sluit het menu en opent het venster Contact met Je bericht en Je e-mailadres (als je antwoord wilt)",
               d["menuDicht"] and d["open"] and d["titel"] == "Contact" and d["labels"] == ["Je bericht", "Je e‑mailadres (als je antwoord wilt)"] and d["mailLeeg"], j(d))
-        check(f"{breed}: Annuleren en Versturen, 44 hoog, 16 onder het e-mailadres; niets breder dan het scherm",
-              d["knoppen"] == ["Annuleren", "Versturen"] and d["knopHoog"] == [44, 44] and d["gatVoorKnoppen"] == 16 and d["breed"], j(d))
+        check(f"{breed}: alleen Versturen (TT-410a: de pijl sluit), 44 hoog, 16 onder het e-mailadres; niets breder dan het scherm",
+              d["knoppen"] == ["Versturen"] and d["knopHoog"] == [44] and d["gatVoorKnoppen"] == 16 and d["breed"], j(d))
         check(f"{breed}: leeg versturen geeft 'Typ je bericht' onder het veld, rode rand, en gaat niet naar de database",
               d["leegFout"] == "Typ je bericht" and d["leegRood"] == "true" and d["leegGeenAanroep"], j(d))
         check(f"{breed}: een verkeerd e-mailadres geeft de vaste tekst onder het veld; de fout bij het bericht is weg",
@@ -25063,21 +25063,15 @@ def blok_groep_a():
                 pg.route(pat, lambda r: r.abort())
             pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
             pg.wait_for_timeout(700)
-            # TT-614: elke titel direct onder een kruisje begint waar het tikvlak eindigt (0 eronder), in elk venster met een kruisje.
+            # TT-614, sinds TT-410a in blok 203: de titel staat in de kop van de app. Hier: hij past, ook op 320.
             d[f"titels{breed}"] = pg.evaluate(r"""async () => {
-              const w = ms => new Promise(r => setTimeout(r, ms)), uit = {};
-              const meet = (m, naam) => { const x = m.querySelector('.modal-close').getBoundingClientRect();
-                const t = m.querySelector('.modal-close + .filter-title, .modal-close + * > :is(.filter-title, .panel-title):first-child');
-                if (!t) { uit[naam] = 'geen titel'; return; }
-                const r = t.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(t);
-                const inkt = Math.max(...[...rg.getClientRects()].map(q => q.bottom));
-                uit[naam] = [Math.round(r.top - x.bottom), Math.round(parseFloat(getComputedStyle(t).fontSize)), [...rg.getClientRects()].length]; };
+              const w = ms => new Promise(r => setTimeout(r, ms)), uit = {}, k = document.getElementById('kopTitel');
+              const meet = naam => { uit[naam] = [k.textContent.length > 0, k.scrollWidth <= k.clientWidth + 1 && k.offsetHeight <= 44, Math.round(parseFloat(getComputedStyle(k).fontSize)), k.classList.contains('twee-regels')]; };
               for (const id of ['linkToevoegenModal', 'geblokkeerdModal', 'inloggegevensModal', 'searchPrefsModal']) {
-                const m = document.getElementById(id); m.classList.add('visible'); await w(30); meet(m, id); m.classList.remove('visible'); }
-              for (const k of ['terms', 'privacy', 'gedragscode']) { openLegalModal(k); await w(30); meet(document.getElementById('legalModal'), k); closeLegalModal(); }
-              const n = document.getElementById('niveauInfoModal');
+                const m = document.getElementById(id); m.classList.add('visible'); await w(30); meet(id); m.classList.remove('visible'); await w(10); }
+              for (const s of ['terms', 'privacy', 'gedragscode']) { openLegalModal(s); await w(30); meet(s); closeLegalModal(); await w(10); }
               for (const f of ['openZoekNiveauInfo', 'openMusicianNiveauInfoModal', 'openBandNiveauInfoModal', 'openBeheersingInfo']) {
-                await window[f]('Gitaar'); n.classList.add('visible'); await w(30); meet(n, f); n.classList.remove('visible'); }
+                await window[f]('Gitaar'); await w(30); meet(f); sluitNiveauInfo(); await w(10); }
               return uit; }""")
             if breed == 390:
                 d["rest"] = pg.evaluate(r"""async () => {
@@ -25165,10 +25159,10 @@ def blok_groep_a():
     j = lambda k: json.dumps(d.get(k), ensure_ascii=False)
     for breed in (320, 360, 390, 1280):
         t = d[f"titels{breed}"]
-        check(f"TT-614 ({breed}): elke titel direct onder een kruisje begint 0 onder het tikvlak (24 lager, besluit Ronald 13-12-2026), in de standaardmaat; {len(t)} vensters",
-              len(t) == 11 and all(v != 'geen titel' and v[0] == 0 for v in t.values()), j(f"titels{breed}"))
-    check("TT-614 (360): Geblokkeerde muzikanten staat op één regel, 22 groot (besluit Ronald: \"liever niet op 2 regels\")",
-          d["titels360"]["geblokkeerdModal"][1:] == [22, 1], j("titels360"))
+        check(f"TT-614 en TT-410a ({breed}): de naam van elk venster staat volledig in de kop, 17 of 15 groot; {len(t)} vensters",
+              len(t) == 11 and all(v[0] and v[1] and v[2] in (17, 15) for v in t.values()), j(f"titels{breed}"))
+    check("TT-614 (390): Geblokkeerde muzikanten staat op één regel, 17 groot (besluit Ronald: \"liever niet op 2 regels\")",
+          d["titels390"]["geblokkeerdModal"][2:] == [17, False], j("titels390"))
     r = d["rest"]
     check("TT-400: de statusregel onder postcode en plaats begint 10 binnen de rand van het veld, op alle vier de plekken",
           r["status"] == {"postcodeStatus": 10, "wbjPostcodeStatus": 10, "bwPostcodeStatus": 10, "bandPostcodeStatus": 10}, json.dumps(r["status"]))
@@ -25333,10 +25327,10 @@ def blok_groep_b():
                   u["tegel"]["balk"] > 0 and u["tegel"]["onder"] == u["tegel"]["balk"] + 16, json.dumps(u["tegel"]))
             check(f"TT-697 ({k}): in een gesprek staat de melding 16 boven het veld",
                   u["gesprek"]["balk"] > b["balk"] and u["gesprek"]["onder"] == u["gesprek"]["balk"] + 16, json.dumps(u["gesprek"]))
-        # 8D 13-12-2026: een venster vult de hele hoogte van de app (ook op 1280) en bedekt de
-        # onderbalk. Na Opslaan in een tegel telt Profiel bewerken.
-        check(f"TT-697 8D ({k}): in een venster staat de melding 16 boven de onderrand (de onderbalk ligt onder het venster)",
-              u["venster"]["onder"] == 16 and u["venster"]["onderbalk"] > 0, json.dumps(u["venster"]))
+        # 8D 13-12-2026, sinds TT-410a: in een venster met de kop van de app ligt de onderbalk
+        # bovenop en telt hij mee. Na Opslaan in een tegel telt Profiel bewerken.
+        check(f"TT-697 8D ({k}): in een venster staat de melding 16 boven de onderbalk, zoals op elk scherm (TT-410a)",
+              u["venster"]["onder"] == u["venster"]["onderbalk"] + 16 and u["venster"]["onderbalk"] > 0, json.dumps(u["venster"]))
         check(f"TT-697 8D ({k}): na Opslaan in een tegel staat de melding 16 boven wat er op Profiel bewerken onderin staat",
               u["naTegel"]["opslaanBalk"] == 0 and u["naTegel"]["onder"] == u["naTegel"]["onderbalk"] + 16, json.dumps(u["naTegel"]))
     helder = lambda c: sum(int(x) for x in re.findall(r"\d+", c)[:3]) / 3
@@ -26134,6 +26128,187 @@ def blok_losse_eindjes_22_12():
     check("Blok 202: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt410a_vensters():
+    # Blok 203 — TT-410a (besluiten Ronald 22-12-2026: "consistent en overal hetzelfde", "maak het overal gelijk.
+    # althans, zoveel mgoelijk." en "ad 1. ja" op het hamburgermenu en de onderbalk): elk venster is een gewoon scherm.
+    # Het ligt onder de kop en boven de onderbalk; de pijl, de naam, het menu en de onderbalk zijn die van de app.
+    print("\nBlok 203 — TT-410a: elk venster ziet eruit en werkt als een gewoon scherm")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, maten, d = [], {}, {}
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    ids = re.findall(r'<div class="modal-overlay venster-scherm" id="(\w+)" data-close="(\w+)">', html)
+    check("elf vensters zijn een scherm, elk met een sluitfunctie en zonder tik ernaast", len(ids) == 11 and html.count("venster-scherm\"") == 11, j(ids))
+    for vid, _ in ids:
+        a = html.index(f'id="{vid}"'); stuk = html[a:html.index("modal-overlay", a + 10) if "modal-overlay" in html[a + 10:] else html.index("save-overlay", a)]
+        check(f"{vid}: geen kruisje en geen Annuleren", "modal-close" not in stuk and "Annuleren" not in stuk, "")
+    startdata = r"""
+    { const S = window.TT_STUB;
+      S.data.musicians = [{ id: 'm1', user_id: 'u1', weergavenaam: 'Noor', username: 'noor', city: 'Delft', zip: '2611', email_digest_frequency: 'weekly', oproepen_melden: true, musician_songs: [], musician_instruments: [], musician_genres: [], musician_media: [] },
+        { id: 'm2', user_id: 'u2', weergavenaam: 'Sem de Vries', username: 'sem', city: 'Rijswijk', musician_songs: [], musician_instruments: [], musician_genres: [], musician_media: [] }];
+      S.data.musician_blocks = [{ blocker_id: 'm1', blocked_id: 'm2' }]; }
+    """
+    lid = "\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'jij@email.nl' } };\n" + startdata
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        def pagina(breed, hoog, thema, ingelogd=True):
+            ctx = browser.new_context(viewport={"width": breed, "height": hoog}, color_scheme=thema, is_mobile=breed < 560, has_touch=breed < 560)
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js + (lid if ingelogd else "")))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/*.supabase.co/**", "**/api.pdok.nl/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1200)
+            return ctx, pg
+        for thema in ("light", "dark"):
+            for breed, hoog in ((360, 664), (390, 844), (1280, 800)):
+                ctx, pg = pagina(breed, hoog, thema)
+                maten[f"{thema} {breed}"] = pg.evaluate(r"""async () => {
+                  const w = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), uit = {};
+                  showView('instellingen'); await w(200);
+                  const blob = await new Promise(r => { const c = document.createElement('canvas'); c.width = 60; c.height = 80; c.toBlob(r, 'image/jpeg'); });
+                  const open = {
+                    contactModal: () => openContactModal(), meldModal: () => openMeldModal('band', 'b1', 'Van Delft'), inloggegevensModal: () => openInloggegevens(),
+                    searchPrefsModal: () => openSearchPrefsModal(), geblokkeerdModal: () => openGeblokkeerdModal(), linkToevoegenModal: () => openLinkToevoegen(() => {}),
+                    uitleg1: () => openMusicianNiveauInfoModal(), uitleg2: () => openBandNiveauInfoModal(), uitleg3: () => openBeheersingInfo(),
+                    legalModal: () => openLegalModal('terms'), pbReagerenModal: () => { $('pbReagerenSub').innerHTML = '<p>Oproep: Drummer gezocht</p>'; $('pbReagerenModal').classList.add('visible'); },
+                    overdragenModal: () => { $('overdragenTekst').textContent = 'Wie neemt de band over?'; $('overdragenModal').classList.add('visible'); },
+                    uitsnedeModal: () => { kiesUitsnede(new File([blob], 'a.jpg', { type: 'image/jpeg' }), 'rond'); } };
+                  const vlak = getComputedStyle(document.body).backgroundColor;
+                  // de maatstaf: het veld van een gewoon scherm
+                  const veldKleur = getComputedStyle($('loginEmail') || document.querySelector('#view-auth input')).backgroundColor;
+                  for (const [naam, fn] of Object.entries(open)) {
+                    fn(); await w(220);
+                    if (document.activeElement) document.activeElement.blur(); await w(60);
+                    const v = vensterScherm(); if (!v) { uit[naam] = null; continue; }
+                    const box = v.querySelector('.modal-box'), kop = R(document.querySelector('header')), nav = R($('appBottomNav')), app = R($('appRoot'));
+                    const delen = [...box.querySelectorAll('*')].filter(e => !e.classList.contains('scherm-titel') && !e.parentElement.closest('.niveau-info-wrap, .uitsnede-vlak') && R(e).height > 1 && R(e).width > 1);
+                    const veld = v.querySelector('input:not([type=checkbox]), textarea'), k = $('kopTitel');
+                    uit[naam] = { titel: k.textContent, gelijk: k.textContent === v.querySelector('.scherm-titel').textContent.trim(), kopDicht: k.scrollWidth <= k.clientWidth + 1,
+                      pijl: getComputedStyle($('navTerugBtn')).visibility, tussen: [R(v).top - kop.bottom, nav.top - R(v).bottom], zij: [R(v).left - app.left, app.right - R(v).right],
+                      boven: Math.round((Math.min(...delen.map(e => R(e).top)) - kop.bottom) * 10) / 10,
+                      marge: [Math.round(Math.min(...delen.map(e => R(e).left)) - R(v).left), Math.round(R(v).left + box.clientWidth - Math.max(...delen.map(e => R(e).right)))],
+                      vlak: getComputedStyle(box).backgroundColor === vlak && getComputedStyle(v).backgroundColor === vlak, veld: !veld || getComputedStyle(veld).backgroundColor === veldKleur,
+                      breed: box.scrollWidth <= box.clientWidth, rand: getComputedStyle(box).borderTopWidth + getComputedStyle(box).borderRadius, streep: document.querySelectorAll('.bottom-nav-btn.active').length,
+                      koppen: [...v.querySelectorAll('.hoofdstuk-kop')].filter(e => e.offsetParent).map(e => [getComputedStyle(e).fontSize, Math.round(R(e.nextElementSibling).top - R(e).bottom)]) };
+                    navTerugBtn.click(); await w(60);
+                    uit[naam].dicht = !document.querySelector('.modal-overlay.visible') && k.textContent === 'Instellingen' && !$('appRoot').classList.contains('venster-open');
+                  }
+                  // twee blokken: 32 ertussen, geen lijn
+                  openInloggegevens(); await w(60);
+                  const bl = $('inloggegevensModal').querySelectorAll('.modal-blok');
+                  uit.blokken = [Math.round(R(bl[1].querySelector('.hoofdstuk-kop')).top - R(bl[0]).bottom), getComputedStyle(bl[1]).borderTopWidth, $('inloggegevensModal').querySelectorAll('input[type=password]').length];
+                  closeInloggegevens(); return uit; }""")
+                ctx.close()
+        ctx, pg = pagina(390, 844, "light")
+        d["lid"] = pg.evaluate(r"""async () => {
+          const w = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), u = {};
+          const kop = () => $('kopTitel').textContent, op = id => $(id).classList.contains('visible');
+          // de pijl staat er ook boven het hoogste scherm; daarna is hij weer weg
+          showView('myprofile'); await w(300);
+          openContactModal(); await w(60);
+          const v = document.elementFromPoint(33, 34);
+          u.pijl = !!v && !!v.closest('#navTerugBtn') && getComputedStyle($('navTerugBtn')).visibility === 'visible';
+          // het menu werkt en ligt boven het venster
+          $('navMenuBtn').click(); await w(60);
+          const over = $('navAbout'), m = R(over), raak = document.elementFromPoint(m.left + m.width / 2, m.top + m.height / 2);
+          u.menu = raak === over;
+          over.click(); await w(200);
+          u.menuNaar = [huidigeView, op('contactModal'), kop()];
+          terugKnop(); await w(300); u.terug = [huidigeView, getComputedStyle($('navTerugBtn')).visibility, kop()];
+          // de onderbalk werkt; ook op het tabblad eronder
+          for (const [knop, id, fn] of [['bottomNavSearch', 'searchPrefsModal', () => openSearchPrefsModal()], ['bottomNavBands', 'geblokkeerdModal', () => openGeblokkeerdModal()],
+              ['bottomNavProfile', 'niveauInfoModal', () => openBeheersingInfo()], ['bottomNavProfile', 'legalModal', () => openLegalModal('terms')]]) {
+            fn(); await w(120); const r = R($(knop)), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const goed = !!e && !!e.closest('#' + knop); $(knop).click(); await w(250);
+            (u.balk = u.balk || []).push([goed, op(id), huidigeView, $(knop).classList.contains('active'), document.querySelectorAll('.bottom-nav-btn.active').length]); }
+          // een vraag ligt over het hele scherm, ook over de kop; terug sluit eerst de vraag
+          openInloggegevens(); await w(60); showConfirm('Kun je bij die mailbox?', () => {}, 'Ja'); await w(150);
+          const e1 = document.elementFromPoint(33, 34); u.vraag = [!!e1.closest('#confirmModal'), kop()];
+          appTerug(); await w(60); u.vraagWeg = [op('confirmModal'), op('inloggegevensModal')];
+          // de korte melding staat 16 boven de onderbalk, want die ligt bovenop
+          showToast('Proef'); await w(400); u.toast = Math.round(R($('appBottomNav')).top - R($('appToast')).bottom);
+          closeInloggegevens(); await w(60);
+          // getypte tekst blijft staan tot versturen; bij een ander doel is het vak leeg
+          openContactModal(); $('contactTekst').value = 'Half bericht'; await w(30); $('bottomNavProfile').click(); await w(200);
+          openContactModal(); u.contact = $('contactTekst').value; closeContactModal();
+          await openMeldModal('band', 'b1', 'Van Delft'); document.querySelector('#meldRedenen .tag').click(); $('meldToelichting').value = 'Half'; terugKnop(); await w(60);
+          await openMeldModal('band', 'b1', 'Van Delft'); u.meld = [$('meldToelichting').value, document.querySelectorAll('#meldRedenen .tag.selected').length]; terugKnop(); await w(60);
+          await openMeldModal('band', 'b2', 'Andere band'); u.meldAnder = [$('meldToelichting').value, document.querySelectorAll('#meldRedenen .tag.selected').length]; terugKnop(); await w(60);
+          await openMeldModal('band', 'b2', 'Andere band'); document.querySelector('#meldRedenen .tag').click(); $('meldToelichting').value = 'Verstuurd';
+          await verstuurMelding(); await w(200); await openMeldModal('band', 'b2', 'Andere band'); u.meldNa = [$('meldToelichting').value, document.querySelectorAll('#meldRedenen .tag.selected').length]; closeMeldModal();
+          // een wachtwoord blijft nooit staan
+          openInloggegevens(); $('igNieuwWachtwoord1').value = 'geheim123'; terugKnop(); await w(30); u.wachtwoord = $('igNieuwWachtwoord1').value;
+          // de focus blijft niet hangen in een gesloten venster (anders blijft de onderbalk weg)
+          openLinkToevoegen(() => {}); await w(120); const had = document.activeElement.id; terugKnop(); await w(60); u.focus = [had, document.activeElement.id];
+          // een gescrold scherm eronder: het venster begint onder de kop, daarna sta je weer op je plek
+          showView('terms'); await w(200); scrollTo(0, 500); await w(60); openContactModal(); await w(60);
+          u.gescrold = [Math.round(R($('contactModal')).top), Math.round(R(document.querySelector('header')).bottom)]; closeContactModal(); await w(60); u.plek = scrollY;
+          // de tegel: geen onderbalk eronder, dan ook niet in het venster
+          showView('profieltegels'); await w(300); openMusicianNiveauInfoModal(); await w(60);
+          u.tegel = [Math.round(R($('niveauInfoModal')).bottom), $('appBottomNav').offsetHeight]; sluitNiveauInfo();
+          // uitloggen wist de getypte tekst
+          openContactModal(); $('contactTekst').value = 'Nog iets'; closeContactModal(); onUserLoggedOut(); await w(200);
+          u.uitgelogd = [$('contactTekst').value, $('contactEmail').value]; return u; }""")
+        pg.evaluate("openLegalModal('privacy')"); pg.wait_for_timeout(100)
+        pg.go_back(); pg.wait_for_timeout(300)
+        d["toestel"] = pg.evaluate("[document.getElementById('legalModal').classList.contains('visible'), huidigeView]")
+        ctx.close()
+        for thema in ("light", "dark"):
+            ctx, pg = pagina(390, 844, thema, ingelogd=False)
+            d["bezoeker " + thema] = pg.evaluate(r"""async () => {
+              const w = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), u = {}, cs = getComputedStyle;
+              const kleur = e => cs(e).color, balk = document.querySelector('.app-topbar');
+              u.voor = [$('appRoot').classList.contains('kop-woordmerk'), cs($('navTerugBtn')).visibility, cs(balk).backgroundColor, kleur($('navMenuBtn'))];
+              openContactModal(); await w(300);
+              u.venster = { titel: $('kopTitel').textContent, zicht: $('kopTitel').offsetHeight > 0 && document.querySelector('header .logo').offsetHeight === 0, pijl: cs($('navTerugBtn')).visibility,
+                vlak: cs(balk).backgroundColor === cs(document.body).backgroundColor, teken: kleur($('navTerugBtn')) === kleur($('navMenuBtn')) && kleur($('navTerugBtn')) !== cs(document.body).backgroundColor,
+                maat: [R($('contactModal')).top, R($('contactModal')).bottom], balk: $('appBottomNav').offsetHeight, mail: $('contactEmail').value };
+              u.tekens = kleur($('navMenuBtn'));
+              $('navTerugBtn').click(); await w(300);
+              u.na = [$('appRoot').classList.contains('kop-woordmerk'), cs($('navTerugBtn')).visibility, cs(balk).backgroundColor, kleur($('navMenuBtn'))];
+              showView('auth'); await w(300); u.authTeken = kleur($('navMenuBtn'));
+              showView('register'); await w(300); openLegalModal('terms'); await w(100);
+              const o = document.elementFromPoint(195, 820); u.wizard = [$('kopTitel').textContent, !!o.closest('#legalModal'), R($('legalModal')).bottom];
+              $('navTerugBtn').click(); await w(100); u.wizardTerug = [huidigeView, $('legalModal').classList.contains('visible'), $('step0').classList.contains('active')]; return u; }""")
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    for sleutel, m in maten.items():
+        v = {k: x for k, x in m.items() if k != "blokken"}
+        def alle(naam, f):
+            fout = {k: x for k, x in v.items() if not x or not f(x)}
+            check(f"{sleutel}: {naam}", len(v) == 13 and not fout, j(fout))
+        alle("de naam staat in de kop, volledig, met de pijl", lambda x: x["titel"] and x["gelijk"] and x["kopDicht"] and x["pijl"] == "visible")
+        alle("het venster vult precies de ruimte tussen kop en onderbalk, zo breed als de app", lambda x: x["tussen"] == [0, 0] and x["zij"] == [0, 0])
+        alle("16 onder de kop en 16 links en rechts", lambda x: x["boven"] == 16 and x["marge"][0] == 16 and x["marge"][1] >= 16)
+        alle("het vlak, de velden en de rand zijn die van een gewoon scherm", lambda x: x["vlak"] and x["veld"] and x["rand"] == "0px0px" and x["breed"])
+        alle("geen tabblad gekozen in de onderbalk", lambda x: x["streep"] == 0)
+        alle("een tussenkop is 22, 12 tot de inhoud", lambda x: all(k == ["22px", 12] for k in x["koppen"]))
+        alle("de pijl sluit het venster; het scherm eronder staat er weer", lambda x: x["dicht"])
+        check(f"{sleutel}: Je inloggegevens heeft 32 tussen de blokken, geen lijn, en twee wachtwoordvelden", m["blokken"] == [32, "0px", 2], j(m["blokken"]))
+    l = d["lid"]
+    check("de pijl staat ook boven Mijn profiel en is daarna weer weg", l["pijl"] and l["terug"] == ["myprofile", "hidden", "Mijn profiel"], j(l))
+    check("het hamburgermenu ligt boven het venster; Over ons sluit het venster", l["menu"] and l["menuNaar"] == ["about", False, "Over ons"], j(l["menuNaar"]))
+    check("een tik op de onderbalk sluit het venster en opent het tabblad", l["balk"] == [[True, False, "search", True, 1], [True, False, "bands", True, 1], [True, False, "myprofile", True, 1], [True, False, "myprofile", True, 1]], j(l["balk"]))
+    check("een vraag ligt over het hele scherm; terug sluit eerst de vraag", l["vraag"] == [True, "Je inloggegevens"] and l["vraagWeg"] == [False, True], j([l["vraag"], l["vraagWeg"]]))
+    check("de korte melding staat 16 boven de onderbalk", l["toast"] == 16, j(l["toast"]))
+    check("getypte tekst blijft staan: Contact en Melden", l["contact"] == "Half bericht" and l["meld"] == ["Half", 1], j([l["contact"], l["meld"]]))
+    check("bij een ander doel en na versturen is Melden leeg", l["meldAnder"] == ["", 0] and l["meldNa"] == ["", 0], j([l["meldAnder"], l["meldNa"]]))
+    check("een wachtwoord blijft niet staan; uitloggen wist de tekst van Contact", l["wachtwoord"] == "" and l["uitgelogd"] == ["", ""], j([l["wachtwoord"], l["uitgelogd"]]))
+    check("een gesloten venster houdt de focus niet vast", l["focus"][0] == "linkToevoegenVeld" and l["focus"][1] == "", j(l["focus"]))
+    check("op een gescrold scherm begint het venster onder de kop en sta je daarna op dezelfde plek", l["gescrold"] == [68, 68] and l["plek"] == 500, j([l["gescrold"], l["plek"]]))
+    check("boven een tegel zonder onderbalk loopt het venster door tot de rand", l["tegel"] == [844, 0], j(l["tegel"]))
+    check("de terugknop van het toestel sluit het venster, niet het scherm", d["toestel"] == [False, "landing"], j(d["toestel"]))
+    for thema in ("light", "dark"):
+        b = d["bezoeker " + thema]; v = b["venster"]
+        check(f"{thema}: Contact op de landingspagina heeft de gewone kop met de naam en de pijl, zonder onderbalk", v["titel"] == "Contact" and v["zicht"] and v["pijl"] == "visible" and v["vlak"] and v["teken"] and b["tekens"] == b["authTeken"] and v["maat"] == [68, 844] and v["balk"] == 0 and v["mail"] == "", j(b))
+        check(f"{thema}: na de pijl staat de landingspagina er weer zoals ervoor", b["na"] == b["voor"] and b["voor"][0] is True, j(b))
+        check(f"{thema}: de voorwaarden in Profiel aanmaken bedekken de vaste balk; terug komt op dezelfde stap", b["wizard"] == ["Gebruiksvoorwaarden", True, 844] and b["wizardTerug"] == ["register", False, True], j(b))
+    check("Blok 203: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26234,6 +26409,7 @@ BLOKKEN = [
     blok_tt472_bing,
     blok_tt472_vast,
     blok_losse_eindjes_22_12,
+    blok_tt410a_vensters,
 ]
 
 

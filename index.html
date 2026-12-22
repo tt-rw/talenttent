@@ -108,7 +108,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261222b">
+<link rel="stylesheet" href="styles.css?v=20261222c">
 </head>
 <body class="landing-op-foto">
 
@@ -2110,10 +2110,15 @@
 
 
 
-<div class="modal-overlay" id="pbReagerenModal" data-close="pbReagerenSluiten" onclick="if(event.target===this)pbReagerenSluiten()">
-  <div class="modal-box modal-box-md">
-    <h2 class="hoofdstuk-kop" id="pbReagerenKop">Reageren</h2>
-    <div class="panel-sub pb-reageren-uitleg" id="pbReagerenSub"></div>
+
+
+
+
+
+<div class="modal-overlay venster-scherm" id="pbReagerenModal" data-close="pbReagerenSluiten">
+  <div class="modal-box">
+    <h2 class="scherm-titel" id="pbReagerenKop">Reageren</h2>
+    <div class="voorkeur-intro pb-reageren-uitleg" id="pbReagerenSub"></div>
     <div id="pbReagerenInhoud"></div>
     <div class="field-group">
       <div class="field">
@@ -2123,7 +2128,6 @@
       </div>
     </div>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" onclick="pbReagerenSluiten()">Annuleren</button>
       <button type="button" class="btn btn-primary" id="pbVersturenKnop" onclick="pbReagerenVersturen()">Versturen</button>
     </div>
   </div>
@@ -2152,14 +2156,11 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="overdragenModal" data-close="sluitOverdragen" onclick="if(event.target===this)sluitOverdragen()">
-  <div class="modal-box modal-box-md">
-    <h2 class="hoofdstuk-kop overdragen-kop">Beheer overdragen</h2>
-    <p class="overdragen-tekst" id="overdragenTekst"></p>
+<div class="modal-overlay venster-scherm" id="overdragenModal" data-close="sluitOverdragen">
+  <div class="modal-box">
+    <h2 class="scherm-titel">Beheer overdragen</h2>
+    <p class="voorkeur-intro overdragen-tekst" id="overdragenTekst"></p>
     <div id="overdragenLijst" class="overdragen-lijst"></div>
-    <div class="knoppen-stapel">
-      <button type="button" class="btn btn-ghost" onclick="sluitOverdragen()">Annuleren</button>
-    </div>
   </div>
 </div>
 
@@ -2168,11 +2169,9 @@
 
 
 
-
-
-<div class="modal-overlay" id="uitsnedeModal" data-close="sluitUitsnede">
-  <div class="modal-box modal-box-md uitsnede-box">
-    <div class="filter-title" id="uitsnedeTitel">Profielfoto</div>
+<div class="modal-overlay venster-scherm" id="uitsnedeModal" data-close="sluitUitsnede">
+  <div class="modal-box uitsnede-box">
+    <h2 class="scherm-titel" id="uitsnedeTitel">Profielfoto</h2>
     <div class="uitsnede-vlak" id="uitsnedeVlak" onpointerdown="uitsnedeWijzerNeer(event)" onpointermove="uitsnedeWijzerBeweeg(event)"
          onpointerup="uitsnedeWijzerOp(event)" onpointercancel="uitsnedeWijzerOp(event)" onwheel="uitsnedeWiel(event)">
       <img id="uitsnedeImg" alt="Je foto" draggable="false">
@@ -2181,7 +2180,6 @@
     </div>
     <p class="uitsnede-hint">Schuif en zoom tot de foto goed staat.</p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" id="uitsnedeAnnuleren" onclick="sluitUitsnede()">Annuleren</button>
       <button type="button" class="btn btn-primary" id="uitsnedeKnop" onclick="uitsnedeGebruiken()">Gebruik deze foto</button>
     </div>
   </div>
@@ -2217,10 +2215,9 @@
 
 
 
-<div class="modal-overlay" id="linkToevoegenModal" data-close="sluitLinkToevoegen" onclick="if(event.target===this)sluitLinkToevoegen()">
-  <div class="modal-box modal-box-md">
-    <button class="modal-close" onclick="sluitLinkToevoegen()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-    <div class="filter-title">Link toevoegen</div>
+<div class="modal-overlay venster-scherm" id="linkToevoegenModal" data-close="sluitLinkToevoegen">
+  <div class="modal-box">
+    <h2 class="scherm-titel">Link toevoegen</h2>
     <div class="field-group">
       <div class="field">
         <div class="label-rij"><label for="linkToevoegenVeld">Link</label><span id="linkToevoegenPlatform" class="field-uitslag uitslag-stil" aria-live="polite">Link</span></div>
@@ -2284,10 +2281,10 @@
 
 
 
-<div class="modal-overlay" id="contactModal" data-close="closeContactModal" onclick="if(event.target===this)closeContactModal()">
-  <div class="modal-box modal-box-md">
-    <div class="filter-title" style="margin-bottom:4px;">Contact</div>
-    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Een vraag, een idee of werkt er iets niet? Laat het ons weten.</p>
+<div class="modal-overlay venster-scherm" id="contactModal" data-close="closeContactModal">
+  <div class="modal-box">
+    <h2 class="scherm-titel">Contact</h2>
+    <p class="voorkeur-intro">Een vraag, een idee of werkt er iets niet? Laat het ons weten.</p>
 
     <div class="field" style="margin-bottom:16px;">
       <label for="contactTekst">Je bericht</label>
@@ -2301,16 +2298,15 @@
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-ghost" onclick="closeContactModal()">Annuleren</button>
       <button class="btn btn-primary" id="contactVerstuur" onclick="verstuurContact()">Versturen</button>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="meldModal" data-close="closeMeldModal" onclick="if(event.target===this)closeMeldModal()">
-  <div class="modal-box modal-box-md">
-    <div class="filter-title" id="meldTitel" style="margin-bottom:4px;">Melden</div>
-    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Over <strong id="meldDoelNaam" style="color:var(--text);"></strong>. Je melding komt bij ons binnen; de ander krijgt hier geen bericht van.</p>
+<div class="modal-overlay venster-scherm" id="meldModal" data-close="closeMeldModal">
+  <div class="modal-box">
+    <h2 class="scherm-titel" id="meldTitel">Melden</h2>
+    <p class="voorkeur-intro">Over <strong id="meldDoelNaam" style="color:var(--text);"></strong>. Je melding komt bij ons binnen; de ander krijgt hier geen bericht van.</p>
 
     <div class="field" style="margin-bottom:16px;">
       <label>Waar gaat het over?</label>
@@ -2324,18 +2320,16 @@
     <div id="meldToelichtingCounter" class="teken-teller" hidden></div>
 
     <div class="btn-row">
-      <button class="btn btn-ghost" onclick="closeMeldModal()">Annuleren</button>
       <button class="btn btn-primary" onclick="verstuurMelding()">Versturen</button>
     </div>
   </div>
 </div>
 
 
-<div class="modal-overlay" id="geblokkeerdModal" onclick="if(event.target===this)closeGeblokkeerdModal()">
-  <div class="modal-box modal-box-md">
-    <button class="modal-close" onclick="closeGeblokkeerdModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-    <div class="filter-title" style="margin-bottom:4px;">Geblokkeerde muzikanten</div>
-    <p style="font-size:12px;line-height:var(--regel-12);color:var(--muted);margin-bottom:16px;">Je ziet ze niet in de zoekresultaten, en hun berichten komen niet bij je aan.</p>
+<div class="modal-overlay venster-scherm" id="geblokkeerdModal" data-close="closeGeblokkeerdModal">
+  <div class="modal-box">
+    <h2 class="scherm-titel">Geblokkeerde muzikanten</h2>
+    <p class="voorkeur-intro">Je ziet ze niet in de zoekresultaten, en hun berichten komen niet bij je aan.</p>
     <div id="geblokkeerdLijst"></div>
   </div>
 </div>
@@ -2345,18 +2339,16 @@
 
 
 
-<div class="modal-overlay" id="inloggegevensModal" data-close="closeInloggegevens" onclick="if(event.target===this)closeInloggegevens()">
-  <div class="modal-box modal-box-md">
-    <button class="modal-close" onclick="closeInloggegevens()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+<div class="modal-overlay venster-scherm" id="inloggegevensModal" data-close="closeInloggegevens">
+  <div class="modal-box">
 
-    <div class="filter-title">Je inloggegevens</div>
+    <h2 class="scherm-titel">Je inloggegevens</h2>
 
     <div id="igMelding" class="auth-success"></div>
 
 
-
     <div class="modal-blok">
-      <div class="voorkeur-kop">E-mailadres</div>
+      <h2 class="hoofdstuk-kop">E-mailadres</h2>
       <div class="field-group">
         <div class="field">
           <p class="field-status" style="color:var(--muted);">Nu: <strong id="igHuidigEmail" style="color:var(--text);"></strong></p>
@@ -2369,7 +2361,7 @@
     </div>
 
     <div class="modal-blok">
-      <div class="voorkeur-kop">Wachtwoord</div>
+      <h2 class="hoofdstuk-kop">Wachtwoord</h2>
       <div class="field-group">
         <div class="field">
           <label>Huidig wachtwoord</label>
@@ -2383,17 +2375,8 @@
         <div class="field">
           <label>Nieuw wachtwoord</label>
           <div class="password-wrap">
-            <input type="password" id="igNieuwWachtwoord1" autocomplete="new-password" placeholder="Minimaal 8 tekens">
+            <input type="password" id="igNieuwWachtwoord1" autocomplete="new-password" placeholder="Minimaal 8 tekens" onkeydown="submitOnEnter(event, wijzigWachtwoord)">
             <button type="button" class="password-toggle" onclick="togglePassword('igNieuwWachtwoord1', this)" aria-label="Toon wachtwoord">Toon</button>
-          </div>
-        </div>
-      </div>
-      <div class="field-group">
-        <div class="field">
-          <label>Wachtwoord herhalen</label>
-          <div class="password-wrap">
-            <input type="password" id="igNieuwWachtwoord2" autocomplete="new-password" placeholder="••••••••" onkeydown="submitOnEnter(event, wijzigWachtwoord)">
-            <button type="button" class="password-toggle" onclick="togglePassword('igNieuwWachtwoord2', this)" aria-label="Toon wachtwoord">Toon</button>
           </div>
         </div>
       </div>
@@ -2409,10 +2392,9 @@
 
 
 
-<div class="modal-overlay" id="searchPrefsModal" onclick="if(event.target===this)closeSearchPrefsModal()">
-  <div class="modal-box modal-box-md">
-    <button class="modal-close" onclick="closeSearchPrefsModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-    <div class="filter-title" style="margin-bottom:4px;">Meldingen</div>
+<div class="modal-overlay venster-scherm" id="searchPrefsModal" data-close="closeSearchPrefsModal">
+  <div class="modal-box">
+    <h2 class="scherm-titel">Meldingen</h2>
     <p class="voorkeur-intro">Elke keuze geldt voor de mail, het bericht van TalentTent in je berichten en het seintje op je toestel. Je zoekresultaten veranderen hier niet door.</p>
 
 
@@ -2423,7 +2405,7 @@
 
 
     <div class="modal-blok">
-      <div class="voorkeur-kop">Mail bij nieuwe matches</div>
+      <h2 class="hoofdstuk-kop">Mail bij nieuwe matches</h2>
       <div class="segmented-control voorkeur-knoppen" id="digestFrequencyControl">
         <div class="segmented-btn" data-mode="off" onclick="setDigestFrequency(this,'off')">Geen</div>
         <div class="segmented-btn" data-mode="daily" onclick="setDigestFrequency(this,'daily')">Dagelijks</div>
@@ -2433,7 +2415,7 @@
     </div>
 
     <div class="modal-blok">
-      <div class="voorkeur-kop">Oproepen</div>
+      <h2 class="hoofdstuk-kop">Oproepen</h2>
       <div class="segmented-control voorkeur-knoppen" id="oproepenControl">
         <div class="segmented-btn" data-mode="uit" onclick="pbOproepenZetten(false)">Uit</div>
         <div class="segmented-btn" data-mode="aan" onclick="pbOproepenZetten(true)">Aan</div>
@@ -2445,7 +2427,7 @@
 
 
     <div class="modal-blok" id="pushBlok" style="display:none;">
-      <div class="voorkeur-kop">Seintje op dit toestel</div>
+      <h2 class="hoofdstuk-kop">Seintje op dit toestel</h2>
       <div class="segmented-control voorkeur-knoppen" id="pushControl">
         <div class="segmented-btn" data-mode="uit" onclick="pushSchakelen(false)">Uit</div>
         <div class="segmented-btn" data-mode="aan" onclick="pushSchakelen(true)">Aan</div>
@@ -2459,10 +2441,8 @@
 
 
 
-<div class="modal-overlay" id="niveauInfoModal" onclick="if(event.target===this)this.classList.remove('visible')">
-  <div class="modal-box modal-box-xl">
-    <button class="modal-close" onclick="document.getElementById('niveauInfoModal').classList.remove('visible')" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-
+<div class="modal-overlay venster-scherm" id="niveauInfoModal" data-close="sluitNiveauInfo">
+  <div class="modal-box">
     <div id="niveauInfoModalContent"></div>
   </div>
 </div>
@@ -2479,9 +2459,8 @@
 
 
 
-<div class="modal-overlay" id="legalModal" onclick="if(event.target===this)closeLegalModal()">
-  <div class="modal-box modal-box-xl">
-    <button class="modal-close" onclick="closeLegalModal()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+<div class="modal-overlay venster-scherm" id="legalModal" data-close="closeLegalModal">
+  <div class="modal-box">
     <div id="legalModalContent" class="doc-view"></div>
   </div>
 </div>
@@ -2529,20 +2508,20 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261218b" as="script">
-<link rel="preload" href="utils.js?v=20261219a" as="script">
-<link rel="preload" href="veiligheid.js?v=20261213a" as="script">
-<link rel="preload" href="auth.js?v=20261213a" as="script">
+<link rel="preload" href="core.js?v=20261222a" as="script">
+<link rel="preload" href="utils.js?v=20261222a" as="script">
+<link rel="preload" href="veiligheid.js?v=20261222a" as="script">
+<link rel="preload" href="auth.js?v=20261222a" as="script">
 <link rel="preload" href="postcode.js?v=20261222a" as="script">
 <link rel="preload" href="wizard.js?v=20261213a" as="script">
 <link rel="preload" href="ouder.js?v=20261218a" as="script">
 <link rel="preload" href="search.js?v=20261222a" as="script">
-<link rel="preload" href="musicians.js?v=20261222a" as="script">
-<link rel="preload" href="bands.js?v=20261222a" as="script">
+<link rel="preload" href="musicians.js?v=20261222b" as="script">
+<link rel="preload" href="bands.js?v=20261222b" as="script">
 <link rel="preload" href="messages.js?v=20261207a" as="script">
 <link rel="preload" href="push.js?v=20261213a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
-<link rel="preload" href="prikbord.js?v=20261218a" as="script">
+<link rel="preload" href="prikbord.js?v=20261222a" as="script">
 <script src="supabase.js?v=2.118.0"></script>
 <script>
 
@@ -2560,20 +2539,20 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261218b"></script>
-<script src="utils.js?v=20261219a"></script>
-<script src="veiligheid.js?v=20261213a"></script>
-<script src="auth.js?v=20261213a"></script>
+<script src="core.js?v=20261222a"></script>
+<script src="utils.js?v=20261222a"></script>
+<script src="veiligheid.js?v=20261222a"></script>
+<script src="auth.js?v=20261222a"></script>
 <script src="postcode.js?v=20261222a"></script>
 <script src="wizard.js?v=20261213a"></script>
 <script src="ouder.js?v=20261218a"></script>
 <script src="search.js?v=20261222a"></script>
-<script src="musicians.js?v=20261222a"></script>
-<script src="bands.js?v=20261222a"></script>
+<script src="musicians.js?v=20261222b"></script>
+<script src="bands.js?v=20261222b"></script>
 <script src="messages.js?v=20261207a"></script>
 <script src="push.js?v=20261213a"></script>
 <script src="modals-shared.js?v=20261116a"></script>
-<script src="prikbord.js?v=20261218a"></script>
+<script src="prikbord.js?v=20261222a"></script>
 <script>
 
 

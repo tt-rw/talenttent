@@ -517,17 +517,19 @@ async function pbBerichtOproep(id) {
 }
 
 
+let pbBoodschapVoor = null;
 async function pbReagerenOpen() {
   const o = pbOpen;
   if (!o) return;
   if (await pbEmailWacht('reageren')) return;
   const vak = document.getElementById('pbReagerenInhoud');
-  document.getElementById('pbReagerenKop').textContent = 'Reageren';
 
 
   const naamPlaatser = o.naam || '';
   document.getElementById('pbReagerenSub').innerHTML = `<p class="pb-eenregel">Oproep: ${escHtml(pbTitel(o))}</p><p>${escHtml(naamPlaatser)} ziet je profiel${o.gedeeld ? ' en jullie gezamenlijke nummers' : ''}.</p>`;
-  document.getElementById('pbBoodschap').value = '';
+
+  if (pbBoodschapVoor !== o.id) document.getElementById('pbBoodschap').value = '';
+  pbBoodschapVoor = o.id;
   vak.innerHTML = '';
   ladenTonen(vak);
   document.getElementById('pbReagerenModal').classList.add('visible');
@@ -565,6 +567,7 @@ async function pbReagerenVersturen() {
   const { error } = await db.rpc('tt_oproep_reageren', { p_oproep: o.id, p_boodschap: tekst });
   if (error) { showToast(friendlyErrorMessage(error, 'je reactie versturen')); return; }
   pbReagerenSluiten();
+  pbBoodschapVoor = null;
   o.gereageerd = true;
   document.getElementById('pbOproepInhoud').innerHTML = pbOproepHTML(o, false);
   showToast('Reactie verstuurd. Het antwoord vind je in Berichten.');
@@ -1743,6 +1746,8 @@ function pbAllesWissen() {
   pbReacties = []; pbMijnOpen = null; pbKandidaatOpen = null; pbReactieOpen = null; pbWegKeuze = null;
   pbNieuwGetal = 0; pbNieuwsteOpenen = false; pbOpenNaLaden = null;
   Object.assign(PB_MIJ, { instrumenten: [], instrumentenNiveau: [], bands: [], leeftijd: null, naam: '', foto: '', plaats: '', voor: null });
+  pbBoodschapVoor = null;
+  document.getElementById('pbBoodschap').value = '';
   pbBewaard = undefined; pbBewaardVoor = null; pbVertrek = null; pbOproepenAan = null;
   ['pbResultaat', 'pbMijnLijst', 'pbReactiesLijst', 'pbOproepInhoud', 'pbFormInhoud', 'pbVoorbeeldInhoud', 'pbReagerenInhoud', 'voorbeeldBladInhoud', 'pbWegKeuzes']
     .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });

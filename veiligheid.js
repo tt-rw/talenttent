@@ -43,6 +43,7 @@ let blokkadesVraag = null;
 
 let meldDoel = null;
 let meldReden = null;
+let meldVoor = null;
 
 
 
@@ -291,23 +292,30 @@ function zetVeiligheidMenu(plekId, soort, id, naam, verwijderId) {
 async function openMeldModal(soort, id, naam) {
   if (id && await alGemeld(id)) { naMelding(soort, id, naam, true); return; }
   meldDoel = { soort, id, naam: naam || '' };
-  meldReden = null;
   clearFieldErrors('meldModal');
+
+
+  if (meldVoor !== `${soort}:${id}`) meldLeegmaken();
+  meldVoor = `${soort}:${id}`;
   const wat = soort === 'band' ? 'Band melden' : soort === 'gesprek' ? 'Gesprek melden' : 'Muzikant melden';
   document.getElementById('meldTitel').textContent = wat;
   document.getElementById('meldDoelNaam').textContent = meldDoel.naam || 'deze pagina';
-  document.getElementById('meldToelichting').value = '';
   veldGroeit(document.getElementById('meldToelichting'));
   updateCharCounter('meldToelichting', 'meldToelichtingCounter', MELD_TOELICHTING_MAX);
   document.getElementById('meldRedenen').innerHTML = MELD_REDENEN.map(r =>
-    `<div class="tag" onclick="kiesMeldReden(this,'${jsAttr(r)}')">${escHtml(r)}</div>`).join('');
+    `<div class="tag${r === meldReden ? ' selected' : ''}" onclick="kiesMeldReden(this,'${jsAttr(r)}')">${escHtml(r)}</div>`).join('');
   document.getElementById('meldModal').classList.add('visible');
 }
 
 function closeMeldModal() {
   document.getElementById('meldModal').classList.remove('visible');
   meldDoel = null;
+}
+
+function meldLeegmaken() {
+  meldVoor = null;
   meldReden = null;
+  document.getElementById('meldToelichting').value = '';
 }
 
 function kiesMeldReden(el, reden) {
@@ -339,6 +347,7 @@ async function verstuurMelding() {
 
     if (/^Je hebt dit al gemeld/i.test((e && e.message) || '')) {
       closeMeldModal();
+      meldLeegmaken();
       naMelding(doel.soort, doel.id, doel.naam, true);
       return;
     }
@@ -347,6 +356,7 @@ async function verstuurMelding() {
     return;
   }
   closeMeldModal();
+  meldLeegmaken();
   naMelding(doel.soort, doel.id, doel.naam, false);
 }
 

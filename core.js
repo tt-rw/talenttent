@@ -936,6 +936,7 @@ function onUserLoggedOut() {
 
 
   hasOwnProfile = false;
+  contactLeegmaken(); meldLeegmaken();
   wisBlokkades();
   wisBewaardeZoek();
   zoekenWissenBijUitloggen();
@@ -1386,7 +1387,8 @@ function werkTerugKnopBij() {
 
 
 
-  if (btn) btn.style.visibility = (huidigeView !== 'toestemming' && huidigeView !== 'landing' && huidigeView !== hoogsteScherm()) ? '' : 'hidden';
+
+  if (btn) btn.style.visibility = (vensterScherm() || (huidigeView !== 'toestemming' && huidigeView !== 'landing' && huidigeView !== hoogsteScherm())) ? '' : 'hidden';
 }
 
 function terugKnop() {
@@ -1402,6 +1404,18 @@ function terugKnop() {
 
 function vraagOpslaanBijTerug(kop, opslaanLabel, nietLabel, opslaan, nietOpslaan) {
   showConfirm('Je wijzigingen zijn nog niet opgeslagen.', opslaan, opslaanLabel, false, nietLabel, kop, nietOpslaan);
+}
+
+
+
+
+const ONDERBALK_TABS = { search: 'bottomNavSearch', messages: 'bottomNavMessages', bands: 'bottomNavBands', myprofile: 'bottomNavProfile' };
+function onderbalkMarkeren() {
+  const gekozen = vensterScherm() ? null : ONDERBALK_TABS[huidigeView];
+  document.querySelectorAll('.bottom-nav-btn').forEach(b => {
+    b.classList.toggle('active', b.id === gekozen);
+    if (b.id === gekozen) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
 }
 
 
@@ -1461,21 +1475,12 @@ function showView(view, mode, extra) {
   const oudVak = oudEl ? oudEl.getBoundingClientRect() : null;
   const oudKind = oudEl && oudEl.firstElementChild ? oudEl.firstElementChild.getBoundingClientRect().top : 0;
   document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
-  document.querySelectorAll('.bottom-nav-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
 
   const el = document.getElementById(`view-${view}`);
   if (el) el.classList.add('active');
   zetKopTitel();
 
-
-  const bottomNavMap = {
-    search: 'bottomNavSearch', messages: 'bottomNavMessages',
-    bands: 'bottomNavBands', myprofile: 'bottomNavProfile'
-  };
-  if (bottomNavMap[view]) {
-    const bEl = document.getElementById(bottomNavMap[view]);
-    if (bEl) { bEl.classList.add('active'); bEl.setAttribute('aria-current', 'page'); }
-  }
+  onderbalkMarkeren();
 
 
 
@@ -1927,14 +1932,20 @@ async function deelTalentTent() {
 
 
 const CONTACT_MAX = 1000;
+
+
 function openContactModal() {
   clearFieldErrors('contactModal');
   const tekst = document.getElementById('contactTekst');
-  tekst.value = '';
+  const mail = document.getElementById('contactEmail');
+  if (!mail.value) mail.value = currentUser?.email || '';
+  document.getElementById('contactModal').classList.add('visible');
   veldGroeit(tekst);
   updateCharCounter('contactTekst', 'contactTekstCounter', CONTACT_MAX);
-  document.getElementById('contactEmail').value = currentUser?.email || '';
-  document.getElementById('contactModal').classList.add('visible');
+}
+function contactLeegmaken() {
+  document.getElementById('contactTekst').value = '';
+  document.getElementById('contactEmail').value = '';
 }
 
 function closeContactModal() {
@@ -1966,6 +1977,7 @@ async function verstuurContact() {
     knop.disabled = false;
   }
   closeContactModal();
+  contactLeegmaken();
   showToast('Bedankt, je bericht is verstuurd.');
 }
 
@@ -2067,11 +2079,30 @@ function syncModalScrollLock() {
 
 
 
-  const waarnemer = new MutationObserver(() => { syncModalScrollLock(); werkTerugKnopBij(); });
+  const waarnemer = new MutationObserver(() => { syncModalScrollLock(); vensterStandBijwerken(); werkTerugKnopBij(); });
   document.querySelectorAll('.modal-overlay').forEach(m => {
     waarnemer.observe(m, { attributes: true, attributeFilter: ['class'] });
   });
 })();
+
+
+
+
+
+function vensterScherm() {
+  const lagen = [...document.querySelectorAll('.venster-scherm.visible')];
+  return lagen.length ? lagen.reduce((boven, el) =>
+    (parseInt(el.style.zIndex || 0, 10) >= parseInt(boven.style.zIndex || 0, 10)) ? el : boven) : null;
+}
+function vensterStandBijwerken() {
+
+
+  const veld = document.activeElement;
+  if (veld && veld.closest('.venster-scherm:not(.visible)')) veld.blur();
+  document.getElementById('appRoot')?.classList.toggle('venster-open', !!vensterScherm());
+  onderbalkMarkeren();
+  zetKopTitel();
+}
 
 
 
@@ -2088,6 +2119,8 @@ function syncModalScrollLock() {
 
 const KOP_WOORDMERK_VIEWS = ['view-landing', 'view-toestemming'];
 function kopTitelTekst() {
+  const venster = vensterScherm();
+  if (venster) return venster.querySelector('.scherm-titel')?.textContent.trim() || '';
   const view = document.querySelector('.app-view.active');
   if (!view || KOP_WOORDMERK_VIEWS.includes(view.id)) return '';
   if (view.id === 'view-profiel') {
@@ -2101,7 +2134,7 @@ function zetKopTitel() {
   const kop = document.getElementById('kopTitel');
   if (!kop) return;
   const view = document.querySelector('.app-view.active');
-  const woordmerk = !!view && KOP_WOORDMERK_VIEWS.includes(view.id);
+  const woordmerk = !!view && !vensterScherm() && KOP_WOORDMERK_VIEWS.includes(view.id);
   const root = document.getElementById('appRoot');
   if (root && root.classList.contains('kop-woordmerk') !== woordmerk) {
     root.classList.toggle('kop-woordmerk', woordmerk);
