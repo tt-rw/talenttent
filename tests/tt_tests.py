@@ -9784,10 +9784,14 @@ window.TT_STUB.fnAntwoord = {};
           showView('search'); await w(); u.zoeken = eerste('#zoekStart');
           // Zonder berichten: het blok van de lege staat (die heeft zijn eigen 60px binnenruimte, huisstijl §15).
           showView('messages'); await w(); u.berichten = top('#messagesInboxList > *');
+          // De knop staat er alleen met een band in beeld (TT-745 punt 1), dus de proef heeft er een (TT-768: tot 23-12-2026 bleef de knop bij een tabwissel boven een lege lijst staan).
+          const leden83 = S.data.band_members; S.data.band_members = [{ band_id: 'b1', musician_id: 'm1', role: 'Oprichter', status: 'bevestigd', founder_offer: null }];
+          const banden83 = S.data.bands; if (!banden83.some(b => b.id === 'b1')) S.data.bands = banden83.concat([{ id: 'b1', name: 'Van Delft', city: 'Delft', founder_id: 'm1', band_members: [], band_wanted: [] }]);
           showView('bands'); await w(); u.bands = top('#mijnBandsKop .btn');
           // TT-543 onderdeel 6 (besluit Ronald 10-11-2026, 4): de ondertitel is weg; de knop staat rechts.
           const knop = document.querySelector('#mijnBandsKop .btn').getBoundingClientRect();
           u.sub = { weg: !document.querySelector('.mijn-bands-sub'), knopRechts: Math.round(390 - knop.right) };
+          S.data.band_members = leden83; S.data.bands = banden83; await loadMyBands(); u.zonderBand = getComputedStyle(document.querySelector('#mijnBandsKop .btn')).display === 'none' || document.querySelector('#mijnBandsKop .btn').getBoundingClientRect().height === 0;
           showView('myprofile'); await w(800); u.profiel = top('#myProfileContent .hoes-beeld');
           currentUser = keep.currentUser; myMusicianId = keep.myMusicianId; hasOwnProfile = keep.hasOwnProfile; S.data.musicians = keep.musicians;
           return u;
@@ -9796,6 +9800,7 @@ window.TT_STUB.fnAntwoord = {};
               d83["zoeken"] == d83["berichten"] == d83["bands"] == 16, json.dumps(d83))
         # TT-517 fase 4, besluit Ronald (d) 01-11-2026: tekst 20px onder de kop, een foto 8px.
         check("Mijn Profiel begint met de hoes, 16px onder de kop (TT-543 laag 3, besluit Ronald 13-11-2026, 3-6b A; was 8px)", d83["profiel"] == 16, json.dumps(d83))
+        check("TT-745 punt 1, na een tabwissel: zonder band geen knop Band aanmaken in de kop (TT-768)", d83["zonderBand"], json.dumps(d83))
         # TT-517 fase 3: "Mijn bands" staat in de kop. TT-543 onderdeel 6 (4): geen ondertitel meer.
         check("Mijn bands: geen ondertitel meer (TT-543 onderdeel 6, 4); de knop rechts op de marge van 16px",
               d83["sub"]["weg"] and d83["sub"]["knopRechts"] == 16, json.dumps(d83["sub"]))
@@ -23851,7 +23856,7 @@ def blok_tt720():
         e = re.search(r"\n(?:async )?function |\nconst |\nlet ", rest)
         return rest[:e.start()] if e else rest
     plekken = [("search.js", "zoekMuzikantenOphalen"), ("search.js", "zoekBandsOphalen"), ("search.js", "runSetlistSearch"),
-               ("messages.js", "openMessageComposer"), ("messages.js", "loadInbox"), ("messages.js", "talentTentInfoOphalen"),
+               ("messages.js", "openMessageComposer"), ("messages.js", "inboxHalen"), ("messages.js", "talentTentInfoOphalen"),
                ("messages.js", "heropenGesprek"), ("veiligheid.js", "renderGeblokkeerdLijst"), ("bands.js", "bandUitTabellen"),
                ("musicians.js", "laadProfielScherm")]
     mis = [f"{f}:{n}" for f, n in plekken
@@ -26312,6 +26317,150 @@ def blok_tt410a_vensters():
     check("Blok 203: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt768_voorraad():
+    # Blok 204 — TT-768 (melding Ronald 22-12-2026: "het duurt een seconde voordat de berichten verschijnen";
+    # besluit 23-12-2026: "ad 1. ja"): Berichten en Mijn Bands staan klaar vóór de eerste tik en werken stil bij.
+    # "hang" laat elke vraag aan de database hangen: wat er dan staat, stond klaar.
+    print("\nBlok 204 — TT-768: Berichten en Mijn Bands staan er meteen")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten = []
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    lang = "Donaudampfschifffahrtsgesellschaftskapitaensmuetze"
+    data = r"""
+    { const S = window.TT_STUB, uur = n => new Date(Date.now() - n * 3600000).toISOString();
+      S.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
+      const m = (id, u, naam) => ({ id, user_id: u, weergavenaam: naam, username: naam.toLowerCase(), city: 'Delft', zip: '2611', bio: '', avatar_url: null, profile_complete: true,
+        musician_songs: [], musician_instruments: [{ instrument: 'Drums', niveau: 3 }], musician_genres: [{ genre: 'Rock' }], musician_media: [] });
+      S.data.musicians = [m('m1', 'u1', 'Ronald'), m('m2', 'u2', 'Rafaela'), m('m3', 'u3', '""" + lang + r"""'), m('m4', 'u4', 'Colin')];
+      S.data.messages = [
+        { id: 1, sender_id: 'm2', recipient_id: 'm1', body: 'Zin om te jammen?', created_at: uur(3), read_at: null },
+        { id: 2, sender_id: 'm1', recipient_id: 'm3', body: 'Hoi', created_at: uur(5), read_at: null },
+        { id: 3, sender_id: 'm4', recipient_id: 'm1', body: 'Tot morgen', created_at: uur(6), read_at: uur(5) }];
+      S.data.talent_tent_berichten = [{ id: 't1', inhoud: { soort: 'reactie', wie: 'm2', plaatser: 'm1' }, created_at: uur(8), read_at: null }];
+      const lid = { band_id: 'b9', musician_id: 'm1', role: 'Oprichter', status: 'bevestigd', founder_offer: false, musicians: { weergavenaam: 'Ronald', username: 'ronald' } };
+      S.data.band_members = [lid];
+      S.data.bands = [{ id: 'b9', name: 'Van Delft', city: 'Delft', zip: '2611', genres: ['Rock'], niveau: 3, founder_id: 'm1', stand: 'actief', avatar_url: null, band_members: [lid], band_wanted: [{ instrument: 'Basgitaar' }] }];
+    }
+    """
+    hulp = r"""
+      const S = window.TT_STUB, $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms));
+      const rijen = () => [...document.querySelectorAll('#messagesInboxList .messages-conv-row')].map(r => [r.querySelector('.messages-conv-name').firstChild.textContent.trim(), r.querySelector('.messages-conv-preview').textContent, (r.querySelector('.unread-badge') || {}).textContent || '']);
+      const banden = () => [...document.querySelectorAll('#myBandsList .mijn-band .profile-name')].map(e => e.textContent.trim());
+      const tel = (van, f) => S.calls.slice(van).filter(f).length;
+      const inbox = c => c.kind === 'rpc' && c.name === 'tt_inbox';
+      if (!window.__echt) window.__echt = { rpc: db.rpc, from: db.from };
+      const E = window.__echt;
+      const nooit = () => { const p = new Proxy(function () {}, { get: (_, k) => k === 'then' ? (a => new Promise(() => {})) : () => p, apply: () => p }); return p; };
+      const hang = aan => { db.rpc = aan ? () => nooit() : E.rpc; db.from = aan ? () => nooit() : E.from; if (!aan) { verborgenVraag = null; inboxOnderweg = null; mijnBandsOnderweg = null; } };
+    """
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def start(hash_=""):
+            ctx = browser.new_context(viewport={"width": 360, "height": 800}, color_scheme="dark")
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js + data))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/*.supabase.co/**", "**/x.test/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.goto(f"http://127.0.0.1:{port}/index.html{hash_}", wait_until="load"); pg.wait_for_timeout(1500)
+            return pg
+
+        # 1. Direct op Berichten starten: één vraag naar de gesprekken, voor de lijst én het getal.
+        pg = start("#messages")
+        s = pg.evaluate("async () => {" + hulp + "return { rijen: rijen(), inbox: tel(0, inbox), getal: $('unreadBadgeBottom').textContent }; }")
+        pg.context.close()
+
+        # 2. Starten op Mijn Profiel; dan antwoordt de database niet meer.
+        pg = start()
+        u = pg.evaluate("async () => {" + hulp + r"""
+          const u = { view: huidigeView, inbox: tel(0, inbox), getal: $('unreadBadgeBottom').textContent };
+          hang(true);
+          showView('messages'); u.meteen = rijen(); u.rondje = !!document.querySelector('#messagesInboxList .zoek-laden');
+          u.breed = Math.max(...[...document.querySelectorAll('#messagesInboxList .messages-conv-row')].map(r => r.getBoundingClientRect().right - $('messagesInboxList').getBoundingClientRect().right)) <= 0.5
+            && document.documentElement.scrollWidth <= innerWidth;
+          showView('bands'); u.bands = banden(); u.knop = !$('mijnBandsKop').classList.contains('zonder-band');
+          u.hoes = Math.round((document.querySelector('#myBandsList .band-hoes') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height);
+          await w(100);
+          hang(false);
+
+          // Stil bijwerken: gelijk = dezelfde rij blijft staan; nieuw = de lijst volgt.
+          showView('messages'); await w(300);
+          const eerste = document.querySelector('#messagesInboxList .messages-conv-row');
+          showView('search'); await w(100); showView('messages'); await w(300);
+          u.zelfdeRij = eerste === document.querySelector('#messagesInboxList .messages-conv-row');
+          S.data.messages.push({ id: 9, sender_id: 'm4', recipient_id: 'm1', body: 'Nieuw!', created_at: new Date().toISOString(), read_at: null });
+          showView('search'); await w(100); showView('messages'); u.voorNieuw = rijen()[0][1]; await w(300); u.naNieuw = rijen()[0];
+
+          // Een gesprek openen en terug: gelezen en verstuurd staan meteen goed.
+          await openConversation('m2', 'Rafaela', null); await w(200);
+          hang(true); closeConversation(); u.gelezen = rijen().find(r => r[0] === 'Rafaela'); hang(false); await w(100);
+          await openConversation('m2', 'Rafaela', null); await w(200);
+          u.verstuurd = await insertMessage('m2', 'Ja, zaterdag');
+          hang(true); closeConversation(); u.eigen = rijen()[0]; hang(false); await w(100);
+          await openTalentTentGesprek(); await w(200);
+          hang(true); closeConversation(); u.tt = rijen().find(r => r[0] === 'TalentTent'); hang(false); loadInbox(); await w(300);
+
+          // Verwijderd en geblokkeerd: nooit nog even terug.
+          await gesprekVerwijderenUitvoeren('m4'); await w(300);
+          showView('search'); await w(100); hang(true); showView('messages'); u.naVerwijderen = rijen().map(r => r[0]); hang(false);
+          await w(100); loadInbox(); await w(300); showView('search'); await w(100);
+          const blok = blokkeerIkZelf; blokkeerIkZelf = id => id === 'm2' || blok(id);
+          hang(true); showView('messages'); u.naBlokkeren = rijen().map(r => r[0]); hang(false); blokkeerIkZelf = blok; await w(100);
+
+          // Bands: na een handeling buiten beeld geen oude lijst.
+          loadMyBands(); await w(300); showView('bands'); await w(300); showView('search'); await w(100);
+          S.data.bands[0].name = 'Van Rijswijk'; mijnBandsVerversen();
+          hang(true); showView('bands'); u.bandNaHandeling = banden(); hang(false); await w(50);
+          loadMyBands({ voorraad: true }); await w(50); loadMyBands(); await w(300); u.bandDaarna = banden();
+
+          // Een fout bij het bijwerken: de foutstaat, en daarna weer de lijst.
+          showView('search'); await w(100);
+          S.rpcErrors.tt_inbox = { code: '500', message: 'kapot' }; showView('messages'); await w(400);
+          u.fout = /lukt nu niet/.test($('messagesInboxList').textContent); delete S.rpcErrors.tt_inbox;
+          await loadInbox(); u.naFout = rijen().length;
+
+          // Uitloggen wist alles; een ander account ziet niets van de vorige.
+          showView('search'); onUserLoggedOut(); await w(100);
+          u.uit = [inboxVoorraad, mijnBandsVoorraad, inboxOnderweg, mijnBandsOnderweg];
+          return u;
+        }""")
+        pg.context.close()
+
+        # 3. Ander account direct na het uitloggen, terwijl de vraag van de vorige nog loopt.
+        pg = start()
+        a = pg.evaluate("async () => {" + hulp + r"""
+          let los; const wacht = new Promise(r => { los = r; });
+          db.rpc = (n, q) => n === 'tt_inbox' ? { then: (x, y) => wacht.then(() => E.rpc.call(db, n, q)).then(x, y) } : E.rpc.call(db, n, q);
+          inboxVoorraadWissen(); inboxKlaarzetten(); await w(50);
+          currentUser = { id: 'u2', email: 'rafaela@talenttent.org' }; inboxVoorraadWissen();
+          los(); await w(300); db.rpc = E.rpc;
+          return { voorraad: inboxVoorraad };
+        }""")
+        browser.close()
+    httpd.shutdown()
+    verwacht = [["Rafaela", "Zin om te jammen?", "1"], [lang, "Jij: Hoi", ""], ["Colin", "Tot morgen", ""]]
+    check("TT-768: direct starten op Berichten vraagt de gesprekken één keer, voor de lijst en het getal",
+          s["inbox"] == 1 and s["rijen"][:3] == verwacht and s["getal"] == "2", j(s))
+    check("TT-768: starten op Mijn Profiel zet de lijst klaar, met dezelfde ene vraag", u["view"] == "myprofile" and u["inbox"] == 1 and u["getal"] == "2", j([u["view"], u["inbox"], u["getal"]]))
+    check("TT-768: de eerste tik op Berichten toont de lijst meteen, zonder rondje, ook als de database niet antwoordt",
+          u["meteen"][:3] == verwacht and len(u["meteen"]) == 4 and not u["rondje"], j(u["meteen"]))
+    check("TT-768: een heel lange naam blijft binnen de rij op 360", u["breed"], "")
+    check("TT-768: de eerste tik op Bands toont de band meteen, met de hoes van 200 en Band aanmaken", u["bands"] == ["Van Delft"] and u["knop"] and u["hoes"] == 200, j([u["bands"], u["knop"], u["hoes"]]))
+    check("TT-768: is er niets veranderd, dan blijft dezelfde rij staan (geen knipperende foto's)", u["zelfdeRij"], "")
+    check("TT-768: een nieuw bericht komt er vanzelf bij", u["voorNieuw"] == "Zin om te jammen?" and u["naNieuw"] == ["Colin", "Nieuw!", "1"], j([u["voorNieuw"], u["naNieuw"]]))
+    check("TT-768: terug uit een gesprek is het meteen gelezen", u["gelezen"] == ["Rafaela", "Zin om te jammen?", ""], j(u["gelezen"]))
+    check("TT-768: terug na versturen staat je eigen bericht meteen bovenaan", u["verstuurd"] is True and u["eigen"] == ["Rafaela", "Jij: Ja, zaterdag", ""], j(u["eigen"]))
+    check("TT-768: terug uit het gesprek met TalentTent is het meteen gelezen", bool(u["tt"]) and u["tt"][2] == "", j(u["tt"]))
+    check("TT-768: een verwijderd gesprek komt niet nog even terug", "Colin" not in u["naVerwijderen"] and "Rafaela" in u["naVerwijderen"], j(u["naVerwijderen"]))
+    check("TT-768: wie je blokkeert staat er meteen niet meer in", "Rafaela" not in u["naBlokkeren"] and len(u["naBlokkeren"]) > 0, j(u["naBlokkeren"]))
+    check("TT-768: na een handeling aan een band staat de oude lijst er niet meer; daarna de nieuwe", u["bandNaHandeling"] == [] and u["bandDaarna"] == ["Van Rijswijk"], j([u["bandNaHandeling"], u["bandDaarna"]]))
+    check("TT-768: een storing geeft de foutstaat, daarna weer de lijst", u["fout"] and u["naFout"] >= 2, j([u["fout"], u["naFout"]]))
+    check("TT-768: uitloggen wist de voorraad; een laat antwoord van de vorige gebruiker telt niet", u["uit"] == [None] * 4 and a["voorraad"] is None, j([u["uit"], a]))
+    check("Blok 204: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26413,6 +26562,7 @@ BLOKKEN = [
     blok_tt472_vast,
     blok_losse_eindjes_22_12,
     blok_tt410a_vensters,
+    blok_tt768_voorraad,
 ]
 
 

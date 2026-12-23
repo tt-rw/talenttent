@@ -82,7 +82,7 @@ async function respondToBandInvite(bandId, accept) {
     if (error) throw error;
     showToast(accept ? 'Je staat nu als lid op het bandprofiel.' : 'Uitnodiging geweigerd.');
     loadBandInvites(mid);
-    if (accept) profielBandsVerversen();
+    if (accept) { profielBandsVerversen(); mijnBandsVoorraadWissen(); }
 
 
     const band = await bandNaamEnBeheerder(bandId);
@@ -678,6 +678,7 @@ async function saveBandRun() {
 
 
 function mijnBandsVerversen() {
+  mijnBandsVoorraadWissen();
   if (huidigeView === 'bands') loadMyBands({ behoud: true });
 }
 
@@ -690,31 +691,57 @@ function mijnBandsKnopTonen(aan) {
   document.getElementById('mijnBandsKop')?.classList.toggle('zonder-band', !aan);
 }
 
+
+
+
+
+let mijnBandsVoorraad = null;
+let mijnBandsOnderweg = null;
+let mijnBandsBeurt = 0;
+let mijnBandsStaat = '';
+function mijnBandsVoorraadWissen() { mijnBandsVoorraad = null; mijnBandsOnderweg = null; }
+
+
+function mijnBandsVragen(wie, mid, delen) {
+  if (delen && mijnBandsOnderweg && mijnBandsOnderweg.wie === wie && Date.now() - mijnBandsOnderweg.op < 10000) return mijnBandsOnderweg.p;
+  const vraag = { wie, op: Date.now() };
+  vraag.p = mijnBandsHalen(wie, mid).then(bands => {
+    if (bands && gebruikerId() === wie && mijnBandsOnderweg === vraag) mijnBandsVoorraad = { wie, mid, bands };
+    return bands;
+  }).finally(() => { if (mijnBandsOnderweg === vraag) mijnBandsOnderweg = null; });
+  mijnBandsOnderweg = vraag;
+  return vraag.p;
+}
+
+
+
+async function mijnBandsKlaarzetten() {
+  const wie = gebruikerId();
+  const mid = await getMyMusicianId();
+  if (!wie || !mid || gebruikerId() !== wie) return;
+  mijnBandsVragen(wie, mid, true).catch(() => {});
+}
+
+
+
+
 async function loadMyBands(opties) {
   const el = document.getElementById('myBandsList');
   if (!el) return;
   const wie = gebruikerId();
-
-  if (!(opties && opties.behoud && wie && el.dataset.klaar === wie)) {
+  const beurt = ++mijnBandsBeurt;
+  const metVoorraad = !!(opties && opties.voorraad);
+  if (metVoorraad && wie && mijnBandsVoorraad && mijnBandsVoorraad.wie === wie) {
+    mijnBandsTekenen(el, wie, mijnBandsVoorraad.mid, mijnBandsVoorraad.bands);
+  } else if (!(opties && opties.behoud && wie && el.dataset.klaar === wie)) {
     delete el.dataset.klaar;
     ladenTonen(el);
     mijnBandsKnopTonen(false);
   }
 
-
-
-
-
-
-  const verval = (async () => {
-    try {
-      const { error } = await db.rpc('tt_expire_old_founder_offers');
-      if (error) logCaught('loadMyBands/expire', error);
-    } catch (e) { logCaught('loadMyBands/expire', e); }
-  })();
-
   const mid = await getMyMusicianId();
   if (gebruikerId() !== wie) return;
+  if (!mid) delete el.dataset.klaar;
   if (!mid && myMusicianIdFout) {
     el.innerHTML = foutStaatHTML(myMusicianIdFout, 'je bands laden', 'loadMyBands()');
     return;
@@ -730,15 +757,51 @@ async function loadMyBands(opties) {
     return;
   }
 
+  try {
+    const bands = await mijnBandsVragen(wie, mid, metVoorraad);
+    if (!bands || gebruikerId() !== wie || beurt !== mijnBandsBeurt) return;
+    mijnBandsTekenen(el, wie, mid, bands);
+  } catch (e) {
+    if (gebruikerId() !== wie || beurt !== mijnBandsBeurt) return;
+    delete el.dataset.klaar;
+    mijnBandsKnopTonen(false);
+    logCaught('loadMyBands', e);
+    el.innerHTML = foutStaatHTML(e, 'je bands laden', 'loadMyBands()');
+  }
+}
+
+
+
+async function mijnBandsHalen(wie, mid) {
+
+
+
+
+
+
+  const verval = (async () => {
+    try {
+      const { error } = await db.rpc('tt_expire_old_founder_offers');
+      if (error) logCaught('loadMyBands/expire', error);
+    } catch (e) { logCaught('loadMyBands/expire', e); }
+  })();
+
   const [{ data: memberships, error: lidFout }] = await Promise.all([
     db.from('band_members').select('band_id').eq('musician_id', mid).eq('status', 'bevestigd'), verval]);
-  if (gebruikerId() !== wie) return;
-  if (lidFout) {
-    logCaught('loadMyBands/leden', lidFout);
-    el.innerHTML = foutStaatHTML(lidFout, 'je bands laden', 'loadMyBands()');
-    return;
-  }
-  if (!memberships?.length) {
+  if (gebruikerId() !== wie) return null;
+  if (lidFout) throw lidFout;
+  if (!memberships?.length) return [];
+  const bandIds = memberships.map(m => m.band_id);
+  const { data: bands, error: bandFout } = await db.from('bands')
+    .select(`*, band_members(musician_id, role, status, founder_offer, musicians(weergavenaam, username)), band_wanted(instrument)`)
+    .in('id', bandIds).order('updated_at', { ascending: false });
+  if (gebruikerId() !== wie) return null;
+  if (bandFout) throw bandFout;
+  return bands || [];
+}
+
+function mijnBandsTekenen(el, wie, mid, bands) {
+  if (!bands.length) {
 
 
     el.innerHTML = emptyStateHTML(
@@ -747,17 +810,8 @@ async function loadMyBands(opties) {
       'Band aanmaken',
       'showCreateBandForm()'
     );
-    return;
-  }
-
-  const bandIds = memberships.map(m => m.band_id);
-  const { data: bands, error: bandFout } = await db.from('bands')
-    .select(`*, band_members(musician_id, role, status, founder_offer, musicians(weergavenaam, username)), band_wanted(instrument)`)
-    .in('id', bandIds).order('updated_at', { ascending: false });
-  if (gebruikerId() !== wie) return;
-  if (bandFout) {
-    logCaught('loadMyBands/bands', bandFout);
-    el.innerHTML = foutStaatHTML(bandFout, 'je bands laden', 'loadMyBands()');
+    delete el.dataset.klaar;
+    mijnBandsKnopTonen(false);
     return;
   }
 
@@ -767,7 +821,7 @@ async function loadMyBands(opties) {
 
 
 
-  el.innerHTML = (bands || []).map(b => {
+  const html = bands.map(b => {
     const confirmed = (b.band_members||[]).filter(m => m.status === 'bevestigd');
     const isFounder = b.founder_id === mid;
 
@@ -789,6 +843,9 @@ async function loadMyBands(opties) {
       ${offerPending ? `<p class="mijn-band-wacht">${gevraagdAan.length ? `Gevraagd aan ${escHtml(opsommingNL(gevraagdAan))}` : 'Gevraagd'} · wacht op antwoord</p>` : ''}
     </div>`;
   }).join('');
+  if (el.dataset.klaar === wie && mijnBandsStaat === html) return;
+  el.innerHTML = html;
+  mijnBandsStaat = html;
 
 
   mijnBandsKnopTonen(true);

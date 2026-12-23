@@ -141,6 +141,7 @@ async function insertMessage(recipientId, body, oproepId) {
     if (oproepId) rij.oproep_id = oproepId;
     const { error } = await db.from('messages').insert(rij);
     if (error) throw error;
+    inboxVoorraadBij(recipientId, { laatste_tekst: text.slice(0, 51), laatste_van_mij: true, laatste_op: new Date().toISOString() });
     return true;
   } catch (e) {
 
@@ -357,7 +358,8 @@ function scrollThreadToBottom() {
 
 
 
-async function refreshUnreadBadge() {
+
+async function refreshUnreadBadge(vraag) {
 
   const badges = ['unreadBadgeBottom']
     .map(id => document.getElementById(id)).filter(Boolean);
@@ -375,7 +377,7 @@ async function refreshUnreadBadge() {
 
 
     const [{ data, error }, ttOngelezen] = await Promise.all([
-      db.rpc('tt_inbox'),
+      vraag || db.rpc('tt_inbox'),
       ttOngelezenTellen(),
     ]);
     if (error) throw error;
@@ -391,13 +393,151 @@ async function refreshUnreadBadge() {
 }
 
 
+
+
+
+
+let inboxVoorraad = null;
+let inboxOnderweg = null;
+let inboxBeurt = 0;
+let inboxStaat = '';
+function inboxVoorraadWissen() { inboxVoorraad = null; inboxOnderweg = null; inboxStaat = ''; }
+
+
+
+function inboxVoorraadBij(otherId, wijziging) {
+  if (!inboxVoorraad) return;
+  const rij = inboxVoorraad.uit.gesprekken.find(r => r.ander_id === otherId);
+  if (rij) Object.assign(rij, wijziging);
+  else if (wijziging.laatste_op) inboxVoorraad = null;
+  inboxOnderweg = null;
+}
+
+
+function inboxVragen(wie, delen) {
+  if (delen && inboxOnderweg && inboxOnderweg.wie === wie && Date.now() - inboxOnderweg.op < 10000) return inboxOnderweg.p;
+  const vraag = { wie, op: Date.now(), ruw: Promise.resolve(db.rpc('tt_inbox')) };
+  vraag.p = inboxHalen(wie, vraag.ruw).then(uit => {
+    if (uit && gebruikerId() === wie && inboxOnderweg === vraag) inboxVoorraad = { wie, uit };
+    return uit;
+  }).finally(() => { if (inboxOnderweg === vraag) inboxOnderweg = null; });
+  inboxOnderweg = vraag;
+  return vraag.p;
+}
+
+
+
+
+async function inboxKlaarzetten() {
+  const wie = gebruikerId();
+  const mid = await getMyMusicianId();
+  if (!wie || gebruikerId() !== wie) return;
+  if (!mid) { refreshUnreadBadge(); return; }
+  inboxVragen(wie, true).catch(() => {});
+  refreshUnreadBadge(inboxOnderweg && inboxOnderweg.ruw);
+}
+
+
+
+
+async function inboxHalen(wie, ruw) {
+
+
+
+
+
+
+  const [inboxRes, , ttBerichten] = await Promise.all([
+    ruw,
+    laadVerborgenGesprekken(true),
+    laadTalentTentBerichten(),
+  ]);
+  if (gebruikerId() !== wie) return null;
+  if (inboxRes.error) throw inboxRes.error;
+
+
+
+  const gesprekken = (inboxRes.data || []).filter(r => !blokkeerIkZelf(r.ander_id));
+  const ids = gesprekken.map(r => r.ander_id);
+  const ttLaatste = ttBerichten[0];
+
+
+
+
+  const [beeld, namen, ttInfo] = await Promise.all([
+    beeldOphalen(ids),
+    ids.length ? inDelen(ids, deel => db.from('musicians').select('id, weergavenaam, username').in('id', deel)) : { data: [], error: null },
+    ttLaatste && ttLaatste.inhoud && ttLaatste.inhoud.soort ? talentTentInfoOphalen([ttLaatste]) : null,
+  ]);
+  if (gebruikerId() !== wie) return null;
+  if (namen.error) throw namen.error;
+  const infoById = {};
+  (namen.data || []).forEach(m => { infoById[m.id] = m; });
+  return { gesprekken, infoById, beeld, ttBerichten, ttInfo };
+}
+
+
+
+function inboxTekenen(listEl, wie, uit) {
+  const gesprekken = uit.gesprekken.filter(r => !blokkeerIkZelf(r.ander_id));
+  if (!gesprekken.length && !uit.ttBerichten.length) {
+
+
+    delete listEl.dataset.klaar;
+    listEl.innerHTML = emptyStateHTML(
+      'Nog geen berichten',
+      'Zoek een muzikant en stuur het eerste bericht.',
+      'Muzikanten zoeken',
+      "openZoekMuzikanten()"
+    );
+    return;
+  }
+  const rijen = gesprekken.map(r => {
+    const info = uit.infoById[r.ander_id];
+
+
+
+    const name = info ? displayNameOf(info) : 'Verwijderde gebruiker';
+    const avatarSrc = info ? fotoUitBeeld(uit.beeld, r.ander_id) : null;
+    const avatarHTML = fotoHTML(avatarSrc, name) || ZONDER_FOTO_HTML;
+    const ongelezen = r.ongelezen || 0;
+    const tekst = r.laatste_tekst || '';
+    const preview = (r.laatste_van_mij ? 'Jij: ' : '') + (tekst.length > 50 ? tekst.slice(0, 50) + '…' : tekst);
+    return { t: new Date(r.laatste_op).getTime(), html: `
+        <div class="messages-conv-row ${ongelezen ? 'unread' : ''}" onclick="openConversation('${jsAttr(r.ander_id)}','${jsAttr(name)}','${jsAttr(avatarSrc)}', false, ${!info})">
+          <div class="messages-conv-avatar">${avatarHTML}</div>
+          <div class="messages-conv-main">
+            <div class="messages-conv-name">${escHtml(name)}${ongelezen ? ` <span class="unread-badge">${ongelezen}</span>` : ''}</div>
+            <div class="messages-conv-preview">${escHtml(preview)}</div>
+          </div>
+          <div class="messages-conv-time">${escHtml(relativeMessageTime(r.laatste_op))}</div>
+        </div>` };
+  });
+
+  if (uit.ttBerichten.length) {
+    rijen.push({ t: new Date(uit.ttBerichten[0].created_at).getTime(), html: talentTentRijHTML(uit.ttBerichten, uit.ttInfo) });
+  }
+  const html = rijen.sort((a, b) => b.t - a.t).map(r => r.html).join('');
+  if (listEl.dataset.klaar === wie && inboxStaat === html) return;
+  listEl.innerHTML = html;
+  inboxStaat = html;
+  if (wie) listEl.dataset.klaar = wie;
+}
+
+
+
+
+
 async function loadInbox(opties) {
   const listEl = document.getElementById('messagesInboxList');
   document.getElementById('messagesInboxPanel').style.display = 'block';
   document.getElementById('messagesThreadPanel').style.display = 'none';
   const wie = gebruikerId();
-
-  if (!(opties && opties.behoud && wie && listEl.dataset.klaar === wie)) {
+  const beurt = ++inboxBeurt;
+  const metVoorraad = !!(opties && opties.voorraad);
+  if (metVoorraad && wie && inboxVoorraad && inboxVoorraad.wie === wie) {
+    inboxTekenen(listEl, wie, inboxVoorraad.uit);
+  } else {
     delete listEl.dataset.klaar;
     ladenTonen(listEl);
   }
@@ -405,6 +545,7 @@ async function loadInbox(opties) {
   const mid = await getMyMusicianId();
   if (gebruikerId() !== wie) return;
 
+  if (!mid) delete listEl.dataset.klaar;
   if (!mid && myMusicianIdFout) {
     listEl.innerHTML = foutStaatHTML(myMusicianIdFout, 'je berichten laden', 'loadInbox()');
     return;
@@ -422,91 +563,11 @@ async function loadInbox(opties) {
   }
 
   try {
-
-
-
-
-
-
-    const [inboxRes, , ttBerichten] = await Promise.all([
-      db.rpc('tt_inbox'),
-      laadVerborgenGesprekken(true),
-      laadTalentTentBerichten(),
-    ]);
-    if (gebruikerId() !== wie) return;
-    if (inboxRes.error) throw inboxRes.error;
-
-
-
-    const data = (inboxRes.data || []).filter(r => !blokkeerIkZelf(r.ander_id));
-
-    if (!data.length && !ttBerichten.length) {
-
-
-      listEl.innerHTML = emptyStateHTML(
-        'Nog geen berichten',
-        'Zoek een muzikant en stuur het eerste bericht.',
-        'Muzikanten zoeken',
-        "openZoekMuzikanten()"
-      );
-      return;
-    }
-
-
-    const conversations = new Map();
-    data.forEach(r => {
-      conversations.set(r.ander_id, { otherId: r.ander_id, unreadCount: r.ongelezen || 0,
-        lastMessage: { sender_id: r.laatste_van_mij ? mid : r.ander_id, body: r.laatste_tekst || '', created_at: r.laatste_op } });
-    });
-
-    const otherIds = Array.from(conversations.keys());
-
-
-    const beeldVraag = beeldOphalen(otherIds);
-    const { data: musiciansData, error: namenFout } = otherIds.length
-      ? await inDelen(otherIds, deel => db.from('musicians').select('id, weergavenaam, username').in('id', deel))
-      : { data: [], error: null };
-    if (gebruikerId() !== wie) return;
-    if (namenFout) throw namenFout;
-    const beeld = await beeldVraag;
-    if (gebruikerId() !== wie) return;
-    const infoById = {};
-    (musiciansData || []).forEach(m => { infoById[m.id] = m; });
-
-    const rijen = Array.from(conversations.values()).map(c => {
-      const info = infoById[c.otherId];
-
-
-
-      const name = info ? displayNameOf(info) : 'Verwijderde gebruiker';
-      const avatarSrc = info ? fotoUitBeeld(beeld, c.otherId) : null;
-      const avatarHTML = fotoHTML(avatarSrc, name) || ZONDER_FOTO_HTML;
-      const isOwn = c.lastMessage.sender_id === mid;
-      const previewPrefix = isOwn ? 'Jij: ' : '';
-      const preview = c.lastMessage.body.length > 50 ? c.lastMessage.body.slice(0, 50) + '…' : c.lastMessage.body;
-      const time = relativeMessageTime(c.lastMessage.created_at);
-      return { t: new Date(c.lastMessage.created_at).getTime(), html: `
-        <div class="messages-conv-row ${c.unreadCount ? 'unread' : ''}" onclick="openConversation('${jsAttr(c.otherId)}','${jsAttr(name)}','${jsAttr(avatarSrc)}', false, ${!info})">
-          <div class="messages-conv-avatar">${avatarHTML}</div>
-          <div class="messages-conv-main">
-            <div class="messages-conv-name">${escHtml(name)}${c.unreadCount ? ` <span class="unread-badge">${c.unreadCount}</span>` : ''}</div>
-            <div class="messages-conv-preview">${escHtml(previewPrefix + preview)}</div>
-          </div>
-          <div class="messages-conv-time">${escHtml(time)}</div>
-        </div>` };
-    });
-
-    if (ttBerichten.length) {
-
-      const ttLaatste = ttBerichten[0];
-      const ttInfo = ttLaatste.inhoud && ttLaatste.inhoud.soort ? await talentTentInfoOphalen([ttLaatste]) : null;
-      if (gebruikerId() !== wie) return;
-      rijen.push({ t: new Date(ttLaatste.created_at).getTime(), html: talentTentRijHTML(ttBerichten, ttInfo) });
-    }
-    listEl.innerHTML = rijen.sort((a, b) => b.t - a.t).map(r => r.html).join('');
-    if (wie) listEl.dataset.klaar = wie;
+    const uit = await inboxVragen(wie, metVoorraad);
+    if (!uit || gebruikerId() !== wie || beurt !== inboxBeurt) return;
+    inboxTekenen(listEl, wie, uit);
   } catch (e) {
-    if (gebruikerId() !== wie) return;
+    if (gebruikerId() !== wie || beurt !== inboxBeurt) return;
     delete listEl.dataset.klaar;
     logCaught('loadInbox', e);
     listEl.innerHTML = foutStaatHTML(e, 'je berichten laden', 'loadInbox()');
@@ -627,6 +688,7 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
 
 
     if (data.some(m => m.recipient_id === mid && !m.read_at)) {
+      inboxVoorraadBij(otherId, { ongelezen: 0 });
       db.from('messages').update({ read_at: new Date().toISOString() })
         .eq('sender_id', otherId).eq('recipient_id', mid).is('read_at', null)
         .then(({ error }) => { if (error) logCaught('openConversation-gelezen', error); refreshUnreadBadge(); },
@@ -819,6 +881,7 @@ async function gesprekVerwijderenUitvoeren(otherId) {
     return;
   }
   verborgenVraag = null;
+  inboxVoorraad = null;
   if (activeConversationId === otherId) closeConversation(); else loadInbox();
   refreshUnreadBadge();
   showToast('Gesprek verwijderd.');
@@ -993,6 +1056,7 @@ async function openTalentTentGesprek(stil) {
 
     const ongelezen = berichten.filter(b => !b.read_at).map(b => b.id);
     if (ongelezen.length) {
+      if (inboxVoorraad) inboxVoorraad.uit.ttBerichten.forEach(b => { if (ongelezen.includes(b.id)) b.read_at = b.read_at || new Date().toISOString(); });
       const { error } = await db.from('talent_tent_berichten').update({ read_at: new Date().toISOString() }).in('id', ongelezen);
       if (error) logCaught('openTalentTentGesprek/gelezen', error);
       refreshUnreadBadge();
@@ -1020,7 +1084,7 @@ function closeConversation(stil) {
 
   if (huidigeView === 'messages') window.scrollTo({ top: 0, behavior: 'instant' });
   else viewScrollStand.messages = 0;
-  if (!stil) loadInbox();
+  if (!stil) loadInbox({ voorraad: true });
 }
 
 

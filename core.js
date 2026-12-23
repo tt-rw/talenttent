@@ -847,7 +847,7 @@ async function onUserLoggedIn(user) {
   document.getElementById('navSettings').style.display = '';
 
   document.getElementById('navMenuLogin').style.display = 'none';
-  refreshUnreadBadge();
+  inboxKlaarzetten();
   markeerActief();
   bezoekerZetten(false);
 
@@ -865,6 +865,7 @@ async function onUserLoggedIn(user) {
   hasOwnProfile = !!(await getMyMusicianId());
   if (hasOwnProfile) ouderKoppelingHerhalen(user);
   if (hasOwnProfile) ttToestelMelden();
+  if (hasOwnProfile) mijnBandsKlaarzetten();
 
 
   if (hasOwnProfile && typeof pbTegelGetal === 'function') pbTegelGetal();
@@ -931,6 +932,11 @@ function onUserLoggedOut() {
   instellingenDigest = { mid: null, waarde: null };
   instellingenNaam = { mid: null, naam: '' };
   tegelVoorraadWissen();
+  inboxVoorraadWissen(); mijnBandsVoorraadWissen();
+  ['messagesInboxList', 'myBandsList'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { delete el.dataset.klaar; el.innerHTML = ''; }
+  });
 
 
 
@@ -1551,7 +1557,8 @@ function showView(view, mode, extra) {
 
   const tabWissel = TAB_VIEWS.includes(vorigeView);
   if (view === 'myprofile') loadMyProfile({ behoud: tabWissel });
-  if (view === 'bands') loadMyBands({ behoud: tabWissel });
+
+  if (view === 'bands') loadMyBands({ voorraad: true });
   if (view === 'instellingen') laadInstellingen();
 
 
@@ -1569,7 +1576,7 @@ function showView(view, mode, extra) {
     const draadOpen = document.getElementById('messagesThreadPanel')?.style.display !== 'none' && activeConversationId;
 
 
-    if (!(mode === 'pop' && draadOpen) && !inboxOverslaan) loadInbox({ behoud: TAB_VIEWS.includes(vorigeView) });
+    if (!(mode === 'pop' && draadOpen) && !inboxOverslaan) loadInbox({ voorraad: true });
   }
   if (view === 'profiel') {
 
