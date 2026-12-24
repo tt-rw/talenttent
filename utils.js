@@ -317,7 +317,7 @@ function rijenGeraakt(res) {
 
 
 
-const GRENZEN = { bands: 10, nummers: 300, beeld: 10, links: 20, covers: 300, eigenNummers: 200, invallers: 20 };
+const GRENZEN = { bands: 10, nummers: 300, beeld: 10, links: 20, covers: 300, eigenNummers: 200, invallers: 20, oproepen: 20 };
 
 
 function grensBereikt(aantal, grens, zin) {

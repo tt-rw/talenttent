@@ -14673,13 +14673,39 @@ def blok_tt556():
           u.dbWeigert = toast();
           delete S.errors.band_members;
           S.data.band_members = [];
+
+          // TT-722 (besluit Ronald 24-12-2026: "hou het voorlopig op 20 oproepen"): bij 20 open oproepen
+          // opent het formulier niet; bij 19 wel. Van jezelf en van je bands samen: tt_mijn_oproepen geeft beide.
+          S.session = { user: { id: 'u1', email: 'a@talenttent.org' } }; currentUser = S.session.user; hasOwnProfile = true;
+          showView('search'); await w(150); openPrikbord(); await w(400);
+          const oproepen = n => () => Array.from({ length: n }, (_, i) => ({ oproep: { id: 'o' + i, soort: 'gezocht', doelen: ['jammen'],
+            instrumenten: ['Viool'], elk_instrument: false, genres: [], leeftijden: [], vakken: {}, band_id: i % 2 ? 'b1' : null,
+            plaatser_id: 'm1', status: 'open', loopt_tot: new Date(Date.now() + 864e5 * 40).toISOString() }, reacties: [] }));
+          const form = () => $('pbFormVak').style.display === 'block' && pbLaag === 'plaatsen';
+          S.rpcResults.tt_mijn_oproepen = oproepen(20);
+          schoon(); await pbPlaatsenStart(); await w(50); u.oproep21 = { open: form(), toast: toast() };
+          S.rpcResults.tt_mijn_oproepen = oproepen(19);
+          schoon(); await pbPlaatsenStart(); await w(50); u.oproep20 = { open: form(), toast: toast() };
+          // Ander toestel plaatste intussen de 20e: het voorbeeld opent niet, het formulier blijft staan.
+          S.rpcResults.tt_mijn_oproepen = oproepen(20);
+          pbForm.doelen = ['jammen']; pbForm.instrumenten = ['Drums'];
+          schoon(); await pbNaarVoorbeeld(); await w(50); u.oproepLaat = { laag: pbLaag, form: !!pbForm, toast: toast() };
+          // Aanpassen mag altijd, ook bij 20.
+          pbMijn = oproepen(20)(); schoon(); await pbAanpassen('o3'); await w(50); u.aanpassen = { open: form(), id: pbForm && pbForm.id, toast: toast() };
+          schoon(); await pbNaarVoorbeeld(); await w(50); u.aanpassenVerder = toast();
+          // Geen antwoord van de database: na een seconde opent het formulier gewoon.
+          S.rpcResults.tt_mijn_oproepen = () => new Promise(() => {});
+          const echt = db.rpc.bind(db); db.rpc = (n, a) => n === 'tt_mijn_oproepen' ? new Promise(() => {}) : echt(n, a);
+          pbLaag = null; pbForm = null; pbToonLaag();
+          schoon(); const t0 = performance.now(); await pbPlaatsenStart(); u.traag = { open: form(), toast: toast(), ms: Math.round(performance.now() - t0) };
+          db.rpc = echt;
           return u;
         }""")
         browser.close()
     httpd.shutdown()
     j = json.dumps(r, ensure_ascii=False)[:900]
-    check("TT-556: de grenzen in de app zijn de besluiten van Ronald (bands 10, nummers 300, beeld 10 (TT-669), links 20, covers 300, eigen nummers 200, invallers 20)",
-          r["grenzen"] == {"bands": 10, "nummers": 300, "beeld": 10, "links": 20, "covers": 300, "eigenNummers": 200, "invallers": 20}, j)
+    check("TT-556: de grenzen in de app zijn de besluiten van Ronald (bands 10, nummers 300, beeld 10 (TT-669), links 20, covers 300, eigen nummers 200, invallers 20; oproepen 20, TT-722)",
+          r["grenzen"] == {"bands": 10, "nummers": 300, "beeld": 10, "links": 20, "covers": 300, "eigenNummers": 200, "invallers": 20, "oproepen": 20}, j)
     check("TT-556: een weigering van de database (hint TT-556) verschijnt als de zin zelf; een andere fout niet",
           r["vangnet"] == "Maximum van 20 links bereikt." and r["anderFout"] != "iets anders", j)
     check("TT-556: het 301e nummer komt er niet bij, met 'Maximum van 300 nummers bereikt.'; het 300e wel",
@@ -14710,6 +14736,16 @@ def blok_tt556():
           and r["weigerenVol"] == "geweigerd" and r["accepteren9"] == "bevestigd", j)
     check("TT-556: weigert de database toch (ander toestel), dan staat zijn zin in beeld",
           r["dbWeigert"] == "Je zit al in 10 bands. Verlaat er eerst één.", j)
+    j2 = json.dumps({k: r.get(k) for k in ("oproep21", "oproep20", "oproepLaat", "aanpassen", "aanpassenVerder", "traag")}, ensure_ascii=False)
+    zin = "Maximum van 20 oproepen bereikt."
+    check("TT-722: bij 20 open oproepen (van jezelf en je bands samen) opent het formulier niet, met 'Maximum van 20 oproepen bereikt.'; bij 19 wel",
+          r["oproep21"] == {"open": False, "toast": zin} and r["oproep20"] == {"open": True, "toast": None}, j2)
+    check("TT-722: de 20e intussen op een ander toestel geplaatst: het voorbeeld opent niet, wat je invulde blijft staan",
+          r["oproepLaat"] == {"laag": "plaatsen", "form": True, "toast": zin}, j2)
+    check("TT-722: aanpassen mag altijd, ook bij 20 oproepen",
+          r["aanpassen"] == {"open": True, "id": "o3", "toast": None} and r["aanpassenVerder"] != zin, j2)
+    check("TT-722: antwoordt de database niet, dan opent het formulier na een seconde gewoon",
+          r["traag"]["open"] is True and r["traag"]["toast"] is None and 900 <= r["traag"]["ms"] <= 1800, j2)
     check("geen paginafouten in blok 128", not fouten, "; ".join(fouten)[:300])
 
 

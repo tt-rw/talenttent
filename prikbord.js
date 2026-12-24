@@ -768,10 +768,19 @@ function pbLegeForm() {
            leeftijden: [], plaats: '', straal: null, vakken: {}, media: false, kaderGezien: false };
 }
 
+function pbOproepenVol(mijn) {
+  return grensBereikt((mijn || []).length, GRENZEN.oproepen, `Maximum van ${GRENZEN.oproepen} oproepen bereikt.`);
+}
+
 async function pbPlaatsenStart(vanBand) {
   if (!currentUser || !hasOwnProfile) { profielKeuzeOpen({ soort: 'plaatsen' }); return; }
   if (await pbEmailWacht('een oproep plaatsen')) return;
+
+
+
+  const telling = Promise.race([vraagNu(db.rpc('tt_mijn_oproepen')), new Promise(k => setTimeout(() => k({}), 1000))]);
   await pbMijLaden();
+  if (pbOproepenVol((await telling).data)) return;
   pbForm = pbLegeForm();
   pbVanBand = vanBand || null;
   if (pbVanBand) { pbForm.wie = pbVanBand.band_id; pbForm.doelen = ['band']; pbForm.instrumenten = pbVanBand.instrumenten.slice(0, 1); }
@@ -1082,6 +1091,7 @@ async function pbNaarVoorbeeld() {
   const { data: mijn, error: mijnFout } = await mijnVraag;
   if (mijnFout) logCaught('pbNaarVoorbeeld', mijnFout);
   else pbMijn = mijn || [];
+  if (!f.id && pbOproepenVol(pbMijn)) return;
   const dubbel = !fouten.some(([id]) => id === 'pbFInstrumentField') && pbDubbeleOproep(f);
 
   if (dubbel) { fouten.splice(fouten.length && fouten[0][0] === 'pbFDoelField' ? 1 : 0, 0, ['pbFInstrumentField', pbDubbelTekst(dubbel)]); f.dubbel = true; }

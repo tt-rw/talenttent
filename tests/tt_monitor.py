@@ -709,6 +709,20 @@ def blok_e():
           "E10", "een verwijzing zonder index blijft groen")
 
 
+    # E12 - TT-723 (besluit Ronald 24-12-2026): een halfvolle opslag geeft rood, een gewone niet
+    def opslag(mb):
+        def vraag_(url, headers=None, data=None):
+            if "tt_bewaking" in url:
+                return 200, json.dumps(dict(goed, opslag_mb=mb))
+            return alles_goed(url, headers, data)
+        return vraag_
+    code_vol, uit_vol = draai(opslag(50 * 1024), lambda: 365)
+    code_ruim, _ = draai(opslag(50 * 1024 - 1), lambda: 365)
+    toets("E", "bewaking: een halfvolle opslag (50 GB) geeft rood",
+          code_vol == 1 and code_ruim == 0
+          and any(r.startswith("  MIS ") and "opslag_mb" in r for r in uit_vol.splitlines()),
+          "E12", "een halfvolle opslag blijft groen")
+
     # E11 - TT-743 (10-12-2026): www of http dat niet op de app uitkomt, geeft rood
     import ssl
 
