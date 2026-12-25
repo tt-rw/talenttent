@@ -2955,10 +2955,6 @@
     text-underline-offset: 6px;
     text-decoration-skip-ink: none;
   }
-  .landing-woord.uit { animation: landingWoordUit .28s ease-in forwards; }
-  .landing-woord.in { animation: landingWoordIn .34s cubic-bezier(.2,.8,.2,1); }
-  @keyframes landingWoordUit { to { transform: translateY(-40%); opacity: 0; } }
-  @keyframes landingWoordIn { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
   .landing-waarvoor { margin: 12px 0 0; font-size: 12px; line-height: var(--regel-12); color: var(--op-foto-zacht); }
   .landing-onder {
     flex: none;
@@ -3032,7 +3028,7 @@
   #appRoot.landing-op-foto header .nav-menu-btn:not(.active) { color: var(--op-foto); }
   @media (prefers-reduced-motion: reduce) {
     .landing-dia { transition: none; }
-    .landing-dia.aan img, .landing-woord.uit, .landing-woord.in { animation: none; }
+    .landing-dia.aan img { animation: none; }
   }
 
 

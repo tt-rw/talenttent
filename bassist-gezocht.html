@@ -28,6 +28,36 @@
 
 
 
+
+  (function () {
+    if (location.hash !== '#whatsapp') return;
+    document.documentElement.style.visibility = 'hidden';
+    var h = location.hostname;
+    var db = (h === 'talenttent.org' || h === 'www.talenttent.org') ? ['https://fqtgilwfestzofunupnu.supabase.co', 'sb_publishable_tnWUVGTBmwnn9fAILeNqqQ_UlCn5AFM']
+      : (h === 'tt-rw.github.io' || h === 'localhost' || h === '127.0.0.1') ? ['https://wlcrjhsniuiewvznwrun.supabase.co', 'sb_publishable_ubEIJa7rFEmr1rPa-D2B8Q_c8UJ2QDF'] : null;
+    var niet = !db || (navigator.webdriver && !window.ttTelProef);
+    try { niet = niet || !!localStorage.getItem('tt_tel_niet'); } catch (e) { }
+    var door = false;
+    function verder() {
+      if (door) return;
+      door = true;
+      location.replace('https://wa.me/?text=' + encodeURIComponent('Ik sta op TalentTent. Daar zie je wie er in de buurt muziek maakt. Doe je mee? talenttent.org/#doemee'));
+    }
+    if (niet) { verder(); return; }
+
+    setTimeout(verder, 800);
+    fetch(db[0] + '/rest/v1/rpc/tt_tel', {
+      method: 'POST', keepalive: true, headers: { apikey: db[1], 'Content-Type': 'application/json' },
+      body: '{"p":[{"w":"whatsapp"}]}'
+    }).then(verder, verder);
+  })();
+</script>
+<script>
+
+
+
+
+
   window.ttVroegeTik = null;
   document.addEventListener('click', function (e) {
     if (window.ttAppKlaar) { if (e.isTrusted) window.ttVroegeTik = null; return; }
@@ -108,7 +138,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261222c">
+<link rel="stylesheet" href="styles.css?v=20261225a">
 </head>
 <body class="landing-op-foto">
 
@@ -262,6 +292,8 @@
 </nav>
 
 </div>
+
+
 
 
 
@@ -2501,14 +2533,14 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261223a" as="script">
+<link rel="preload" href="core.js?v=20261225a" as="script">
 <link rel="preload" href="utils.js?v=20261224a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261222a" as="script">
 <link rel="preload" href="auth.js?v=20261222b" as="script">
 <link rel="preload" href="postcode.js?v=20261222a" as="script">
 <link rel="preload" href="wizard.js?v=20261213a" as="script">
 <link rel="preload" href="ouder.js?v=20261218a" as="script">
-<link rel="preload" href="search.js?v=20261222a" as="script">
+<link rel="preload" href="search.js?v=20261225a" as="script">
 <link rel="preload" href="musicians.js?v=20261222b" as="script">
 <link rel="preload" href="bands.js?v=20261223a" as="script">
 <link rel="preload" href="messages.js?v=20261223a" as="script">
@@ -2532,14 +2564,14 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261223a"></script>
+<script src="core.js?v=20261225a"></script>
 <script src="utils.js?v=20261224a"></script>
 <script src="veiligheid.js?v=20261222a"></script>
 <script src="auth.js?v=20261222b"></script>
 <script src="postcode.js?v=20261222a"></script>
 <script src="wizard.js?v=20261213a"></script>
 <script src="ouder.js?v=20261218a"></script>
-<script src="search.js?v=20261222a"></script>
+<script src="search.js?v=20261225a"></script>
 <script src="musicians.js?v=20261222b"></script>
 <script src="bands.js?v=20261223a"></script>
 <script src="messages.js?v=20261223a"></script>
@@ -2561,6 +2593,7 @@ if (!window.ttBackendMissing) {
   initSearchFilters();
   Promise.resolve(appInit()).then(() => {
     landingNaOpstart();
+    ttTelStart();
     const knop = window.ttVroegeTik;
     window.ttVroegeTik = null;
     if (knop && knop.isConnected && knop.getClientRects().length) knop.click();

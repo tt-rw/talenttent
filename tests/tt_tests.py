@@ -434,6 +434,7 @@ def blok1_statisch():
     # naamruimte of uitleg in een opmerking. Een adres dat de app wel laadt,
     # hoort in de regel in index.html, niet hier.
     alleen_link = {
+        "https://wa.me",  # TT-770: de knop "Vraag het via WhatsApp" in de mail gaat hierheen (een gewone link)
         "https://talenttent.org",          # eigen site, links en deelvoorbeeld
         "https://github.com",              # uitleg in opmerkingen
         "https://youtube.com",             # herkennen van een YouTube-link
@@ -3800,7 +3801,7 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         # TT-341 stap 2 (besluit Ronald, 26-09-2026): gewone letters, 16px. Was 14px, hoofdletters.
         # TT-731 (Ronald 06-12-2026: "Doe mee, is erg klein. Dikgedrukt is beter denk ik. Ook voor 'zoek muzikanten' op pagina 1."):
         # de hoofdknoppen van de landingspagina zijn 17px; elders 15px.
-        landing_tekst = {"Zoek muzikanten", "Doe mee"}
+        landing_tekst = {"Kijk wie er speelt", "Doe mee"}  # TT-770
         maat = lambda h: "17px" if h[6] in landing_tekst else "15px"
         check("K1: elke hoofdknop 15px (TT-517), op de landingspagina 17px (TT-731), vet, gewone letters, zwart op goud",
               all(h[:5] == [maat(h), "700", "none", "rgb(0, 0, 0)", "rgb(255, 184, 28)"] for h in hoofd),
@@ -5563,7 +5564,8 @@ window.TT_STUB.fnAntwoord = {};
               "VEEG_" not in bron48 and "touch-action: pan-y pinch-zoom" not in bron48, "")
 
         print("\nBlok 49 — de landingspagina, richting F (TT-61)")
-        # Besluiten Ronald, 29 en 30-09-2026: "Zoek een <woord>" (zonder punt), tien woorden
+        # TT-770 (besluiten Ronald 25-12-2026: "Maak samen muziek. / Vind hier muzikanten bij jou in de
+        # buurt. / gebruik dit maar" en "Ja, wisselen"): de kop en de regel staan vast; tien foto's
         # in vaste volgorde, elke 4 seconden vanzelf de volgende, geen
         # keuzeknoppen, de knop opent altijd Zoeken, past op één scherm.
         import base64
@@ -5599,12 +5601,12 @@ window.TT_STUB.fnAntwoord = {};
           ot: document.querySelector('.landing-ondertitel').textContent,
           login: document.querySelector('.landing-login').textContent,
           klok: !!landingKlok })""")
-        check("de kop leest \"Zoek een gitarist\", zonder punt, met \"Voor een jam op zondag.\" eronder",
-              st49["kop"] == "Zoek eengitarist" and st49["regel"] == "Voor een jam op zondag.", json.dumps(st49)[:300])
+        check("TT-770: de kop leest \"Maak samen muziek.\", met \"Vind hier muzikanten bij jou in de buurt.\" eronder",
+              st49["kop"] == "Maak samenmuziek." and st49["regel"] == "Vind hier muzikanten bij jou in de buurt.", json.dumps(st49)[:300])
         check("tien woorden in de volgorde van Ronald, elk een eigen laag, 4 seconden per woord",
               st49["woorden"] == WOORDEN49 and st49["dias"] == 10 and st49["tempo"] == 4000, json.dumps(st49)[:300])
-        check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
-              st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
+        check("geen keuzeknoppen: alleen \"Kijk wie er speelt\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
+              st49["knoppen"] == ["Kijk wie er speelt", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
         check("TT-472 (besluiten Ronald 20-12-2026: \"ad 1. B, zonder onderregel.\", \"maak van Zie wie dezelfde nummers speelt: Zie wie jouw nummers speelt.\" en \"ja, weglaten.\"): de tweede pagina: \"Wij maken muziek.\" / \"Doe je mee?\", geen regel eronder, dan de vijf regels met een vinkje",
               st49["wat"] == ["Wij maken muziek.<br>Doe je mee?", "Ontdek muzikanten in je buurt", "Van beginner tot gevorderd", "Zie wie jouw nummers speelt", "Bandlid nodig? Plaats een oproep", "Je eigen pagina met je muziek"]
               and not st49["intro"], json.dumps([st49["wat"], st49["intro"]], ensure_ascii=False))
@@ -5693,8 +5695,8 @@ window.TT_STUB.fnAntwoord = {};
         na49 = p49.evaluate("""() => ({ woord: document.getElementById('landingWoord').textContent,
           regel: document.getElementById('landingWaarvoor').textContent,
           aan: [...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan')) })""")
-        check("na 4 seconden: \"zangeres\" met \"Voor je eerste optreden.\", tweede foto in beeld",
-              na49 == {"woord": "zangeres", "regel": "Voor je eerste optreden.", "aan": 1}, json.dumps(na49))
+        check("na 4 seconden de tweede foto in beeld; de kop en de regel blijven staan (TT-770)",
+              na49 == {"woord": "muziek.", "regel": "Vind hier muzikanten bij jou in de buurt.", "aan": 1}, json.dumps(na49))
         check("de derde foto wordt gevraagd zodra de tweede in beeld komt", "drummer.jpg" in g49, json.dumps(g49))
         # De knop opent altijd Zoeken, ook als "band" in beeld staat.
         p49.evaluate("landingNaar(5)"); p49.wait_for_timeout(400)
@@ -5789,8 +5791,8 @@ window.TT_STUB.fnAntwoord = {};
         # Bij "minder beweging" wisselt er niets vanzelf.
         c, pg, fo, _ = ctx49(390, 844, reduced_motion="reduce")
         pg.wait_for_timeout(4300)
-        rm49 = pg.evaluate("({ klok: !!landingKlok, woord: document.getElementById('landingWoord').textContent })")
-        check("bij \"minder beweging\" blijft het eerste woord staan", rm49 == {"klok": False, "woord": "gitarist"}, json.dumps(rm49))
+        rm49 = pg.evaluate("({ klok: !!landingKlok, woord: LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord })")
+        check("bij \"minder beweging\" blijft de eerste foto staan", rm49 == {"klok": False, "woord": "gitarist"}, json.dumps(rm49))
         c.close()
         # Een verborgen tabblad: het wisselen staat stil.
         c, pg, fo, _ = ctx49(390, 844)
@@ -16310,7 +16312,7 @@ def blok_tt543_onderdeel2():
         check(f"{naam} F1: geen regelhoogte 'normal' op de landingspagina, Inloggen en Nieuw wachtwoord",
               not u["landing"]["lh"] and not a["lh"] and not r["lh"], j)
         check(f"{naam} 6: de knoppen zonder pijl: Zoek muzikanten, Inloggen, Wachtwoord opslaan",
-              "Zoek muzikanten" in u["landing"]["knoppen"] and "Inloggen" in a["knoppen"] and "Wachtwoord opslaan" in r["knoppen"]
+              "Kijk wie er speelt" in u["landing"]["knoppen"] and "Inloggen" in a["knoppen"] and "Wachtwoord opslaan" in r["knoppen"]
               and not [k for k in u["landing"]["knoppen"] + a["knoppen"] + r["knoppen"] if "→" in k], j)
         check(f"{naam}: de landingspagina past nog op één scherm", u["landingOnder"], j)
     check("blok 139: geen fout in de pagina", not fouten, "; ".join(fouten)[:300])
@@ -20644,20 +20646,20 @@ def blok_bundel_b_start():
                   // Een nieuwe klok die 3,4 s na het eerste beeld start: hij wisselt na circa 0,6 s, niet na 4 s.
                   clearTimeout(landingKlok.id); clearInterval(landingKlok.id); landingKlok = null; landingNaar(0); await w(400);
                   landingBeginTijd = performance.now() - 3400; landingKlokStarten();
-                  await w(250); uit.na250 = document.getElementById('landingWoord').textContent;
-                  await w(900); uit.na1150 = document.getElementById('landingWoord').textContent;
+                  await w(250); uit.na250 = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
+                  await w(900); uit.na1150 = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
                   // Daarna gewoon elke 4 s.
-                  await w(2900); uit.na4050 = document.getElementById('landingWoord').textContent;
-                  await w(1300); uit.na5350 = document.getElementById('landingWoord').textContent;
+                  await w(2900); uit.na4050 = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
+                  await w(1300); uit.na5350 = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
                   // Later dan 4 s klaar en de foto van de volgende is nog niet binnen: wisselen zodra hij er is.
                   clearTimeout(landingKlok.id); clearInterval(landingKlok.id); landingKlok = null; landingNaar(0); await w(400);
                   const img = document.getElementById('landingDias').children[1].querySelector('img');
                   const echt = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
                   Object.defineProperty(img, 'complete', { configurable: true, get: () => false });
                   landingBeginTijd = performance.now() - 6000; landingKlokStarten();
-                  await w(300); uit.wachtOpFoto = document.getElementById('landingWoord').textContent;
+                  await w(300); uit.wachtOpFoto = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
                   delete img.complete; img.dispatchEvent(new Event('load')); await w(400);
-                  uit.naFoto = document.getElementById('landingWoord').textContent;
+                  uit.naFoto = LANDING_WOORDEN[[...document.querySelectorAll('#landingDias .landing-dia')].findIndex(d => d.classList.contains('aan'))].woord;
                   return uit; }""")
                 u["wissel"] = w
                 check("TT-662: de eerste wissel komt 4 s na het eerste beeld, daarna elke 4 s",
@@ -24870,6 +24872,7 @@ def blok_tt472_paginas():
         pg.wait_for_timeout(5200)
         d["index"] = pg.evaluate("""async () => ({ woord: document.getElementById('landingWoord').textContent,
           klok: !!landingKlok, lagen: document.getElementById('landingDias').children.length,
+          aan: [...document.getElementById('landingDias').children].findIndex(x => x.classList.contains('aan')),
           link: await deelLink('profiel', 'm1') })""")
         ctx.close()
         browser.close()
@@ -24891,8 +24894,8 @@ def blok_tt472_paginas():
                   x["lagen"] == 1 and x["fotos"] == [f"{woord}.jpg"], str(x)[:300])
             check(f"TT-472: {woord} op {breed}: een gedeelde link wijst naar de app, niet naar de pagina",
                   x["link"].startswith(basis) and "gezocht" not in x["link"], x["link"])
-    check("TT-472: de gewone startpagina wisselt nog (klok loopt, tien lagen, ander woord na 5 s)",
-          d["index"]["klok"] and d["index"]["lagen"] == 10 and d["index"]["woord"] != "gitarist", str(d["index"]))
+    check("TT-472: de gewone startpagina wisselt nog (klok loopt, tien lagen, andere foto na 5 s, vaste kop)",
+          d["index"]["klok"] and d["index"]["lagen"] == 10 and d["index"]["aan"] > 0 and d["index"]["woord"] == "muziek.", str(d["index"]))
     check("TT-472: een gedeelde link vanaf de startpagina is ongewijzigd",
           d["index"]["link"].startswith(basis), d["index"]["link"])
     check("TT-472: geen JS-fout op de pagina's per instrument en de startpagina", not fouten, "; ".join(fouten)[:500])
@@ -26499,6 +26502,138 @@ def blok_tt768_voorraad():
     check("Blok 204: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt770_tellen():
+    # Blok 205 — TT-770 (besluiten Ronald 25-12-2026): elke dag tellen wat onze acties opleveren.
+    # Alleen aantallen; nooit een naam, id of getypte tekst; op het toestel van een bezoeker blijft niets achter.
+    print("\nBlok 205 — TT-770: tellen, de knop Vraag het via WhatsApp en een toestel dat niet meetelt")
+    stub_js = open(STUB, encoding="utf-8").read()
+    core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    fouten = []
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    paren = re.findall(r"url: '([^']+)',\s*key: '([^']+)'", core)
+    kop = html[:html.index("location.replace('https://wa.me/")]
+    check("TT-770: het adres en de sleutel in de WhatsAppstap zijn gelijk aan TT_DB_PER_ADRES in core.js",
+          len(paren) == 2 and all(f"['{u}', '{k}']" in kop for u, k in paren), j(paren))
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def open_(pad="index.html", proef=True, sessie=False, ctx=None, ref=None, blok=False):
+            c = ctx or browser.new_context(viewport={"width": 390, "height": 844})
+            pg = c.new_page(); post, wa = [], []
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            if proef: pg.add_init_script("window.ttTelProef = true;")
+            data = stub_js + ("\nwindow.TT_STUB.session = { user: { id: 'u1', email: 't@t.nl' } }; window.TT_STUB.data.musicians = [{ id: 'm1', user_id: 'u1', weergavenaam: 'Sam', username: 'sam', city: 'Delft', zip: '2611', bio: '', avatar_url: null, profile_complete: true, musician_songs: [], musician_instruments: [], musician_genres: [], musician_media: [] }];" if sessie else "")
+
+            def tel(route):
+                q = route.request
+                post.append({"p": json.loads(q.post_data)["p"], "kop": q.headers.get("apikey", ""), "auth": q.headers.get("authorization")})
+                if blok: route.abort()
+                else: route.fulfill(status=204, headers={"Access-Control-Allow-Origin": "*"})
+            pg.route("**/*.supabase.co/**", lambda r: r.abort())
+            pg.route("**/rest/v1/rpc/tt_tel", tel)
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=data))
+            pg.route("https://wa.me/**", lambda r: (wa.append(r.request.url), r.fulfill(status=200, content_type="text/html", body="wa")))
+            pg.goto(f"http://127.0.0.1:{port}/{pad}", wait_until="load", **({"referer": ref} if ref else {}))
+            pg.wait_for_timeout(700)
+            return pg, post, wa
+
+        def stuur(pg, post):
+            pg.evaluate("ttTelVerstuur()"); pg.wait_for_timeout(200)
+            return sorted([x["w"], x["k"], x["v"], x["n"]] for q in post for x in q["p"])
+
+        # 1. Een bezoeker: bezoek, startscherm, de knop.
+        pg, post, _ = open_()
+        eerst = stuur(pg, post)
+        check("TT-770: een bezoeker telt als bezoek en als startscherm, rechtstreeks, met de kop erbij",
+              eerst == [["bezoek", "", "direct", 1], ["start", "maak-samen-muziek", "direct", 1]], j(eerst))
+        check("TT-770: het tellen stuurt alleen de openbare sleutel mee, geen inlog", post and post[0]["kop"].startswith("sb_publishable_") and not post[0]["auth"], j(post[:1]))
+        bewaard = pg.evaluate("[Object.keys(localStorage), Object.keys(sessionStorage), document.cookie]")
+        check("TT-770: op het toestel van een bezoeker blijft niets achter van het tellen (Ronald: geen melding in de privacyverklaring)",
+              not [k for k in bewaard[0] + bewaard[1] if "tel" in k.lower()] and not bewaard[2], j(bewaard))
+        post.clear(); pg.click(".landing-knop"); pg.wait_for_timeout(300)
+        t = stuur(pg, post)
+        check("TT-770: Kijk wie er speelt telt per kop", ["startknop", "maak-samen-muziek", "", 1] in t and ["knop", "startknop", "", 1] in t, j(t))
+        post.clear()
+        namen = pg.evaluate("""() => [
+          ttTelKnopNaam("closeNavMenu();showView('privacy')"), ttTelKnopNaam("event.stopPropagation(); openProfielScherm('Jan Jansen')"),
+          ttTelKnopNaam("blokkeerMuzikant('m1','Rafaela')"), ttTelKnopNaam("event.stopPropagation()"), ttTelKnopNaam('')]""")
+        check("TT-770: de naam van een knop is de functie, nooit een naam of id van een lid",
+              namen == ["showView:privacy", "openProfielScherm", "blokkeerMuzikant", "", ""], j(namen))
+        pg.evaluate("ttTelZoek(['Drums'], ['Rock'], 'delft', true); ttTelZoek(['Drums'], [], '2611', false)")
+        z = stuur(pg, post)
+        check("TT-770: zoeken telt instrument, genre en plaats één keer, zonder postcode; leeg gaat mee",
+              z == [["zoek_genre", "Rock", "leeg", 1], ["zoek_instrument", "Drums", "leeg", 1], ["zoek_plaats", "delft", "leeg", 1]], j(z))
+        post.clear(); pg.evaluate("showView('register')"); pg.fill("#fname", "Sam"); pg.fill("#fname", "Samira")
+        a = stuur(pg, post)
+        check("TT-770: aanmelden begonnen telt één keer, zonder wat er getypt is", [x for x in a if x[0] == "aanmelden"] == [["aanmelden", "", "", 1]] and "Sam" not in j(post), j(a))
+        post.clear(); pg.reload(wait_until="load"); pg.wait_for_timeout(600)
+        v = stuur(pg, post)
+        check("TT-770: verversen is geen nieuw bezoek", not [x for x in v if x[0] in ("bezoek", "start")], j(v))
+        pg.context.close()
+
+        # 2. Hoe kwam iemand binnen?
+        via = {}
+        for naam, pad, ref in (("doemee", "index.html#doemee", None), ("mail", "index.html?via=mail#search", None), ("onzin", "index.html?via=onzin", None),
+                               ("google", "index.html", "https://www.google.com/"), ("insta", "index.html", "https://l.instagram.com/"),
+                               ("ander", "index.html", "https://voorbeeld.nl/"), ("instrument", "drummer-gezocht.html", "https://www.google.nl/")):
+            pg, post, _ = open_(pad, ref=ref)
+            via[naam] = [stuur(pg, post), pg.evaluate("location.search")]
+            pg.context.close()
+        b = {k: [x[2] for x in w[0] if x[0] == "bezoek"] for k, w in via.items()}
+        check("TT-770: herkomst: WhatsApp, mail, Google, Instagram, een andere site; een onbekend kenmerk telt niet als bron",
+              b == {"doemee": ["whatsapp"], "mail": ["mail"], "onzin": ["direct"], "google": ["zoek"], "insta": ["social"], "ander": ["site"], "instrument": ["zoek"]}, j(b))
+        check("TT-770: #doemee opent het startscherm", ["start", "maak-samen-muziek", "whatsapp", 1] in via["doemee"][0], j(via["doemee"]))
+        check("TT-770: ?via= gaat meteen uit het adres, zodat een doorgestuurde link hem niet meeneemt", via["mail"][1] == "", j(via["mail"]))
+        check("TT-770: een instrumentpagina telt onder zijn eigen naam", ["start", "drummer", "zoek", 1] in via["instrument"][0], j(via["instrument"]))
+        her = None
+        pg, post, _ = open_()
+        her = pg.evaluate("""() => [ttTelVia('', '#o/ab12', '', 'talenttent.org'), ttTelVia('', '#profiel/x', '', 'talenttent.org'), ttTelVia('', '#toestemming/x', '', 'talenttent.org'),
+          ttTelVia('', '', 'https://talenttent.org/drummer-gezocht', 'talenttent.org'), ttTelVia('', '', 'https://nietgoogle.nl/', 'talenttent.org')]""")
+        check("TT-770: gedeelde link, mail aan een ouder, en een eigen pagina (geen nieuw bezoek)", her == ["gedeeld", "gedeeld", "mail", "", "site"], j(her))
+        pg.context.close()
+
+        # 3. De knop Vraag het via WhatsApp in de mail.
+        from urllib.parse import unquote
+        pg, post, wa = open_("index.html#whatsapp")
+        tekst = unquote(wa[0].split("?text=")[1]) if wa else ""
+        check("TT-770 (besluiten Ronald 25-12-2026): /#whatsapp telt de tik en opent WhatsApp met het besloten bericht",
+              [x for q in post for x in q["p"]] == [{"w": "whatsapp"}]
+              and tekst == "Ik sta op TalentTent. Daar zie je wie er in de buurt muziek maakt. Doe je mee? talenttent.org/#doemee", j([post, wa]))
+        pg.context.close()
+        pg, post, wa = open_("index.html#whatsapp", blok=True)
+        check("TT-770: lukt het tellen niet, dan gaat WhatsApp gewoon open", len(wa) == 1, j(wa))
+        pg.context.close()
+
+        # 4. Een toestel dat niet meetelt, een lid en een robot.
+        pg, post, _ = open_("index.html#telniet")
+        toast = pg.evaluate("document.getElementById('appToast').textContent")
+        c = pg.context; niet = stuur(pg, post)
+        pg2, post2, _ = open_(ctx=c); pg2.click(".landing-knop"); niet2 = stuur(pg2, post2)
+        pg4, post4, wa4 = open_("index.html#whatsapp", ctx=c)
+        check("TT-770: na #telniet telt dit toestel niet meer mee, en de app zegt dat; WhatsApp opent wel",
+              toast == "Dit toestel telt niet meer mee." and niet == [] and niet2 == [] and post4 == [] and len(wa4) == 1, j([toast, niet, niet2, post4]))
+        pg3, post3, _ = open_("index.html#telwel", ctx=c)
+        weer = pg3.evaluate("[document.getElementById('appToast').textContent, localStorage.getItem('tt_tel_niet')]")
+        check("TT-770: #telwel draait het terug", weer == ["Dit toestel telt weer mee.", None], j(weer))
+        c.close()
+        pg, post, _ = open_(sessie=True)
+        lid = stuur(pg, post)
+        check("TT-770: een ingelogd lid telt niet als bezoek (de database telt hem zelf)", not [x for x in lid if x[0] in ("bezoek", "start")], j(lid))
+        pg.context.close()
+        pg, post, _ = open_(proef=False)
+        check("TT-770: een automatische controle telt niet mee", stuur(pg, post) == [], j(post))
+        pg.context.close()
+        pg, post, _ = open_(blok=True)
+        stil = pg.evaluate("async () => { ttTelVerstuur(); await new Promise(r => setTimeout(r, 300)); return window.TT_STUB.calls.filter(c => c.table === 'app_error_log').length; }")
+        check("TT-770: een mislukte telling geeft geen regel in het foutenlog", stil == 0 and len(post) > 0, j([stil, len(post)]))
+        pg.context.close()
+        browser.close()
+    httpd.shutdown()
+    check("Blok 205: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26601,6 +26736,7 @@ BLOKKEN = [
     blok_losse_eindjes_22_12,
     blok_tt410a_vensters,
     blok_tt768_voorraad,
+    blok_tt770_tellen,
 ]
 
 

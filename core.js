@@ -1735,6 +1735,7 @@ function schuifProfiel(vorigeView, view, mode, oudEl, oudVak, oudKind) {
 
 
 
+
 const LANDING_WOORDEN = [
   { woord: 'gitarist',   waarvoor: 'Voor een jam op zondag.' },
   { woord: 'zangeres',   waarvoor: 'Voor je eerste optreden.' },
@@ -1831,24 +1832,12 @@ function landingFotoLaden(n) {
 
 function landingNaar(n) {
   const dias = document.getElementById('landingDias');
-  const woordEl = document.getElementById('landingWoord');
-  const regelEl = document.getElementById('landingWaarvoor');
-  if (!dias || !woordEl || !regelEl) return;
+  if (!dias) return;
   dias.children[landingStand]?.classList.remove('aan');
   landingStand = (n + LANDING_WOORDEN.length) % LANDING_WOORDEN.length;
   dias.children[landingStand]?.classList.add('aan');
   landingFotoLaden(landingStand);
   landingFotoLaden((landingStand + 1) % LANDING_WOORDEN.length);
-  const nu = LANDING_WOORDEN[landingStand];
-  regelEl.textContent = nu.waarvoor;
-
-  woordEl.classList.remove('in');
-  woordEl.classList.add('uit');
-  setTimeout(() => {
-    woordEl.textContent = nu.woord;
-    woordEl.classList.remove('uit');
-    woordEl.classList.add('in');
-  }, 280);
 }
 
 
@@ -2581,3 +2570,132 @@ function tikDoel(doel) {
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => rijen.forEach(meet));
 })();
+
+
+
+
+
+
+
+
+
+const TT_TEL_NIET = 'tt_tel_niet';
+const TT_TEL_VIA = ['mail', 'flyer', 'krant', 'nieuwsbrief', 'partner', 'social'];
+
+
+const TT_TEL_MET_SCHERM = ['showView', 'requireLogin'];
+const TT_TEL_OVERSLAAN = ['stopPropagation', 'preventDefault', 'closeNavMenu', 'sluitAlleMenus', 'sluitVeiligheidMenus'];
+let ttTelRij = new Map();
+let ttTelKlok = 0;
+const ttTelGezocht = new Set();
+
+const ttTelHerkomst = ttTelVia(location.search, location.hash, document.referrer, location.hostname);
+const ttTelHash = location.hash;
+if (/[?&]via=/.test(location.search)) safeHistoryReplace(history.state, location.pathname + location.hash);
+
+function ttTelVia(zoek, hash, vorige, host) {
+  const via = new URLSearchParams(zoek).get('via');
+  if (TT_TEL_VIA.includes(via)) return via;
+  if (hash === '#doemee') return 'whatsapp';
+  if (/^#(o|p|b|profiel|band|prikbord)\/./.test(hash)) return 'gedeeld';
+  if (/^#(toestemming|bevestig)\/|type=recovery/.test(hash)) return 'mail';
+  let van = '';
+  try { van = new URL(vorige).hostname; } catch (e) { return 'direct'; }
+  if (van === host) return '';
+  if (/(^|\.)(google|bing|duckduckgo|ecosia|yahoo|startpage|qwant)\./.test('.' + van + '.')) return 'zoek';
+  if (/(^|\.)(facebook|instagram|tiktok|youtube|linkedin|reddit|pinterest|threads|t\.co|x\.com)(\.|$)/.test(van)) return 'social';
+  return 'site';
+}
+
+function ttTelMag() {
+  if (!SUPABASE_URL || (navigator.webdriver && !window.ttTelProef)) return false;
+  try { return !localStorage.getItem(TT_TEL_NIET); } catch (e) { return true; }
+}
+
+function ttTel(wat, sleutel, via) {
+  if (!ttTelMag()) return;
+  const id = [wat, sleutel || '', via || ''].join('|');
+  const stuk = ttTelRij.get(id) || { w: wat, k: sleutel || '', v: via || '', n: 0 };
+  stuk.n = Math.min(20, stuk.n + 1);
+  ttTelRij.set(id, stuk);
+  if (ttTelRij.size >= 40) ttTelVerstuur();
+  else if (!ttTelKlok) ttTelKlok = setTimeout(ttTelVerstuur, 5000);
+}
+
+function ttTelVerstuur() {
+  clearTimeout(ttTelKlok);
+  ttTelKlok = 0;
+  if (!ttTelRij.size) return;
+  const lijst = [...ttTelRij.values()];
+  ttTelRij = new Map();
+
+  fetch(SUPABASE_URL + '/rest/v1/rpc/tt_tel', {
+    method: 'POST', keepalive: true,
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p: lijst }),
+  }).catch(() => { });
+}
+
+
+
+function ttTelKnopNaam(onclick) {
+  const alle = [...String(onclick || '').matchAll(/([A-Za-z_$][\w$]*)\((?:'([a-z-]{1,30})')?/g)]
+    .filter(m => !TT_TEL_OVERSLAAN.includes(m[1]) && typeof window[m[1]] === 'function');
+  if (!alle.length) return '';
+  const m = alle[alle.length - 1];
+  return m[2] && TT_TEL_MET_SCHERM.includes(m[1]) ? m[1] + ':' + m[2] : m[1];
+}
+
+function ttTelKop() {
+  const v = document.getElementById('view-landing');
+  return (v && (v.getAttribute('data-instrument') || v.getAttribute('data-meting'))) || '';
+}
+
+document.addEventListener('click', e => {
+  const doel = e.target && e.target.closest ? e.target.closest('[onclick], .landing-gezocht a') : null;
+  if (!doel) return;
+  if (doel.classList.contains('landing-knop')) {
+    ttTel('startknop', ttTelKop());
+    ttTel('knop', 'startknop');
+    return;
+  }
+  const naam = doel.hasAttribute('onclick') ? ttTelKnopNaam(doel.getAttribute('onclick')) : 'gezocht-link';
+  if (naam) ttTel('knop', naam);
+}, true);
+
+
+document.getElementById('view-register')?.addEventListener('input', () => ttTel('aanmelden'), { once: true });
+
+
+
+function ttTelZoek(instrumenten, genres, plaats, leeg) {
+  const stukken = [...instrumenten.map(x => ['zoek_instrument', x]), ...genres.map(x => ['zoek_genre', x])];
+  if (plaats && !/\d/.test(plaats)) stukken.push(['zoek_plaats', plaats.trim()]);
+  stukken.forEach(([wat, x]) => {
+    const id = wat + '|' + x.toLowerCase();
+    if (ttTelGezocht.has(id)) return;
+    ttTelGezocht.add(id);
+    ttTel(wat, x, leeg ? 'leeg' : 'raak');
+  });
+}
+
+
+function ttTelStart() {
+  if (ttTelHash === '#telniet' || ttTelHash === '#telwel') {
+    const niet = ttTelHash === '#telniet';
+    try {
+      if (niet) localStorage.setItem(TT_TEL_NIET, '1'); else localStorage.removeItem(TT_TEL_NIET);
+      showToast(niet ? 'Dit toestel telt niet meer mee.' : 'Dit toestel telt weer mee.', 8000);
+    } catch (e) {
+      showToast('Dit lukt niet in een privévenster.', 8000);
+    }
+    return;
+  }
+  if (currentUser) return;
+  const soort = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  if (soort && soort.type === 'reload') return;
+  if (ttTelHerkomst) ttTel('bezoek', '', ttTelHerkomst);
+  if (document.getElementById('view-landing')?.classList.contains('active')) ttTel('start', ttTelKop(), ttTelHerkomst || 'direct');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) ttTelVerstuur(); });
+window.addEventListener('pagehide', ttTelVerstuur);

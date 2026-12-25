@@ -9,8 +9,8 @@ zijn (14-12-2026: drummer 9, gitarist 9, bassist 6, zanger 3).
 
 Elke pagina is index.html met alleen deze verschillen: titel, beschrijving,
 canonical en de kaartjes voor delen (og, twitter); data-instrument op
-#view-landing (core.js: landingVast(), geen wisselen); het woord en de regel
-onder de foto; op pagina 2 de kop, de eerste regel van de lijst (vaste tekst per
+#view-landing (core.js: landingVast(), geen wisselen); de kop, de regel
+onder de foto en de knop; op pagina 2 de kop, de eerste regel van de lijst (vaste tekst per
 instrument, besluit Ronald 19-12-2026) en de regel met de links naar de andere drie
 instrumentpagina's (besluiten Ronald 20-12-2026). Eén bron: wijzigt index.html, dan
 maakt dit script de pagina's opnieuw. Monitor A16 en testblok 196 zakken als een
@@ -47,9 +47,13 @@ TITEL = "TalentTent — Waar muzikanten elkaar vinden"
 BESCHRIJVING = ("Muzikant zoeken? Zoek je een drummer, gitarist, bassist of zanger? "
                 "Vind muzikanten en bands bij jou in de buurt, voor jams, repetities en optredens.")
 ADRES = "https://talenttent.org/"
-LANDING = '<div class="app-view active" id="view-landing">'
-WOORD = '<span class="landing-woord" id="landingWoord">gitarist</span>'
-REGEL = '<p class="landing-waarvoor" id="landingWaarvoor">Voor een jam op zondag.</p>'
+LANDING = '<div class="app-view active" id="view-landing" data-meting="maak-samen-muziek">'
+# De kop, de regel en de knop van de startpagina (TT-770, besluit Ronald 25-12-2026). Een
+# instrumentpagina houdt "Zoek een <instrument>", zijn eigen regel en "Zoek muzikanten".
+KOP = 'Maak samen<br><span class="landing-woord" id="landingWoord">muziek.</span>'
+KOP_WOORD = 'Zoek een<br><span class="landing-woord" id="landingWoord">%s</span>'
+REGEL = '<p class="landing-waarvoor" id="landingWaarvoor">Vind hier muzikanten bij jou in de buurt.</p>'
+KNOP = '>Kijk wie er speelt</button>'
 
 # Pagina 2: een vaste eigen tekst per instrument, zodat Google en Bing de pagina niet
 # als kopie van de startpagina zien (TT-472; besluit Ronald 19-12-2026: "ja", op het
@@ -110,9 +114,10 @@ def pagina(index, woord, meervoud, regel):
                 '<link rel="canonical" href="%s">' % adres, 1)
     s = vervang(s, '<meta property="og:url" content="%s">' % ADRES,
                 '<meta property="og:url" content="%s">' % adres, 1)
-    s = vervang(s, LANDING, LANDING[:-1] + ' data-instrument="%s">' % woord, 1)
-    s = vervang(s, WOORD, WOORD.replace(">gitarist<", ">%s<" % woord), 1)
-    s = vervang(s, REGEL, REGEL.replace(">Voor een jam op zondag.<", ">%s<" % regel), 1)
+    s = vervang(s, LANDING, '<div class="app-view active" id="view-landing" data-instrument="%s">' % woord, 1)
+    s = vervang(s, KOP, KOP_WOORD % woord, 1)
+    s = vervang(s, REGEL, '<p class="landing-waarvoor" id="landingWaarvoor">%s</p>' % regel, 1)
+    s = vervang(s, KNOP, '>Zoek muzikanten</button>', 1)
     s = vervang(s, KOP_WAT, '<h2 class="landing-wat-kop">%s</h2>' % kop_wat(woord), 1)
     s = vervang(s, EERSTE_WAT, '>Ontdek %s in je buurt</li>' % meervoud, 1)
     s = vervang(s, gezocht(), gezocht(woord), 1)

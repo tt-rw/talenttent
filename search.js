@@ -878,6 +878,7 @@ async function runSearch(straalOverride, sprongVan) {
 
       zoekVerruimd = (straalOverride !== undefined && volgendeStraal(radius) === undefined)
         ? verruimLeeg(zoekVerruimd, radius) : null;
+      if (!nameTerm) ttTelZoek(filterInstruments, filterGenres, cityQuery, true);
       renderZoekResultaten([], { verruimd: zoekVerruimd, naamGezocht: !!nameTerm, straal: radius });
     };
 
@@ -1028,6 +1029,7 @@ async function runSearch(straalOverride, sprongVan) {
     await Promise.all([zetActiefStand('muzikant', zoekMuz, muz.actief), zetActiefStand('band', zoekBnd, bnd.actief)]);
     if (seq !== musicianSearchSeq) return;
     lastZoekResultaten = sortZoekLijst(zoekMuz.concat(zoekBnd));
+    if (!nameTerm) ttTelZoek(filterInstruments, filterGenres, cityQuery, !!zoekVerruimd);
     renderCappedZoekResultaten(true);
 
   } catch(e) {
