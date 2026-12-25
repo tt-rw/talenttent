@@ -25401,6 +25401,8 @@ def blok_tt472_vast():
     # 24 · 8 · 24 · 16 · 12 · 16) en onderaan de regel met gewone links naar de
     # instrumentpagina's ("ad 1. ja. ondanks de huisstijl. we moeten wel.", "hou de
     # tekst op 1 regel." en "ad 1. A": een tik opent de pagina bovenaan).
+    # Sinds 25-12-2026 (besluit Ronald: "hou het voorlopig maar op denhaag, delft
+    # en rijswijk." en "ad 1. ja.") staan de plaatsen in de kop, op drie regels.
     # ─────────────────────────────────────────────────────────────
     print("\nBlok 201 — TT-472: vaste tekst per instrumentpagina en links van gebruikers")
     import importlib.util
@@ -25505,12 +25507,12 @@ def blok_tt472_vast():
         for naam, eigen, meervoud in [("index.html", None, "muzikanten")] + [(tp.bestandsnaam(x), x, m) for x, m, _r in tp.INSTRUMENTEN]:
             x = d[f"{naam}{w}x{h}"]
             andere = [i for i, _m, _r in tp.INSTRUMENTEN if i != eigen]
-            kop = f"{eigen.capitalize()} gezocht?" if eigen else "Wij maken muziek.<br>Doe je mee?"
+            kop = f"{eigen.capitalize()} gezocht<br>in Delft, Den Haag<br>of Rijswijk?" if eigen else "Wij maken muziek.<br>Doe je mee?"
             check(f"TT-472: {naam} op {w}×{h}: pagina 2 heeft de besloten tekst (kop, geen regel eronder, vijf regels)",
                   x["kop"] == kop and not x["intro"] and x["lijst"] == [f"Ontdek {meervoud} in je buurt", "Van beginner tot gevorderd",
                   "Zie wie jouw nummers speelt", "Bandlid nodig? Plaats een oproep", "Je eigen pagina met je muziek"], str(x)[:400])
-            check(f"TT-472: {naam} op {w}×{h}: kop in 32 ({'twee regels' if not eigen else 'één regel'}), elke regel met een vinkje op één regel (17 vet, links uitgelijnd, 16 ingesprongen)",
-                  x["kopFont"] == "32px" and x["kopHoog"] == (36 if eigen else 72) and x["liHoog"] == [22] * 5 and x["liLinks"] == [32] * 5
+            check(f"TT-472: {naam} op {w}×{h}: kop in 32 ({'twee' if not eigen else 'drie'} regels), elke regel met een vinkje op één regel (17 vet, links uitgelijnd, 16 ingesprongen)",
+                  x["kopFont"] == "32px" and x["kopHoog"] == (108 if eigen else 72) and x["liHoog"] == [22] * 5 and x["liLinks"] == [32] * 5
                   and all(l == ["17px", "700", "left"] for l in x["liTekst"]), str([x["kopHoog"], x["liHoog"], x["liLinks"], x["liTekst"]]))
             check(f"TT-472: {naam} op {w}×{h}: het vinkje van de app (Lucide, lijn 3), 16 × 16, geel, 8 voor de tekst, midden op de regel",
                   all(v is not None and v[:4] == [16, 16, 0, 3] and v[4] == "rgb(255, 184, 28)" and v[5] == "3" and v[6] == VINK for v in x["vink"]), str(x["vink"][:1]))
@@ -25527,7 +25529,7 @@ def blok_tt472_vast():
         x = d[f"tik-{woord}"]
         check(f"TT-472 (besluit Ronald 20-12-2026: \"ad 1. A\"): een tik op \"{woord}\" op {van} opent de {woord}pagina bovenaan, vast op het woord",
               x["pad"] == f"/{woord}-gezocht" and x["woord"] == woord and x["vast"] == woord and x["boven"] == 0 and x["actief"]
-              and x["kop"] == f"{woord.capitalize()} gezocht?", str(x))
+              and x["kop"] == f"{woord.capitalize()} gezochtin Delft, Den Haagof Rijswijk?", str(x))
     lk = d["links"]
     check("TT-472: socials van een band: drie links, elk rel=\"ugc nofollow noopener noreferrer\"",
           len(lk["socials"]) == 3 and all(r == "ugc nofollow noopener noreferrer" for r in lk["socials"]), str(lk["socials"]))

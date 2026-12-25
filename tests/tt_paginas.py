@@ -55,9 +55,11 @@ REGEL = '<p class="landing-waarvoor" id="landingWaarvoor">Voor een jam op zondag
 # als kopie van de startpagina zien (TT-472; besluit Ronald 19-12-2026: "ja", op het
 # beeld van de vaste tekst; daarna "ja" op "alleen de vaste tekst"). Vast: geen getal
 # en geen stijlen per nacht. Sinds 20-12-2026 (besluiten Ronald: "ad 1. B, zonder
-# onderregel." en "ja, weglaten.") geen zin onder de kop en geen plaatsen op pagina 2;
-# titel, beschrijving en deeltekst houden PLAATSEN.
+# onderregel.") geen zin onder de kop. Sinds 25-12-2026 staan de plaatsen in de kop van
+# pagina 2 (besluit Ronald: "hou het voorlopig maar op denhaag, delft en rijswijk." en
+# "ad 1. ja."; vervangt "ja, weglaten." van 20-12-2026). Heroverwegen op 25-02-2027.
 KOP_WAT = '<h2 class="landing-wat-kop">Wij maken muziek.<br>Doe je mee?</h2>'
+KOP_PLAATSEN = "in Delft, Den Haag<br>of Rijswijk?"
 EERSTE_WAT = '>Ontdek muzikanten in je buurt</li>'
 
 
@@ -68,6 +70,11 @@ def gezocht(eigen=None):
     links = ['<a href="%s-gezocht">%s</a>' % (w, w) for w, _m, _r in INSTRUMENTEN if w != eigen]
     begin = "Zoek je ook een " if eigen else "Zoek je een "
     return '<p class="landing-gezocht">%s%s of %s?</p>' % (begin, ", ".join(links[:-1]), links[-1])
+
+
+def kop_wat(woord):
+    """De kop van pagina 2 op een instrumentpagina, op drie regels."""
+    return "%s gezocht<br>%s" % (woord.capitalize(), KOP_PLAATSEN)
 
 
 def bestandsnaam(woord):
@@ -106,7 +113,7 @@ def pagina(index, woord, meervoud, regel):
     s = vervang(s, LANDING, LANDING[:-1] + ' data-instrument="%s">' % woord, 1)
     s = vervang(s, WOORD, WOORD.replace(">gitarist<", ">%s<" % woord), 1)
     s = vervang(s, REGEL, REGEL.replace(">Voor een jam op zondag.<", ">%s<" % regel), 1)
-    s = vervang(s, KOP_WAT, '<h2 class="landing-wat-kop">%s gezocht?</h2>' % woord.capitalize(), 1)
+    s = vervang(s, KOP_WAT, '<h2 class="landing-wat-kop">%s</h2>' % kop_wat(woord), 1)
     s = vervang(s, EERSTE_WAT, '>Ontdek %s in je buurt</li>' % meervoud, 1)
     s = vervang(s, gezocht(), gezocht(woord), 1)
     return s
