@@ -437,6 +437,16 @@ function friendlyErrorMessage(err, actie) {
 
 
 
+function lokveldGevuld(id) {
+  const veld = document.getElementById(id);
+  if (!veld || !veld.value) return false;
+  veld.value = '';
+  return true;
+}
+
+
+
+
 
 
 

@@ -1958,6 +1958,7 @@ async function verstuurContact() {
   if (!tekst) fouten.push([tekstEl, 'Typ je bericht']);
   if (email && !emailFormaatGeldig(email)) fouten.push([emailEl, 'Vul een geldig e-mailadres in, bijvoorbeeld jouw@email.nl']);
   if (showFieldErrors(fouten)) return;
+  if (lokveldGevuld('contactLokveld')) { showToast(friendlyErrorMessage(null, 'je bericht versturen')); return; }
   const knop = document.getElementById('contactVerstuur');
   if (knop.disabled) return;
   knop.disabled = true;

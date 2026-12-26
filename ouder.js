@@ -21,6 +21,8 @@ const OUDER_LEEFTIJD_ONDER   = 13;
 const OUDER_LEEFTIJD_GRENS   = 16;
 const OUDER_HERSTUUR_MS      = 15 * 60 * 1000;
 const OUDER_MAX_VERSTUURD    = 3;
+const OUDER_POGINGEN_KEY     = 'tt_ouder_pogingen_v1';
+const OUDER_PAUZE_MS         = 60 * 60 * 1000;
 
 let ouderStandTimer = null;
 
@@ -79,6 +81,23 @@ function ouderAanvraagBewaren(gegevens) {
 
 function ouderAanvraagWissen() {
   try { localStorage.removeItem(OUDER_OPSLAG_KEY); } catch (e) { }
+}
+
+
+
+
+function ouderPogingen() {
+  try { return JSON.parse(localStorage.getItem(OUDER_POGINGEN_KEY) || '[]').slice(-3); }
+  catch (e) { return []; }
+}
+function ouderPogingNoteren() {
+  try { localStorage.setItem(OUDER_POGINGEN_KEY, JSON.stringify([...ouderPogingen(), Date.now()].slice(-3))); }
+  catch (e) { }
+}
+function ouderPauzeMinuten() {
+  const p = ouderPogingen();
+  if (p.length < 3 || p[2] - p[0] >= OUDER_PAUZE_MS) return 0;
+  return Math.max(0, Math.ceil((p[2] + OUDER_PAUZE_MS - Date.now()) / 60000));
 }
 
 
@@ -144,15 +163,23 @@ async function ouderVerzoekVersturen() {
   const leeftijd = ouderLeeftijdUitVeld();
   if (!ouderToestemmingNodig(leeftijd)) { showToast('Je geboortedatum ontbreekt of klopt niet. Ga terug naar stap 1 en vul hem opnieuw in.'); return; }
 
+  if (lokveldGevuld('ouderLokveld')) { showToast(friendlyErrorMessage(null, 'de aanvraag versturen')); return; }
+
+  const pauze = ouderPauzeMinuten();
+  if (pauze) { showToast(`De volgende aanvraag kan over ${pauze} ${pauze === 1 ? 'minuut' : 'minuten'}.`); return; }
+
   showSaving('Aanvraag versturen...', 'Een ogenblik geduld.');
   try {
     const gegevens = await ouderApi('start', {
       kind_voornaam: state.fname,
       kind_leeftijd: leeftijd,
       kind_email:    state.regEmail,
-      ouder_email:   adres
+      ouder_email:   adres,
+
+      vorige_id:     ouderAanvraagLezen()?.aanvraagId || null
     });
     hideSaving();
+    ouderPogingNoteren();
 
 
 
@@ -172,6 +199,8 @@ async function ouderVerzoekVersturen() {
     goTo(1);
   } catch (e) {
     hideSaving();
+
+    if (/^Er zijn te veel aanvragen/.test(e.message || '')) { showToast(e.message); return; }
     logCaught('ouderVerzoekVersturen', e);
 
 
@@ -575,8 +604,8 @@ async function ouderBesluit(akkoord) {
     } else {
       vak.innerHTML = `
         <h2 class="panel-title">Genoteerd</h2>
-        <p class="toestemming-melding">De aanvraag is vervallen. Er wordt geen profiel aangemaakt
-           en er worden geen gegevens bewaard.</p>
+        <p class="toestemming-melding">De aanvraag is vervallen. Er wordt geen profiel aangemaakt.
+           Weigerde je per ongeluk? Dan kan je kind een nieuwe aanvraag sturen.</p>
         <p class="toestemming-melding">Je kind krijgt hier geen bericht over.</p>
         <p class="toestemming-melding">${TOESTEMMING_AFSLUITER}</p>`;
     }

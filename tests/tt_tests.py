@@ -26634,6 +26634,108 @@ def blok_tt770_tellen():
     check("Blok 205: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt783_formulieren():
+    # Blok 206 — TT-783 (besluiten Ronald 26-12-2026: "ad 1. ja.", "ad 1. ja" en "ja"): een lokveld voor
+    # robots in de aanvraag aan een ouder en in Contact, een nieuwe aanvraag vervangt alleen je eigen
+    # vorige, en na drie aanvragen een uur pauze op dit toestel.
+    print("\nBlok 206 — TT-783: formulieren zonder inlog")
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, uit = [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (360, 390):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            def nieuw(pad):
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e: fouten.append(str(e)))
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                    pg.route(pat, lambda r: r.abort())
+                pg.goto(f"http://127.0.0.1:{port}/index.html{pad}", wait_until="load")
+                pg.wait_for_timeout(1000)
+                return pg
+            pg = nieuw("")
+            uit[breed] = pg.evaluate(r"""async () => {
+              const w = (n = 300) => new Promise(r => setTimeout(r, n)), $ = id => document.getElementById(id), S = window.TT_STUB, u = {};
+              const toast = () => (document.querySelector('.app-toast.visible, .app-toast.show') || document.querySelector('.app-toast') || {}).textContent || '';
+              const log = () => S.calls.filter(c => c.table === 'app_error_log').length;
+              const buiten = id => { const v = $(id), r = v.getBoundingClientRect(); return r.width <= 1 && r.height <= 1 && getComputedStyle(v.parentElement).clipPath === 'inset(50%)' && v.tabIndex === -1 && !!v.closest('[aria-hidden=true]') && v.autocomplete === 'off'; };
+              const echt = ouderApi; let acties = [];
+              ouderApi = async (a, g) => { acties.push([a, g]); return { aanvraag_id: 'nieuw-nummer', vervalt_op: '2027-01-09', mail_verstuurd: true }; };
+              // 1. Contact
+              openContactModal(); await w(400);
+              u.contactBuiten = buiten('contactLokveld');
+              u.breed = document.documentElement.scrollWidth <= innerWidth;
+              S.data.contactberichten = [];
+              $('contactTekst').value = 'Koop nu'; $('contactLokveld').value = 'http://spam.example';
+              await verstuurContact(); await w();
+              u.contactRobot = [S.data.contactberichten.length, toast(), $('contactModal').classList.contains('visible'), $('contactLokveld').value];
+              await verstuurContact(); await w();
+              u.contactMens = [S.data.contactberichten.length, toast()];
+              // 2. de aanvraag
+              showView('register'); await w(300);
+              $('birth_date').value = '01-01-2012'; state.fname = 'Noor'; state.regEmail = 'noor@voorbeeld.nl';
+              localStorage.removeItem('tt_ouder_v1'); localStorage.removeItem('tt_ouder_pogingen_v1'); ouderStapTonen(); await w(400);
+              u.ouderBuiten = buiten('ouderLokveld');
+              $('ouderEmail').value = 'mama@voorbeeld.nl'; $('ouderLokveld').value = 'x';
+              await ouderVerzoekVersturen(); await w();
+              u.ouderRobot = [acties.length, toast(), localStorage.getItem('tt_ouder_v1')];
+              await ouderVerzoekVersturen(); await w();
+              u.eerste = acties[0] && [acties[0][0], acties[0][1].vorige_id];
+              ouderStapTonen(); await w(300); $('ouderEmail').value = 'papa@voorbeeld.nl';
+              await ouderVerzoekVersturen(); await w();
+              u.tweede = acties[1] && acties[1][1].vorige_id;
+              // 3. de server weigert: te veel aanvragen
+              const voor = log();
+              ouderStapTonen(); await w(300); $('ouderEmail').value = 'mama@voorbeeld.nl';
+              ouderApi = async () => { throw new Error('Er zijn te veel aanvragen geweest. Probeer het later opnieuw.'); };
+              await ouderVerzoekVersturen(); await w();
+              u.teVeel = toast(); u.geenLog = log() === voor;
+              u.nietGeteld = JSON.parse(localStorage.getItem('tt_ouder_pogingen_v1')).length;
+              // 4. de derde aanvraag mag, daarna een uur pauze; na dat uur weer
+              ouderApi = async (a, g) => { acties.push([a, g]); return { aanvraag_id: 'n', vervalt_op: '2027-01-09', mail_verstuurd: true }; };
+              const stuur = async () => { ouderStapTonen(); await w(200); $('ouderEmail').value = 'papa@voorbeeld.nl'; await ouderVerzoekVersturen(); await w(200); };
+              acties = []; await stuur(); u.derde = acties.length;
+              await stuur(); u.vierde = [acties.length, toast(), $('ouderEmail').value];
+              const KEY = 'tt_ouder_pogingen_v1', nu = Date.now();
+              localStorage.setItem(KEY, JSON.stringify([nu - 62 * 6e4, nu - 61 * 6e4, nu - 60 * 6e4 - 1000])); acties = []; await stuur(); u.naUur = acties.length;
+              localStorage.setItem(KEY, JSON.stringify([nu - 90 * 6e4, nu - 50 * 6e4, nu - 10 * 6e4])); acties = []; await stuur(); u.verspreid = acties.length;
+              localStorage.setItem(KEY, 'kapot'); acties = []; await stuur(); u.kapot = acties.length;
+              // 5. de ouder weigert
+              ouderApi = async (a) => (a === 'lezen' ? { stand: 'open', kind_voornaam: 'Noor' } : { ok: true });
+              await toestemmingPaginaOpenen('abc'); await w(200); await ouderBesluit(false); await w(200);
+              u.weiger = $('toestemmingInhoud').textContent.replace(/\s+/g, ' ');
+              ouderApi = echt; clearInterval(ouderStandTimer);
+              return u; }""")
+            pg.close()
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
+    for b, d in uit.items():
+        check(f"{b}: het lokveld staat in Contact en bij Toestemming onzichtbaar, niet te bereiken met Tab of een schermlezer; niets breder dan het scherm",
+              d["contactBuiten"] and d["ouderBuiten"] and d["breed"], j(d))
+        check(f"{b}: een robot die het lokveld invult, verstuurt geen bericht en geen aanvraag, en krijgt een melding",
+              d["contactRobot"][0] == 0 and "is niet gelukt" in d["contactRobot"][1] and d["contactRobot"][2] and d["contactRobot"][3] == ""
+              and d["ouderRobot"][0] == 0 and "is niet gelukt" in d["ouderRobot"][1] and d["ouderRobot"][2] is None, j(d))
+        check(f"{b}: vulde de browser het lokveld, dan lukt de volgende tik van een mens",
+              d["contactMens"] == [1, "Bedankt, je bericht is verstuurd."] and d["eerste"] == ["start", None], j(d))
+        check(f"{b}: een tweede aanvraag van dezelfde browser noemt het nummer van zijn eigen vorige aanvraag",
+              d["tweede"] == "nieuw-nummer", j(d))
+        check(f"{b}: te veel aanvragen toont de zin van de server; geen regel in het foutenlog",
+              d["teVeel"] == "Er zijn te veel aanvragen geweest. Probeer het later opnieuw." and d["geenLog"], j(d))
+    for b, d in uit.items():
+        check(f"{b}: drie aanvragen mogen, de vierde binnen het uur niet: de melding noemt de minuten en het e-mailadres blijft staan; een weigering van de server telt niet mee",
+              d["nietGeteld"] == 2 and d["derde"] == 1 and d["vierde"] == [1, "De volgende aanvraag kan over 60 minuten.", "papa@voorbeeld.nl"], j(d))
+        check(f"{b}: na een uur kan het weer; drie aanvragen over meer dan een uur geven geen pauze; een kapotte telling houdt niemand tegen",
+              d["naUur"] == 1 and d["verspreid"] == 1 and d["kapot"] == 1, j(d))
+        check(f"{b}: na Weigeren staat er dat een nieuwe aanvraag kan",
+              "Weigerde je per ongeluk? Dan kan je kind een nieuwe aanvraag sturen." in d["weiger"] and "geen gegevens bewaard" not in d["weiger"], j(d))
+    check("Blok 206: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26737,6 +26839,7 @@ BLOKKEN = [
     blok_tt410a_vensters,
     blok_tt768_voorraad,
     blok_tt770_tellen,
+    blok_tt783_formulieren,
 ]
 
 
