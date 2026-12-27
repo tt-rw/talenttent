@@ -1345,6 +1345,8 @@ async function saveWieBenJe() {
     fouten.push(['wbjFname', 'Vul je voornaam in']);
   } else if (!naamPastInProfielkop(opProfiel || fname)) {
     fouten.push(['wbjFname', 'Deze naam is te lang om op je profiel te tonen. Maak hem korter']);
+  } else {
+    for (const fout of naamBeheerFouten(fname, document.getElementById('wbjLname').value, 'wbjFname', 'wbjLname')) fouten.push(fout);
   }
 
   const datumFout = geboortedatumFout(birthDateStr);
@@ -1379,6 +1381,9 @@ async function saveWieBenJe() {
   if (error) {
 
     if (error.hint === 'TT-625') { showFieldErrors([['wbjBirthDate', error.message]]); return; }
+
+    if (error.hint === 'TT-779') { showFieldErrors([['wbjUsername', error.message]]); return; }
+    if (error.hint === 'TT-779-naam') { showFieldErrors([['wbjFname', error.message]]); return; }
     showToast(friendlyErrorMessage(error, 'je gegevens opslaan'));
     return;
   }

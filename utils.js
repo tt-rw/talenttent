@@ -348,6 +348,7 @@ function friendlyErrorMessage(err, actie) {
   if (/^Wacht op antwoord/i.test(msg)) return msg;
   if (err && err.hint === 'TT-556') return msg;
   if (err && err.hint === 'TT-625') return msg;
+  if (err && /^TT-779/.test(err.hint || '')) return msg;
   if (err && err.hint === 'TT-396') return msg;
   if (isZelfdeWachtwoordFout(err)) return TEKST_ZELFDE_WACHTWOORD;
   if (isZwakWachtwoordFout(err)) return TEKST_ZWAK_WACHTWOORD + '.';

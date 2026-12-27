@@ -1095,6 +1095,8 @@ async function nextStep(from) {
 
 
       fouten.push(['fname', 'Deze naam is te lang om op je profiel te tonen. Maak hem korter']);
+    } else {
+      for (const fout of naamBeheerFouten(state.fname, state.lname, 'fname', 'lname')) fouten.push(fout);
     }
 
 

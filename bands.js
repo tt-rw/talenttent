@@ -610,6 +610,7 @@ async function saveBandRun() {
   clearFieldErrors('view-bands');
   const fouten = [];
   if (!name) fouten.push(['bandName', 'Vul een bandnaam in']);
+  else if (naamLijktOpBeheer(name, 'band')) fouten.push(['bandName', TEKST_NAAM_KAN_NIET]);
   if (!zip || !bandPostcodeResolved || !city) {
     fouten.push(['bandZip', 'Vul een geldige postcode in. De plaats wordt dan automatisch ingevuld']);
   }
@@ -667,6 +668,7 @@ async function saveBandRun() {
     });
   } catch(e) {
     hideSaving();
+    if (e && e.hint === 'TT-779-naam') { showFieldErrors([['bandName', e.message]]); return; }
     logCaught('saveBand', e);
     showToast(friendlyErrorMessage(e, 'de band opslaan'));
   }
@@ -1763,6 +1765,7 @@ async function saveBandWie() {
   const city = waardeVan('bwCity');
   const fouten = [];
   if (!naam) fouten.push(['bwNaam', 'Vul een bandnaam in']);
+  else if (naamLijktOpBeheer(naam, 'band')) fouten.push(['bwNaam', TEKST_NAAM_KAN_NIET]);
   if (!zip || !bandPostcodeResolved || !city) {
     fouten.push(['bwZip', 'Vul een geldige postcode in. De plaats wordt dan automatisch ingevuld']);
   }
@@ -1778,6 +1781,7 @@ async function saveBandWie() {
     niveau
   }).eq('id', id).select('id'));
   if (error) {
+    if (error.hint === 'TT-779-naam') { showFieldErrors([['bwNaam', error.message]]); return; }
     logCaught('saveBandWie', error);
     showToast(friendlyErrorMessage(error, 'de bandgegevens opslaan'));
     return;
