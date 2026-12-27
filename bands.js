@@ -795,7 +795,7 @@ async function mijnBandsHalen(wie, mid) {
   if (!memberships?.length) return [];
   const bandIds = memberships.map(m => m.band_id);
   const { data: bands, error: bandFout } = await db.from('bands')
-    .select(`*, band_members(musician_id, role, status, founder_offer, musicians(weergavenaam, username)), band_wanted(instrument)`)
+    .select(`id, name, city, founder_id, avatar_url, band_members(musician_id, role, status, founder_offer, musicians(weergavenaam, username)), band_wanted(instrument)`)
     .in('id', bandIds).order('updated_at', { ascending: false });
   if (gebruikerId() !== wie) return null;
   if (bandFout) throw bandFout;
@@ -907,7 +907,7 @@ function bandSocialLink(soc, waarde) {
 async function bandUitTabellen(id) {
   const beeldVraag = beeldOphalen([], [id], true);
   const { data: b, error } = await db.from('bands')
-    .select(`*, band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username)), band_wanted(instrument), band_covers(song_title, song_artist), band_invallers(instrument, created_at)`)
+    .select(`id, name, city, description, niveau, genres, soort, stand, instagram, tiktok, youtube, founder_id, contact_id, band_members(role, rollen, status, joined_at, founder_offer, musicians(id, weergavenaam, username)), band_wanted(instrument), band_covers(song_title, song_artist), band_invallers(instrument, created_at)`)
     .eq('id', id).maybeSingle();
   if (error) throw error;
   if (!b) return null;
@@ -1692,7 +1692,10 @@ function bbLedenVraag(bandId) {
     .eq('band_id', bandId));
 }
 Object.assign(TEGEL_HAAL, {
-  bandWie: () => bandTegelVraag('name, zip, city, city_source, description, niveau'),
+
+  bandWie: () => Promise.all([bandTegelVraag('name, city, city_source, description, niveau'),
+    db.rpc('tt_band_postcode', { p_band: bewerkBandId })])
+    .then(([r, p]) => ({ data: r.data ? { ...r.data, zip: p.data } : null, error: r.error || p.error })),
 
   bandBezetting: () => {
     const leden = bbLedenVraag(bewerkBandId);

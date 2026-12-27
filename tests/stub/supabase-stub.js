@@ -87,6 +87,13 @@
       tt_weergavenamen(p) { return TT_STUB.weergavenamen(p); },
       // TT-454: de eigen voor- en achternaam, zoals de databasefunctie tt_mijn_naam().
       tt_mijn_naam() { return TT_STUB.mijnNaam(); },
+      // TT-785: wat alleen van jezelf is, en de postcode van je eigen band. De tabellen weigeren die kolommen (dichteKolom()).
+      tt_mijn_gegevens() { return TT_STUB.mijnGegevens(); },
+      tt_band_postcode(p) {
+        const ik = (typeof myMusicianId !== 'undefined' && myMusicianId) || 'm1';
+        const b = (TT_STUB.data.bands || []).find(x => x.id === p.p_band && x.founder_id === ik);
+        return (b && b.zip) || null;
+      },
       // TT-394: de korte link. Zoals de database: elke soort en id krijgt de eerste keer een code, daarna
       // dezelfde; openen geeft soort en id, een onbekende code geen rij.
       tt_deellink(p) { return TT_STUB.deelCode(p.p_soort, p.p_id); },
@@ -309,6 +316,16 @@
       const m = lijst.find(r => r.user_id === uid) || lijst[0];
       return m ? [{ fname: m.fname || null, lname: m.lname || null }] : [];
     },
+    mijnGegevens() {
+      const uid = TT_STUB.session && TT_STUB.session.user && TT_STUB.session.user.id;
+      const lijst = TT_STUB.data.musicians || [];
+      const m = uid ? lijst.find(r => r.user_id === uid) : lijst[0]; // een blok zonder sessie: de eerste, zoals mijnNaam()
+      if (!m) return null;
+      const uit = {};
+      ['zip', 'email_digest_frequency', 'oproepen_melden', 'profile_complete', 'email_bevestigd_op', 'wacht_op_bevestiging']
+        .forEach(k => { uit[k] = m[k] === undefined ? null : m[k]; });
+      return uit;
+    },
     reset() {
       this.calls = []; this.errors = {}; this.rpcErrors = {}; this.signMis = [];
       this.updateUserResult = null; this.updateUserError = null; this.refreshUser = null; this.userNu = null;
@@ -334,6 +351,25 @@
     return null;
   }
 
+  // TT-785 (en TT-454, TT-180): kolommen die een ingelogd lid niet uit de tabel mag lezen,
+  // ook niet van zichzelf, en ook niet via een andere tabel: "bands(name, zip)". "*" vraagt ze ook.
+  const DICHT = {
+    musicians: ['fname', 'lname', 'birth_date', 'zip', 'latitude', 'longitude', 'email_digest_frequency', 'email_theme', 'email_bevestigd_op', 'oproepen_melden'],
+    bands: ['zip', 'latitude', 'longitude']
+  };
+  function dichteKolom(table, columns) {
+    let rest = String(columns || ''), fout = null;
+    const kijk = (t, lijst) => {
+      const k = lijst.split(',').map(x => x.trim().split(':').pop());
+      const mis = (DICHT[t] || []).find(d => k.includes(d) || k.includes('*'));
+      if (mis && !fout) fout = { code: '42501', message: 'permission denied for table ' + t, details: mis, hint: null };
+    };
+    const groep = /([a-z_]+)(?:![a-z_]+)?\(([^()]*)\)/;
+    for (let m; (m = groep.exec(rest));) { kijk(m[1], m[2]); rest = rest.replace(m[0], ''); }
+    kijk(table, rest);
+    return fout;
+  }
+
   class Query {
     constructor(table) {
       this.table = table;
@@ -345,7 +381,7 @@
       this.limitN = null;
     }
     // TT-556: { count: 'exact', head: true } geeft het aantal en geen rijen, zoals Supabase.
-    select(cols, opts) { this.columns = cols || '*'; if (opts && opts.count) { this.telMode = true; this.kopMode = !!opts.head; } return this; }
+    select(cols, opts) { this.columns = cols || '*'; this.gelezen = true; if (opts && opts.count) { this.telMode = true; this.kopMode = !!opts.head; } return this; }
     insert(rows) { this.op = 'insert'; this.payload = rows; return this; }
     update(vals) { this.op = 'update'; this.payload = vals; return this; }
     upsert(rows, opts) { this.op = 'upsert'; this.payload = rows; this.conflict = opts && opts.onConflict; return this; }
@@ -393,16 +429,31 @@
       return rows;
     }
 
+    // TT-785: op een afgesloten kolom filteren of sorteren weigert de database ook.
+    dichtFilter() {
+      const dicht = DICHT[this.table] || [];
+      const k = this.filters.map(f => f.c).concat(this.orderBy ? [this.orderBy.c] : []).find(c => dicht.includes(c));
+      return k ? { code: '42501', message: 'permission denied for table ' + this.table, details: k, hint: null } : null;
+    }
+    // TT-785: van een band alleen de gevraagde kolommen (en het id), zoals de database; zo valt een vergeten kolom op.
+    alleenGevraagd(rijen) {
+      if (this.table !== 'bands' || !this.gelezen || !this.columns.trim() || this.columns.trim() === '*') return rijen;
+      let rest = this.columns;
+      while (/\([^()]*\)/.test(rest)) rest = rest.replace(/\([^()]*\)/g, '');
+      const wil = ['id', ...rest.split(',').map(x => x.trim().split(':')[0].split('!')[0])]; // id altijd: blokken hangen er zelf de leden en nummers aan
+      return rijen.map(r => Object.fromEntries(wil.map(k => [k, r[k] === undefined ? null : r[k]])));
+    }
+
     _run() {
       TT_STUB.calls.push({
         kind: 'table', table: this.table, op: this.op,
         columns: this.columns, filters: clone(this.filters)
       });
-      const err = forcedError(this.table, this.columns);
+      const err = forcedError(this.table, this.columns) || (this.gelezen && dichteKolom(this.table, this.columns)) || this.dichtFilter();
       if (err) return { data: null, error: clone(err) };
 
       if (this.op === 'select') {
-        const rows = this._rows();
+        const rows = this.alleenGevraagd(this._rows());
         if (this.singleMode === 'single') {
           if (rows.length !== 1) {
             return { data: null, error: { code: 'PGRST116', message: 'geen of meerdere rijen', details: null, hint: null } };

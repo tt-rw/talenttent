@@ -1091,10 +1091,12 @@ const TEGEL_HAAL = {
 
 
   wieBenJe: () => Promise.all([
-    db.from('musicians').select('username, zip, city, city_source, bio, naam_tonen').eq('id', myMusicianId).single(),
+    db.from('musicians').select('username, city, city_source, bio, naam_tonen').eq('id', myMusicianId).single(),
     db.rpc('tt_get_my_birth_date'),
     db.rpc('tt_mijn_naam'),
-  ]).then(([rij, geboorte, naam]) => ({ data: { rij: rij.data, geboorte: geboorte.data, naam: naam.data }, error: rij.error })),
+    db.rpc('tt_mijn_gegevens'),
+  ]).then(([rij, geboorte, naam, eigen]) => ({
+    data: { rij: { ...rij.data, zip: eigen.data?.zip }, geboorte: geboorte.data, naam: naam.data }, error: rij.error || eigen.error })),
   watSpeelJe: () => vraagNu(db.from('musicians')
     .select('musician_instruments(instrument, niveau), musician_genres(genre)').eq('id', myMusicianId).single()),
   jeSetlist: () => vraagNu(db.from('musicians')

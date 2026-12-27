@@ -380,11 +380,16 @@ async function laadInstellingen() {
   if (!mid) return;
   try {
 
-    const { data, error } = await db.from('musicians').select('stand, weergavenaam, username, email_digest_frequency').eq('id', mid).single();
+
+    const [{ data, error }, eigen] = await Promise.all([
+      db.from('musicians').select('stand, weergavenaam, username').eq('id', mid).single(),
+      db.rpc('tt_mijn_gegevens')]);
     if (gebruikerId() !== wie) return;
     if (error) throw error;
     if (STANDEN.some(x => x.waarde === data.stand)) myStand = data.stand;
-    instellingenDigest = { mid, waarde: data.email_digest_frequency || 'weekly' };
+
+    if (eigen.error) logCaught('laadInstellingen', eigen.error);
+    else instellingenDigest = { mid, waarde: eigen.data?.email_digest_frequency || 'weekly' };
 
 
     if (regel) regel.textContent = `permanent verwijderen van ${displayNameOf(data)}`;

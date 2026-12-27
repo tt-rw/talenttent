@@ -131,9 +131,9 @@ function ttInlogNakijken() {
 
 
 const TT_OPNIEUW_BIJ_HAPER = new Set([
-  'tt_al_gemeld', 'tt_band_oproep', 'tt_beeld', 'tt_check_username_available',
+  'tt_al_gemeld', 'tt_band_oproep', 'tt_band_postcode', 'tt_beeld', 'tt_check_username_available',
   'tt_deellink_open', 'tt_get_bands_public', 'tt_get_musicians_lijst',
-  'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mijn_naam',
+  'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mijn_gegevens', 'tt_mijn_naam',
   'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties',
   'tt_prikbord', 'tt_profiel_bands', 'tt_profiel_stand', 'tt_resolve_search_origin',
   'tt_search_bands_anon', 'tt_search_bands_for_musician', 'tt_search_musicians',
@@ -525,9 +525,7 @@ async function emailWachtOpBevestiging() {
   if (!currentUser) return null;
   if (emailBevestigdVoor === currentUser.id) return null;
   const user = currentUser.id;
-  const { data, error } = await db.from('musicians')
-    .select('profile_complete, email_bevestigd_op, wacht_op_bevestiging')
-    .eq('user_id', user).maybeSingle();
+  const { data, error } = await db.rpc('tt_mijn_gegevens');
   if (gebruikerId() !== user) return null;
   if (error) { logCaught('emailWachtOpBevestiging', error); return null; }
   if (!data || data.profile_complete || data.email_bevestigd_op) {
@@ -1212,11 +1210,13 @@ async function openSearchPrefsModal() {
 
 
 
-    const musicianRes = await db.from('musicians')
-      .select('email_digest_frequency, oproepen_melden').eq('id', mid).single();
-    if (musicianRes.error) throw musicianRes.error;
-    if (volg === meldingenVolg) pbOproepenTonen(musicianRes.data?.oproepen_melden !== false);
-    const waarde = musicianRes.data?.email_digest_frequency || 'weekly';
+
+
+
+    const { data, error } = await db.rpc('tt_mijn_gegevens');
+    if (error || !data) throw error || new Error('geen profiel');
+    if (volg === meldingenVolg) pbOproepenTonen(data.oproepen_melden !== false);
+    const waarde = data.email_digest_frequency || 'weekly';
     instellingenDigest = { mid, waarde };
     if (volg === meldingenVolg && !meldingenGetikt) selectDigestFrequency(waarde);
   } catch (e) {

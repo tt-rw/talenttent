@@ -25862,9 +25862,9 @@ def blok_tt447_haper():
     print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
-        "tt_al_gemeld", "tt_band_oproep", "tt_beeld", "tt_check_username_available",
+        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available",
         "tt_deellink_open", "tt_get_bands_public", "tt_get_musicians_lijst",
-        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_naam",
+        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
         "tt_prikbord", "tt_profiel_bands", "tt_profiel_stand", "tt_resolve_search_origin",
         "tt_search_bands_anon", "tt_search_bands_for_musician", "tt_search_musicians",
@@ -27107,6 +27107,105 @@ def blok_tt786_echte_bibliotheek():
     check("TT-786: geen JS-fouten in blok 208", not fouten, "; ".join(fouten)[:600])
 
 
+def blok_tt785_postcode():
+    # Blok 209 — TT-785 (projectplan niveau 1, eis 15.3.1; besluit Ronald 27-12-2026: "ja en ja"): je postcode, je ligging en je
+    # mailkeuze vraagt alleen jijzelf op, de postcode van een band alleen de beheerder. De stub weigert die kolommen
+    # in elk blok (dichteKolom), zoals de database na het slot; hier ook: staat alles er, en is een storing nooit een leeg vak.
+    print("\nBlok 209 — TT-785: de postcode van een ander is niet op te vragen")
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    dicht = r"\b(zip|latitude|longitude|email_digest_frequency|email_theme|email_bevestigd_op|oproepen_melden)\b"
+    mis = []
+    for f in sorted(x for x in os.listdir(ROOT) if x.endswith(".js") and x != "supabase.js"):
+        t = open(os.path.join(ROOT, f), encoding="utf-8").read()
+        for m in re.finditer(r"\.select\(\s*(`[^`]*`|'[^']*'|\"[^\"]*\")", t):
+            tabel = re.findall(r"\.from\('([a-z_]+)'\)", t[max(0, m.start() - 160):m.start()])
+            tabel = tabel[-1] if tabel else "?"
+            if re.search(dicht, m[1]) or ("*" in m[1] and tabel not in ("prikbord_zoek", "musician_saved_search")):
+                mis.append(f"{f}: {tabel} {m[1][:60]}")
+    check("TT-785: geen enkele leesvraag van de app noemt een afgesloten kolom of alle kolommen van een profiel of band", not mis, j(mis))
+
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten = []
+    data = r"""
+    { const S = window.TT_STUB;
+      S.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
+      const m = (id, u, naam, zip) => ({ id, user_id: u, fname: naam, lname: '', weergavenaam: naam, username: naam.toLowerCase(), city: 'Delft', zip, city_source: 'pdok', bio: '', avatar_url: null,
+        profile_complete: true, naam_tonen: 'echt', stand: 'actief', email_digest_frequency: 'off', oproepen_melden: false, musician_songs: [], musician_instruments: [{ instrument: 'Drums', niveau: 3 }], musician_genres: [{ genre: 'Rock' }], musician_media: [] });
+      S.data.musicians = [m('m2', 'u2', 'Rafaela', '9999'), m('m1', 'u1', 'Ronald', '2611')];
+      S.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }, { postcode: '2622', city: 'Delft', alternatieve_schrijfwijzen: null }];
+      S.rpcResults.tt_get_my_birth_date = '1990-01-01';
+      const lid = { band_id: 'b9', musician_id: 'm1', role: 'Oprichter', rollen: ['Drums'], status: 'bevestigd', founder_offer: false, musicians: { id: 'm1', weergavenaam: 'Ronald', username: 'ronald' } };
+      S.data.band_members = [lid];
+      S.data.bands = [{ id: 'b9', name: 'Van Delft', city: 'Delft', zip: '2622', city_source: 'pdok', description: 'Wij spelen rock.', genres: ['Rock'], niveau: 3, soort: 'beide', founder_id: 'm1', contact_id: 'm1', stand: 'actief', avatar_url: null,
+        instagram: 'vandelft', tiktok: null, youtube: null, band_members: [lid], band_wanted: [{ instrument: 'Basgitaar' }], band_covers: [{ song_title: 'Zombie', song_artist: 'The Cranberries' }], band_invallers: [] }];
+    }
+    """
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        pg = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js + data))
+        for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/itunes.apple.com/**", "**/*.supabase.co/**"):
+            pg.route(pat, lambda r: r.abort())
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(1500)
+        u = pg.evaluate(r"""async () => {
+          const S = window.TT_STUB, $ = id => document.getElementById(id), w = (ms = 250) => new Promise(r => setTimeout(r, ms)), u = {};
+          const waarde = id => $(id).value;
+          // De stub weigert zoals de database; anders bewijst de rest niets.
+          const vraag = async (t, k) => ((await db.from(t).select(k)).error || {}).code || 'open';
+          u.stub = [await vraag('musicians', 'id, zip'), await vraag('musicians', '*'), await vraag('bands', 'zip'), await vraag('bands', '*, band_members(role)'),
+            await vraag('band_members', 'role, bands(name, zip)'), ((await db.from('musicians').select('id').eq('zip', '9999')).error || {}).code, ((await db.from('bands').select('id').order('latitude')).error || {}).code,
+            await vraag('musicians', 'id, city'), await vraag('band_members', 'band_id, bands(name, city)')];
+          u.ander = (await db.rpc('tt_band_postcode', { p_band: 'bestaat-niet' })).data;
+
+          showView('profieltegels'); await w(); openTegelScreen('wieBenJe'); await w(400);
+          u.wie = [waarde('wbjZip'), waarde('wbjCity')];
+          $('wbjZip').value = '2622'; onWbjPostcodeInput('2622'); await w(600); await saveWieBenJe(); await w(300);
+          u.wieNa = S.data.musicians.find(m => m.id === 'm1').zip;
+          // Een storing bij alleen de postcode: de foutstaat, geen leeg vak dat je kunt opslaan.
+          S.rpcErrors.tt_mijn_gegevens = { code: '500', message: 'kapot' }; tegelVoorraadWissen();
+          showView('profieltegels'); await w(); openTegelScreen('wieBenJe'); await w(400);
+          u.wieStoring = /lukt nu niet|Opnieuw/.test($('wieBenJeScreen').innerText);
+
+          // Instellingen: de naam staat er ook als de mailkeuze niet komt; Meldingen vraagt hem dan zelf.
+          instellingenDigest = { mid: null, waarde: null };
+          await laadInstellingen(); u.regel = $('accountVerwijderRegel').textContent; u.nietGeraden = instellingenDigest.mid;
+          delete S.rpcErrors.tt_mijn_gegevens;
+          const kies = () => (document.querySelector('#digestFrequencyControl .segmented-btn.selected') || { dataset: {} }).dataset.mode;
+          await openSearchPrefsModal(); await w(); u.mail = [kies(), instellingenDigest.waarde]; closeSearchPrefsModal();
+          await laadInstellingen(); u.mail2 = instellingenDigest.waarde;
+
+          showView('bands'); await w(400); u.band = [...document.querySelectorAll('#myBandsList .mijn-band')].map(e => e.innerText.replace(/\s+/g, ' ').trim());
+          await openBandScherm('b9'); await w(400); u.bandPagina = document.querySelector('.app-view.active').innerText.replace(/\s+/g, ' ');
+          openBandTegels('b9'); await w(300); openTegelScreen('bandWie'); await w(400);
+          u.bw = [waarde('bwNaam'), waarde('bwZip'), waarde('bwCity'), waarde('bwBio')];
+          S.rpcErrors.tt_band_postcode = { code: '500', message: 'kapot' }; tegelVoorraadWissen();
+          openBandTegels('b9'); await w(300); openTegelScreen('bandWie'); await w(400);
+          u.bwStoring = /lukt nu niet|Opnieuw/.test($('bandWieScreen').innerText);
+          delete S.rpcErrors.tt_band_postcode;
+          u.geweigerd = S.calls.filter(c => c.kind === 'table' && c.op === 'select' && /\bzip\b|email_digest/.test(c.columns)).length;
+          emailBevestigdVoor = null; u.bevestigd = await emailWachtOpBevestiging();
+          Object.assign(S.data.musicians[1], { profile_complete: false, wacht_op_bevestiging: true, email_bevestigd_op: null });
+          emailBevestigdVoor = null; u.wacht = await emailWachtOpBevestiging();
+          return u;
+        }""")
+        browser.close()
+    httpd.shutdown()
+    check("TT-785: de testdatabase weigert de afgesloten kolommen, ook via een andere tabel, en de gewone niet",
+          u["stub"] == ["42501"] * 7 + ["open"] * 2 and u["ander"] is None, j([u["stub"], u["ander"]]))
+    check("TT-785: Wie ben je toont je eigen postcode en plaats, en bewaart een nieuwe", u["wie"] == ["2611", "Delft"] and u["wieNa"] == "2622", j([u["wie"], u["wieNa"]]))
+    check("TT-785: komt de postcode niet, dan de foutstaat en geen leeg vak (jijzelf en je band)", u["wieStoring"] and u["bwStoring"], j([u["wieStoring"], u["bwStoring"]]))
+    check("TT-785: Instellingen toont je naam ook zonder mailkeuze, en raadt de mailkeuze niet", u["regel"].endswith("Ronald") and u["nietGeraden"] is None, j([u["regel"], u["nietGeraden"]]))
+    check("TT-785: Meldingen toont jouw keuze voor de mail", u["mail"] == ["off", "off"] and u["mail2"] == "off", j([u["mail"], u["mail2"]]))
+    check("TT-785: Mijn Bands en de bandpagina tonen alles zoals voorheen", len(u["band"]) == 1 and all(x in u["band"][0] for x in ("Van Delft", "Delft", "basgitaar"))
+          and all(x in u["bandPagina"] for x in ("Van Delft", "Delft", "Wij spelen rock.", "Rock", "Zombie", "Bandprofiel bewerken", "Volg ons")), j([u["band"], u["bandPagina"]]))
+    check("TT-785: Wie zijn we toont de postcode van je band", u["bw"] == ["Van Delft", "2622", "Delft", "Wij spelen rock."], j(u["bw"]))
+    check("TT-785: wie zijn e-mailadres bevestigde mag verder, wie nog wacht krijgt de zin", u["bevestigd"] is None and u["wacht"] == "wacht", j([u["bevestigd"], u["wacht"]]))
+    check("TT-785: geen scherm vroeg een afgesloten kolom aan de tabel (alleen de proef hierboven)", u["geweigerd"] == 3, str(u["geweigerd"]))
+    check("Blok 209: geen JS-fout", not fouten, "; ".join(fouten)[:400])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27213,6 +27312,7 @@ BLOKKEN = [
     blok_tt783_formulieren,
     blok_tt786_uitloggen,
     blok_tt786_echte_bibliotheek,
+    blok_tt785_postcode,
 ]
 
 
