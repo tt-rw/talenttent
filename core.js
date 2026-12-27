@@ -71,9 +71,49 @@ async function ttFetchJwtHerhaling(input, init) {
   if (antwoord.ok) return antwoord;
   let tekst = '';
   try { tekst = await antwoord.clone().text(); } catch (e) { return antwoord; }
+  if (/"TT401"/.test(tekst)) return ttInlogGeweigerd(antwoord, input, init);
   if (!/issued at future/i.test(tekst)) return antwoord;
   await new Promise(klaar => setTimeout(klaar, TT_HERHAAL_NA_MS));
   return fetch(input, init);
+}
+
+
+
+
+
+
+
+
+async function ttInlogGeweigerd(antwoord, input, init) {
+  if (!db || !currentUser) return antwoord;
+
+
+  const { data } = await db.auth.getSession().catch(() => ({ data: null }));
+  const bewijs = data && data.session && data.session.access_token;
+  const van = ttKop(init, 'Authorization').replace(/^Bearer /, '');
+  if (bewijs && van && bewijs !== van) {
+    const koppen = new Headers(init.headers);
+    koppen.set('Authorization', 'Bearer ' + bewijs);
+    return fetch(input, Object.assign({}, init, { headers: koppen }));
+  }
+  await ttInlogNakijken();
+  return antwoord;
+}
+let ttInlogVraag = null;
+function ttInlogNakijken() {
+  if (!ttInlogVraag) {
+    ttInlogVraag = (async () => {
+      const { data, error } = await db.auth.getUser();
+      const lid = data && data.user;
+
+
+      const dicht = lid ? new Date(lid.banned_until || 0) > new Date() : !!error && ['user_not_found', 'user_banned'].includes(error.code);
+      if (dicht && currentUser) await db.auth.signOut({ scope: 'local' });
+      else if (lid) logAppError('De database kent deze inlog niet, Supabase wel', 'ttInlogNakijken');
+    })().catch(() => { })
+      .finally(() => { ttInlogVraag = null; });
+  }
+  return ttInlogVraag;
 }
 
 
@@ -359,6 +399,7 @@ function logAppError(message, source, stack, buitenTeller) {
 function logCaught(source, e) {
   const message = (e && e.message) ? e.message : String(e);
   console.error(source + ':', e);
+  if (/^Session not found/.test(message)) return;
   logAppError(message, source, (e && e.stack) ? e.stack : null);
 }
 
@@ -690,6 +731,8 @@ async function appInit() {
         if (huidigeView !== 'reset') showView('reset');
       } else if (event === 'SIGNED_IN' && session?.user) {
         const isNewLogin = session.user.id !== lastSignedInUserId;
+        if (uitlogTik && !isNewLogin) return;
+        uitlogTik = false;
         currentUser = session.user;
         if (isNewLogin) {
           lastSignedInUserId = session.user.id;
@@ -698,7 +741,10 @@ async function appInit() {
       } else if (event === 'SIGNED_OUT') {
         currentUser = null;
         lastSignedInUserId = null;
-        onUserLoggedOut();
+
+
+        if (uitlogTik) uitlogTik = false;
+        else onUserLoggedOut();
       } else if (event === 'USER_UPDATED' && session?.user) {
 
 
@@ -929,6 +975,7 @@ function onUserLoggedOut() {
   myMusicianIdVraag = null;
   emailBevestigdVoor = null;
   myOwnCity = null;
+  fotoLinksWissen();
   instellingenDigest = { mid: null, waarde: null };
   instellingenNaam = { mid: null, naam: '' };
   tegelVoorraadWissen();
@@ -961,6 +1008,46 @@ function onUserLoggedOut() {
   const ongelezen = document.getElementById('unreadBadgeBottom');
   if (ongelezen) ongelezen.style.display = 'none';
   showView('landing');
+  schermenLeegmaken();
+}
+
+
+
+
+
+const UITLOG_LEEG = ['myProfileContent', 'profielSchermContent', 'profielSchermActie', 'tegelsWrap',
+  'messagesThreadName', 'messagesThreadList', 'zoekRolMelding', 'meldDoelNaam', 'confirmMessage',
+  'accountVerwijderRegel', 'igHuidigEmail', 'emailBevestigBanner', 'bandInvitesBanner'];
+
+function inlogOpslagNaam() { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; }
+function inlogVanToestelWissen() {
+  try { ['', '-user', '-code-verifier'].forEach(deel => localStorage.removeItem(inlogOpslagNaam() + deel)); }
+  catch (e) { }
+}
+function vakLeegmaken(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = '';
+  Object.keys(el.dataset).forEach(k => { delete el.dataset[k]; });
+}
+function schermenLeegmaken() {
+
+  document.querySelectorAll('.modal-overlay.visible').forEach(el => el.classList.remove('visible'));
+  syncModalScrollLock();
+  UITLOG_LEEG.forEach(vakLeegmaken);
+  tegelsLeegmaken();
+  document.getElementById('messagesReplyInput').value = '';
+
+  profielSchermVolgnr++;
+  mijnBandsStaat = '';
+  gesprek = { id: null, mid: null, berichten: [], meer: false, bezig: false };
+  gesprekKlaar = null;
+  zoekRolBand = null;
+  document.getElementById('zoekRolMelding').hidden = true;
+  accountBands = [];
+  bandDeelGegevens = null;
+  bevestigPeilStoppen();
+  confirmCallback = null; confirmCancelCallback = null;
 }
 
 
@@ -1775,7 +1862,7 @@ let landingBeginTijd = typeof window.ttLandingBegin === 'number' ? window.ttLand
 
 
 let landingWacht = (() => {
-  try { return !!localStorage.getItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'); }
+  try { return !!localStorage.getItem(inlogOpslagNaam()); }
   catch (e) { return false; }
 })();
 

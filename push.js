@@ -123,7 +123,7 @@ async function ttSeintjeUitzetten() {
     const sub = await ttPushApi.abonnement();
     if (sub) {
       const { error } = await db.rpc('tt_push_uitzetten', { p_endpoint: sub.endpoint });
-      if (error) throw error;
+      if (error && error.code !== 'TT401') throw error;
       await sub.unsubscribe();
     }
     return true;

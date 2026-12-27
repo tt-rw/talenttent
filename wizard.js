@@ -371,6 +371,7 @@ async function zetStatus(stand) {
 async function laadInstellingen() {
   const blok = document.getElementById('instellingenProfielBlok');
   if (!blok) return;
+  const wie = gebruikerId();
   const mid = await getMyMusicianId();
   blok.style.display = mid ? '' : 'none';
 
@@ -380,6 +381,7 @@ async function laadInstellingen() {
   try {
 
     const { data, error } = await db.from('musicians').select('stand, weergavenaam, username, email_digest_frequency').eq('id', mid).single();
+    if (gebruikerId() !== wie) return;
     if (error) throw error;
     if (STANDEN.some(x => x.waarde === data.stand)) myStand = data.stand;
     instellingenDigest = { mid, waarde: data.email_digest_frequency || 'weekly' };

@@ -1173,6 +1173,34 @@ function tegelLadenFout(id, fout, actie) {
 
 
 
+const TEGEL_LEEG = ['wbjNaamVoorbeeld', 'wbjCityAc', 'jstArtistAc', 'jstSongsList',
+  'mhAvatarPreview', 'mhMediaGrid', 'bandTegelsWrap', 'bandBeheerBlok', 'bwCityAc', 'bbLeden', 'bbRollenVeld', 'bbUitgenodigd',
+  'bbOpen', 'bbInvallers', 'bbContactKeuze', 'bbContactMenu', 'bmzNummers',
+  'bcArtistAc', 'bcCoversLijst', 'bmFotoPreview', 'bmMediaGrid'];
+function tegelsLeegmaken() {
+  const view = document.getElementById('view-profieltegels');
+  TEGEL_LEEG.forEach(vakLeegmaken);
+  view.querySelectorAll('.picker-badge').forEach(el => el.remove());
+  view.querySelectorAll('.band-naam-regel, #bbContactVeld .wheel-field-label').forEach(el => { el.textContent = ''; });
+  view.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea').forEach(el => { el.value = ''; });
+  tegelRegelsVraag++; bandTegelRegelsVraag++; tegelOpenVolg++;
+  tegelRegels = { mid: null, regels: {} };
+  bandTegelRegels = { id: null, regels: {} };
+  bandTegelData = { id: null, data: null };
+  bewerkBandNaam = ''; bewerkBandStad = '';
+  wbjSnapshot = null; wbjGeboorteBijOpenen = '';
+  wspSnapshot = null; wspState = { instruments: [], instrumentLevels: {}, genres: [] };
+  jstSnapshot = null; jstSongs = [];
+  mhSnapshot = null; mhAvatarUrl = mhAvatarBron = mhAvatarKader = null; mhMediaFiles = []; mhMediaLinks = [];
+  bwSnapshot = null;
+  bbSnapshot = null; bbLeden = []; bbUitgenodigd = []; bbRollenBewerkt = {}; bbWanted = []; bbInvallers = []; bbInvalLijst = [];
+  bbContact = ''; bbBeheerderId = null;
+  bmzSnapshot = null; bmzGenres = []; bmzNummers = []; bcCovers = [];
+  bmSnapshot = null; bmFotoUrl = bmFotoBron = bmFotoKader = null; bmOrigineel = []; bmMediaFiles = []; bmMediaLinks = [];
+}
+
+
+
 
 
 

@@ -8992,8 +8992,8 @@ window.TT_STUB.fnAntwoord = {};
                      and "const bron = eerste || wazigBron(fotoWazig) || WAZIG_ALGEMEEN;" in bron105["utils.js"])
         _kaal105 = [x for x in _kaal105 if not (_wazig105 and x.endswith("${bron}") and x.startswith('<img class="foto-wazig'))]
         check("afgeschermd: geen <img> of <video> met een eigen bron buiten fotoBronAttr", not _kaal105, str(_kaal105)[:300])
-        check("afgeschermd: signOut wist de links vóór het uitloggen",
-              re.search(r"async function signOut\(\) \{[^}]*fotoLinksWissen\(\);", bron105["auth.js"]) is not None, "auth.js")
+        check("afgeschermd: uitloggen wist de links, op elke manier waarop het gebeurt (TT-786)",
+              re.search(r"function onUserLoggedOut\(\) \{.*?fotoLinksWissen\(\);.*?\n\}", open(os.path.join(ROOT, "core.js"), encoding="utf-8").read().replace("\r", ""), re.S) is not None, "core.js")
         check("geen paginafouten in blok 105", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
 
@@ -26815,6 +26815,298 @@ def blok_tt783_formulieren():
     check("Blok 206: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt786_uitloggen():
+    # Blok 207 — TT-786 (projectplan niveau 1, akkoord Ronald 26-12-2026; eisen 7.4.1, 7.4.2 en 14.3.1).
+    # Na uitloggen staat niets van de vorige gebruiker meer in de pagina, in een veld, in het geheugen of in de
+    # opslag van de browser: elk scherm van blok 100 en elke tegel, telkens inloggen, openen, uitloggen, zoeken.
+    # Daarna: een inlog die de database niet meer kent (TT401) brengt je op de startpagina, zonder regel in het
+    # foutenlog; kent Supabase hem nog wel, dan blijf je ingelogd en staat het in het foutenlog.
+    print("\nBlok 207 — TT-786: uitloggen laat niets achter, en een oude inlog werkt niet meer")
+    stub_js = open(STUB, encoding="utf-8").read()
+    regel = next(r for r in XSS_INIT.splitlines() if r.strip().startswith("const P = f =>"))
+    init = XSS_INIT.replace(regel, '  const P = f => "MERK[" + f + "]";').replace("test@talenttent.org", "MERKmail@talenttent.org")
+    init += "\nwindow.TT_STUB.rpcResults.tt_get_my_birth_date = '1987-03-04';\nwindow.TT_STUB.rpcResults.tt_mijn_naam = [{ fname: 'MERK[fname]', lname: 'MERK[lname]' }];\n"
+    namen = set()
+    for f in sorted(os.listdir(ROOT)):
+        if f.endswith(".js") and f not in ("supabase.js", "sw.js"):
+            namen.update(re.findall(r"^(?:let|const|var) ([A-Za-z_$][\w$]*)", open(os.path.join(ROOT, f), encoding="utf-8").read(), re.M))
+    zoek = r"""(namen) => {
+      const uit = [];
+      const plek = e => { while (e && !e.id) e = e.parentElement; return e ? e.id : '?'; };
+      const raak = s => /MERK\[|MERKmail|1987-03-04|04-03-1987/.test(String(s || ''));
+      for (const e of document.querySelectorAll('body *')) {
+        if (e.tagName === 'SCRIPT') continue;
+        if ([...e.childNodes].some(n => n.nodeType === 3 && raak(n.data))) uit.push('tekst ' + plek(e));
+        if ([...e.attributes].some(a => raak(a.value))) uit.push('kenmerk ' + plek(e));
+        if (typeof e.value === 'string' && raak(e.value)) uit.push('veld ' + plek(e));
+      }
+      for (const n of namen) {
+        let w, s = '';
+        try { w = (0, eval)(n); s = JSON.stringify(w instanceof Map || w instanceof Set ? [...w] : w); } catch (x) { continue; }
+        if (n !== 'db' && raak(s)) uit.push('geheugen ' + n);
+      }
+      for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) if (raak(st.getItem(st.key(i)))) uit.push('opslag ' + st.key(i));
+      return [...new Set(uit)];
+    }"""
+    even = "await new Promise(r => setTimeout(r, 450));"
+    stappen = [(n, js) for n, js in XSS_STAPPEN if "iTunes" not in n and n not in ("wie is het geworden", "oproep aanpassen")]
+    stappen += [(f"tegel {t}", f"await getMyMusicianId(); await editMyProfile(); {even} openTegelScreen('{t}'); {even}")
+                for t in ("wieBenJe", "watSpeelJe", "jeSetlist", "mediahoek")]
+    stappen += [(f"bandtegel {t}", f"await getMyMusicianId(); openBandTegels('b1'); {even} openTegelScreen('{t}'); {even}")
+                for t in ("bandWie", "bandBezetting", "bandMuziek", "bandMedia")]
+    stappen += [
+        ("e-mailadres bevestigen", "TT_STUB.data.musicians[0].wacht_op_bevestiging = true; await renderEmailBevestigBanner();"),
+        ("uitnodiging voor een band", "TT_STUB.data.band_members.push({ band_id: 'b1', musician_id: 'm1', status: 'aangevraagd', bands: { name: 'MERK[uitnodiging]', city: 'Delft' } }); await loadBandInvites('m1');"),
+        ("half getypt bericht", "showView('messages'); await openConversation('m2', 'MERK[naam]', null); document.getElementById('messagesReplyInput').value = 'MERK[half]';"),
+        ("band aanmaken", "showView('bands'); await showCreateBandForm(); document.getElementById('bandName').value = 'MERK[bandnaam]';"),
+        ("instellingen", "showView('instellingen'); await laadInstellingen();"),
+    ]
+    inloggen = "async () => { TT_STUB.session = { user: { id: 'u1', email: 'MERKmail@talenttent.org' } }; TT_STUB.authCallback('SIGNED_IN', TT_STUB.session); }"
+    neem = r"""() => { const v = document.querySelector('.app-view.active'); const z = e => e.offsetParent !== null;
+      return JSON.stringify([v.id, v.innerText, [...v.querySelectorAll('input, textarea, select')].filter(z).map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]),
+        [...v.querySelectorAll('[onclick], button')].filter(z).map(e => e.getAttribute('onclick'))]); }"""
+    rest, stil, stapfout, fouten, anders, u = {}, [], [], [], [], {}
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+        ctx.route("https://**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        body = "window.__MODUS = 'weergavenaam';\n" + stub_js + "\n" + init
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(900)
+        for naam, js in stappen:
+            try:
+                pg.evaluate("async () => {" + js + "}")
+            except Exception as e:
+                stapfout.append(f"{naam}: {str(e).splitlines()[0][:120]}")
+            pg.wait_for_timeout(250)
+            if not pg.evaluate(zoek, sorted(namen)):
+                stil.append(naam)
+            pg.evaluate("async () => { await signOut(); }")
+            pg.wait_for_timeout(500)
+            over = pg.evaluate(zoek, sorted(namen))
+            if over or pg.evaluate("huidigeView") != "landing":
+                rest[naam] = over[:6]
+            pg.evaluate(inloggen)
+            pg.wait_for_timeout(400)
+        # Audit 27-12-2026: een antwoord dat pas na het uitloggen binnenkomt, vult niets en opent geen venster.
+        pg.evaluate("""() => { const rpc = db.rpc.bind(db); db.rpc = (...x) => { const q = rpc(...x), t = q.then.bind(q); q.then = (a, c) => new Promise(r => setTimeout(r, 200)).then(() => t(a, c)); return q; }; }""")
+        for naam, js in (("mijn oproepen", "pbMijnLaden()"), ("mijn reacties", "pbReactiesLaden()"), ("melden", "openMeldModal('muzikant', 'm2', 'MERK[naam]')"),
+                         ("al gemeld", "(window.TT_STUB.rpcResults.tt_al_gemeld = true, openMeldModal('muzikant', 'm2', 'MERK[naam]'))")):
+            pg.evaluate("async () => { await configureSearchAccess(); " + js + "; await new Promise(r => setTimeout(r, 80)); await signOut(); await new Promise(r => setTimeout(r, 700)); }")
+            over = pg.evaluate(zoek, sorted(namen))
+            if over or pg.evaluate("!!document.querySelector('.modal-overlay.visible')"):
+                rest["traag " + naam] = over[:6] or ["venster open"]
+            pg.evaluate(inloggen)
+            pg.wait_for_timeout(700)
+        # Opnieuw inloggen: elke tegel staat er precies zoals de eerste keer.
+        for naam, js in [x for x in stappen if "tegel " in x[0]]:
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(600)
+            beeld = []
+            for keer in (1, 2):
+                pg.evaluate("async () => {" + js + "}")
+                pg.wait_for_timeout(250)
+                beeld.append(pg.evaluate(neem))
+                pg.evaluate("async () => { await signOut(); }")
+                pg.wait_for_timeout(250)
+                pg.evaluate(inloggen)
+                pg.wait_for_timeout(500)
+            if beeld[0] != beeld[1]:
+                anders.append(naam)
+        # Een inlog die niet meer bestaat.
+        pg.goto(f"http://127.0.0.1:{port}/index.html#myprofile", wait_until="load")
+        pg.wait_for_timeout(900)
+        u = pg.evaluate(r"""async () => {
+          const w = ms => new Promise(r => setTimeout(r, ms)); const S = window.TT_STUB, uit = {};
+          const echt = window.fetch, echtUser = db.auth.getUser, echtUit = db.auth.signOut; let gevraagd = 0;
+          const weiger = () => { window.fetch = async () => new Response('{"code":"TT401","details":null,"hint":null,"message":"Session not found"}', { status: 401, headers: { 'Content-Type': 'application/json' } }); };
+          const log = () => S.data.app_error_log.map(r => r.source);
+          // Supabase kent hem nog: ingelogd blijven, een regel in het foutenlog.
+          weiger(); db.auth.getUser = async () => { gevraagd++; await w(50); return { data: { user: currentUser }, error: null }; };
+          let n = log().length;
+          await Promise.all([1, 2, 3].map(() => ttFetchJwtHerhaling('https://x.supabase.co/rest/v1/a', {})));
+          uit.tegenspraak = { ingelogd: !!currentUser, view: huidigeView, gevraagd, log: log().slice(n) };
+          // Supabase kent hem ook niet meer: de startpagina, geen regel in het foutenlog.
+          gevraagd = 0; db.auth.getUser = async () => { gevraagd++; await w(50); S.session = null; S.authCallback('SIGNED_OUT', null); return { data: { user: null }, error: { name: 'AuthSessionMissingError' } }; };
+          n = log().length;
+          const antwoorden = await Promise.all([1, 2, 3].map(() => ttFetchJwtHerhaling('https://x.supabase.co/rest/v1/a', {})));
+          logCaught('proef', { message: 'Session not found', code: 'TT401' });
+          uit.weg = { ingelogd: !!currentUser, view: huidigeView, gevraagd, log: log().slice(n), status: antwoorden.map(a => a.status),
+            tekst: friendlyErrorMessage({ message: 'Session not found', code: 'TT401' }, 'je profiel laden') };
+          gevraagd = 0; await ttFetchJwtHerhaling('https://x.supabase.co/rest/v1/a', {}); uit.bezoeker = gevraagd;
+          window.fetch = echt; db.auth.getUser = echtUser;
+          // Tikken op Uitloggen: de melding van Supabase daarna haalt je niet terug naar de startpagina.
+          const inloggen = async () => { S.session = { user: { id: 'u1', email: 'a@talenttent.org' } }; S.authCallback('SIGNED_IN', S.session); await w(500); };
+          await inloggen();
+          db.auth.signOut = async () => { await w(150); S.session = null; S.authCallback('SIGNED_OUT', null); return { error: null }; };
+          const klaar = signOut(); await w(20); showView('search'); await klaar; await w(50); uit.verderGetikt = huidigeView;
+          // Lukt uitloggen bij Supabase niet, dan staat de inlog niet meer op het toestel.
+          await inloggen(); localStorage.setItem(inlogOpslagNaam(), '{"access_token":"x"}');
+          db.auth.signOut = async () => ({ error: { message: 'Failed to fetch' } }); await signOut();
+          uit.opslag = localStorage.getItem(inlogOpslagNaam());
+          await inloggen(); S.authCallback('SIGNED_OUT', null); uit.daarna = huidigeView; // de vlag van de tik blijft niet staan
+          db.auth.signOut = echtUit;
+          return uit; }""")
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    check(f"TT-786: alle {len(stappen)} schermen geopend zonder fout", not stapfout, "; ".join(stapfout)[:600])
+    check("TT-786: de meting vindt op elk scherm iets vóór het uitloggen (anders bewijst ze niets)", not stil, ", ".join(stil))
+    check("TT-786: na uitloggen staat de startpagina er en is niets van de vorige gebruiker te vinden (tekst, velden, geheugen, opslag)", not rest, j(rest))
+    check("TT-786: na opnieuw inloggen staat elke tegel er zoals de eerste keer", not anders, ", ".join(anders))
+    t = u.get("tegenspraak", {})
+    check("TT-786: kent alleen de database de inlog niet, dan blijf je ingelogd, met één navraag en één regel in het foutenlog",
+          t.get("ingelogd") and t.get("view") == "myprofile" and t.get("gevraagd") == 1 and t.get("log") == ["ttInlogNakijken"], j(t))
+    w = u.get("weg", {})
+    check("TT-786: bestaat de inlog echt niet meer, dan staat de startpagina er, met één navraag en zonder regel in het foutenlog",
+          w.get("ingelogd") is False and w.get("view") == "landing" and w.get("gevraagd") == 1 and w.get("log") == [] and w.get("status") == [401] * 3, j(w))
+    check("TT-786: de melding is die van een verlopen sessie", w.get("tekst") == "Je sessie is verlopen. Log opnieuw in en probeer het nog eens.", j(w))
+    check("TT-786: wie niet is ingelogd, vraagt niets na", u.get("bezoeker") == 0, j(u))
+    check("TT-786: wie na Uitloggen verder tikt, blijft waar hij is", u.get("verderGetikt") == "search", j(u))
+    check("TT-786: lukt uitloggen niet, dan staat de inlog niet meer op het toestel", u.get("opslag") is None, j(u))
+    check("TT-786: uitgelogd worden op een ander moment toont de startpagina", u.get("daarna") == "landing", j(u))
+    check("TT-786: geen JS-fouten in blok 207", not fouten, "; ".join(fouten)[:600])
+
+
+def blok_tt786_echte_bibliotheek():
+    # Blok 208 — TT-786, audit 27-12-2026: dezelfde vragen met de echte supabase.js en een nagebootste server. Blok 207
+    # bootst de bibliotheek na en zag daarom niet dat zij bij een verwijderd account niets opruimt.
+    print("\nBlok 208 — TT-786: een inlog die niet meer bestaat, met de echte bibliotheek")
+    import base64
+    sleutel = "sb-wlcrjhsniuiewvznwrun-auth-token"
+    b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+    stand = {}
+
+    def lid(naam):
+        return {"id": naam, "aud": "authenticated", "role": "authenticated", "email": naam + "@talenttent.org", "user_metadata": {}, "app_metadata": {}, **stand.get("extra", {})}
+
+    def bewijs(sessie, naam="u1", duur=3600):
+        e = int(time.time()) + duur
+        return {"access_token": b64({"alg": "HS256", "typ": "JWT"}) + "." + b64({"sub": naam, "session_id": sessie, "exp": e, "role": "authenticated"}) + ".c2ln",
+                "refresh_token": "r" + sessie, "expires_in": duur, "expires_at": e, "token_type": "bearer", "user": lid(naam)}
+
+    def server(r):
+        q = r.request
+        pad = q.url.split(".co", 1)[1]
+        kop = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*",
+               "access-control-expose-headers": "X-Supabase-Api-Version", "x-supabase-api-version": "2024-01-01", "content-type": "application/json"}
+        geef = lambda st, o: r.fulfill(status=st, headers=kop, body=json.dumps(o))
+        if q.method == "OPTIONS":
+            return r.fulfill(status=200, headers=kop)
+        if stand.get("weg"):
+            return r.abort()
+        dood = stand.get("oud") and stand["oud"] in q.headers.get("authorization", "")
+        if pad.startswith("/auth/v1/user"):
+            stand["navraag"] = stand.get("navraag", 0) + 1
+            return geef(403, {"code": stand["code"], "message": "x"}) if dood and stand.get("code") else geef(200, lid("u1"))
+        if pad.startswith("/auth/v1/logout"):
+            return geef(403, {"code": stand["code"], "message": "x"}) if dood and stand.get("code") else r.fulfill(status=204, headers=kop)
+        if pad.startswith("/auth/v1/token"):
+            return geef(200, bewijs("nieuw", stand.get("wie", "u1")))
+        if pad.startswith("/rest"):
+            if "app_error_log" in pad:
+                stand.setdefault("log", []).append(json.loads(q.post_data or "{}").get("source"))
+                return geef(201, [])
+            if dood:
+                return geef(401, {"code": "TT401", "message": "Session not found", "details": None, "hint": None})
+            if "tt_push_uitzetten" in pad and stand.get("traag"):
+                return geef(503, {"message": "x"})
+            if "/rpc/" in pad or "/musicians" not in pad:
+                return geef(200, [])
+            rij = {"id": "m1", "user_id": "u1", "musician_songs": [], "musician_media": [], "musician_instruments": [], "musician_genres": [], "username": "ronnie", "weergavenaam": "Ron", "stand": "actief", "city": "Delft"}
+            return geef(200, rij if "pgrst.object" in q.headers.get("accept", "") else [rij])
+        return geef(200, {})
+
+    foto = json.dumps({"media/x.jpg": ["https://x/geheim", int(time.time() * 1000) + 6 * 864 * 10**5]})
+    kijk = "() => ({ user: currentUser && currentUser.id, view: huidigeView, opslag: !!localStorage.getItem('%s'), foto: !!localStorage.getItem('tt_fotolinks'), actief: document.querySelector('.app-view.active').id, venster: !!document.querySelector('.modal-overlay.visible') })" % sleutel
+    inlog = "async () => { showView('auth'); document.getElementById('loginEmail').value = 'a@b.nl'; document.getElementById('loginPassword').value = 'geheim123'; await signIn(); }"
+    u, fouten = {}, []
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def begin(**kw):
+            stand.clear()
+            eerste = bewijs("s1", duur=kw.pop("duur", 3600))
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx.route("https://**", lambda r: r.abort())
+            ctx.route("**/*.supabase.co/**", server)
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.add_init_script("if (!sessionStorage.getItem('z')) { sessionStorage.setItem('z', '1'); localStorage.setItem('%s', %s); }" % (sleutel, json.dumps(json.dumps(eerste))))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(1200)
+            pg.evaluate("f => { localStorage.setItem('tt_fotolinks', f); showConfirm('Proef', () => {}); }", foto)
+            stand.update(kw, navraag=0, log=[])
+            stand["bewijs"] = eerste["access_token"]
+            return ctx, pg
+
+        for naam, extra in (("uitgelogd", {"code": "session_not_found"}), ("account weg", {"code": "user_not_found"}),
+                            ("geblokkeerd", {"extra": {"banned_until": "2099-01-01T00:00:00Z"}}), ("tegenspraak", {})):
+            ctx, pg = begin(**extra)
+            stand["oud"] = stand["bewijs"]
+            pg.evaluate("() => { closeNavMenu(); showView('messages'); }")
+            pg.wait_for_timeout(1500)
+            u[naam] = dict(pg.evaluate(kijk), navraag=stand["navraag"], log=list(stand["log"]))
+            ctx.close()
+        # Een aanroep met het vorige bewijs terwijl er al een nieuwe inlog is.
+        ctx, pg = begin()
+        stand["oud"] = stand["bewijs"]
+        nieuw = json.dumps(bewijs("s2"))
+        u["vorig bewijs"] = pg.evaluate("""async ([k, nieuw, oud]) => { localStorage.setItem(k, nieuw);
+          const r = await ttFetchJwtHerhaling(SUPABASE_URL + '/rest/v1/bands?select=id', { headers: new Headers({ Authorization: 'Bearer ' + oud, apikey: 'x' }) });
+          return { status: r.status, user: currentUser && currentUser.id }; }""", [sleutel, nieuw, stand["bewijs"]])
+        u["vorig bewijs"].update(navraag=stand["navraag"], log=list(stand["log"]))
+        ctx.close()
+        # Uitloggen zonder verbinding met een verlopen inlog; daarna logt hetzelfde lid weer in.
+        ctx, pg = begin()
+        pg.evaluate("k => { const x = JSON.parse(localStorage.getItem(k)); x.expires_at = Math.floor(Date.now() / 1000) - 10; localStorage.setItem(k, JSON.stringify(x)); }", sleutel)
+        stand["weg"] = True
+        pg.evaluate("async () => { await signOut(); }")
+        u["zonder verbinding"] = pg.evaluate(kijk)
+        stand["weg"] = False
+        pg.evaluate(inlog)
+        pg.wait_for_timeout(1500)
+        u["daarna weer in"] = pg.evaluate(kijk)
+        ctx.close()
+        # Het seintje uitzetten duurt zeven seconden; intussen logt iemand in.
+        for naam, wie in (("zelfde lid", "u1"), ("ander lid", "u2")):
+            ctx, pg = begin(traag=True, wie=wie)
+            pg.evaluate("() => { ttPushApi.beschikbaar = () => true; ttPushApi.toestemming = () => 'granted'; ttPushApi.abonnement = async () => ({ endpoint: 'x', unsubscribe: async () => {} }); window.klaar = signOut(); }")
+            pg.wait_for_timeout(1200)
+            pg.evaluate(inlog)
+            pg.evaluate("async () => { await window.klaar; }")
+            pg.wait_for_timeout(800)
+            u[naam] = dict(pg.evaluate(kijk), wie=wie)
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    for naam in ("uitgelogd", "account weg", "geblokkeerd"):
+        r = u.get(naam, {})
+        check(f"TT-786: {naam}: de startpagina staat er na één navraag, geen venster open, inlog en fotolinks van het toestel, geen regel in het foutenlog",
+              r.get("user") is None and r.get("view") == "landing" and not r.get("opslag") and not r.get("foto") and not r.get("venster") and r.get("navraag") == 1 and r.get("log") == [], j(r))
+    r = u.get("tegenspraak", {})
+    check("TT-786: kent alleen de database de inlog niet: je blijft ingelogd en het staat in het foutenlog",
+          r.get("user") == "u1" and r.get("opslag") and "ttInlogNakijken" in r.get("log", []), j(r))
+    r = u.get("vorig bewijs", {})
+    check("TT-786: een aanroep met het vorige bewijs gaat een keer opnieuw met het nieuwe, zonder navraag",
+          r.get("status") == 200 and r.get("user") == "u1" and r.get("navraag") == 0 and r.get("log") == [], j(r))
+    r = u.get("zonder verbinding", {})
+    check("TT-786: uitloggen zonder verbinding haalt ook een verlopen inlog van het toestel", r.get("user") is None and not r.get("opslag") and r.get("view") == "landing", j(r))
+    r = u.get("daarna weer in", {})
+    check("TT-786: daarna logt hetzelfde lid gewoon weer in", r.get("user") == "u1" and r.get("view") != "auth" and r.get("opslag"), j(r))
+    for naam in ("zelfde lid", "ander lid"):
+        r = u.get(naam, {})
+        check(f"TT-786: {naam} logt in terwijl het uitloggen nog loopt: die inlog blijft staan",
+              r.get("user") == r.get("wie") and r.get("opslag") and r.get("view") not in ("auth", "landing"), j(r))
+    check("TT-786: geen JS-fouten in blok 208", not fouten, "; ".join(fouten)[:600])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -26919,6 +27211,8 @@ BLOKKEN = [
     blok_tt768_voorraad,
     blok_tt770_tellen,
     blok_tt783_formulieren,
+    blok_tt786_uitloggen,
+    blok_tt786_echte_bibliotheek,
 ]
 
 

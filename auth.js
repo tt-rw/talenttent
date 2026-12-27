@@ -29,6 +29,7 @@ async function signIn() {
   if (!password) fouten.push([passwordEl, 'Vul je wachtwoord in']);
   if (showFieldErrors(fouten)) return;
 
+  lastSignedInUserId = null;
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) {
 
@@ -68,19 +69,26 @@ async function signIn() {
 
 
 
+let uitlogTik = false;
 async function signOut() {
   currentUser = null;
-  fotoLinksWissen();
+  uitlogTik = true;
   onUserLoggedOut();
 
 
 
   await ttSeintjeUitzetten();
+  if (currentUser) return;
   try {
-    await db.auth.signOut({ scope: 'local' });
+
+
+    const { error } = await db.auth.signOut({ scope: 'local' }) || {};
+    if (error && !currentUser) inlogVanToestelWissen();
   } catch (e) {
+    if (!currentUser) inlogVanToestelWissen();
     logCaught('signOut', e);
   }
+  uitlogTik = false;
 }
 
 

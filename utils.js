@@ -1398,6 +1398,7 @@ function fotoLinksBewaren() {
 }
 function fotoLinksWissen() {
   fotoLinks = new Map();
+  fotoLinksOnderweg.clear();
   try { localStorage.removeItem(FOTO_LINK_OPSLAG); } catch (e) { }
 }
 
@@ -1415,7 +1416,7 @@ function fotoLinkUitGeheugen(src) {
 }
 
 async function fotoLinksOphalen(sleutels) {
-  const wacht = [], perMap = {};
+  const wacht = [], perMap = {}, wie = gebruikerId();
   sleutels.forEach(k => {
     if (fotoLinksOnderweg.has(k)) { wacht.push(fotoLinksOnderweg.get(k)); return; }
     const i = k.indexOf('/');
@@ -1425,6 +1426,7 @@ async function fotoLinksOphalen(sleutels) {
     const vraag = (async () => {
       try {
         const { data, error } = await db.storage.from(map).createSignedUrls(paden, FOTO_LINK_SEC);
+        if (wie && gebruikerId() !== wie) return;
         if (error) throw error;
         const tot = Date.now() + FOTO_LINK_SEC * 1000, g = fotoLinksGeheugen(), mis = [];
         (data || []).forEach(r => {

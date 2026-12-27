@@ -1173,7 +1173,9 @@ async function pbMijnLaden() {
   const vak = document.getElementById('pbMijnLijst');
   if (!currentUser || !hasOwnProfile) { vak.innerHTML = emptyStateHTML('Nog geen profiel', 'Met een profiel plaats je een oproep.', 'Profiel aanmaken', "showView('register')", true); return; }
   if (!pbMijn.length) ladenTonen(vak);
+  const wie = gebruikerId();
   const { data, error } = await db.rpc('tt_mijn_oproepen');
+  if (gebruikerId() !== wie) return;
   if (error) { pbNieuwsteOpenen = false; pbOpenNaLaden = null; logCaught('pbMijnLaden', error); vak.innerHTML = foutStaatHTML(error, 'je oproepen laden', 'pbMijnLaden()'); return; }
   pbMijn = data || [];
   if (pbNieuwsteOpenen || pbOpenNaLaden) { pbNieuwsteTonen(); if (pbMijnOpen) return; }
@@ -1431,7 +1433,9 @@ async function pbReactiesLaden() {
   const vak = document.getElementById('pbReactiesLijst');
   if (!currentUser || !hasOwnProfile) { vak.innerHTML = emptyStateHTML('Nog geen profiel', 'Met een profiel reageer je op een oproep.', 'Profiel aanmaken', "showView('register')", true); return; }
   if (!pbReacties.length) ladenTonen(vak);
+  const wie = gebruikerId();
   const { data, error } = await db.rpc('tt_mijn_reacties');
+  if (gebruikerId() !== wie) return;
   if (error) { logCaught('pbReactiesLaden', error); vak.innerHTML = foutStaatHTML(error, 'je reacties laden', 'pbReactiesLaden()'); return; }
   pbReacties = data || [];
   pbReactiesTekenen();

@@ -290,7 +290,10 @@ function zetVeiligheidMenu(plekId, soort, id, naam, verwijderId) {
 
 
 async function openMeldModal(soort, id, naam) {
-  if (id && await alGemeld(id)) { naMelding(soort, id, naam, true); return; }
+  const wie = gebruikerId();
+  const al = id && await alGemeld(id);
+  if (gebruikerId() !== wie) return;
+  if (al) { naMelding(soort, id, naam, true); return; }
   meldDoel = { soort, id, naam: naam || '' };
   clearFieldErrors('meldModal');
 
