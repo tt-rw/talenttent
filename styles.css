@@ -4087,6 +4087,8 @@
   }
   .empty-state-title + .btn { margin-top: 16px; }
 
+  .gesprek-regel { font-size: 12px; line-height: var(--regel-12); color: var(--muted); text-align: center; margin-top: 16px; }
+
 
 
 

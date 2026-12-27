@@ -14115,7 +14115,8 @@ def blok_tt481():
     oud = [n for n, t in app.items() if re.search(
         r"heeft al een account\. Log in, of|gebruik een ander adres|'Dit e-mailadres is al in gebruik'|Er bestaat al een account", t)]
     check("de oude teksten voor 'account bestaat al' staan nergens meer in de app", not oud, str(oud))
-    check("de berichtgrens is 10, in de app (messages.js)", "const BERICHTGRENS = 10;" in app["messages.js"], "")
+    check("de app heeft geen eigen getal voor de berichtgrens; de database telt (TT-774)",
+          "BERICHTGRENS" not in app["messages.js"] and app["messages.js"].count("tt_gesprek_stand") == 1, "")
     check("de tekst staat op één plek (utils.js) en vijf plekken gebruiken hem",
           app["utils.js"].count(ACCOUNT) == 1 and app["utils.js"].count(BEZET) == 1
           and sum(t.count("TEKST_ACCOUNT_BESTAAT") + t.count("TEKST_EMAIL_BEZET") for t in app.values()) >= 7, "")
@@ -14144,7 +14145,7 @@ def blok_tt481():
           const ZWAK = { code: 'weak_password', status: 422, message: 'Password is known to be weak and easy to guess, please choose a different one.' };
           const u = {};
           u.vertaal = { zwak: friendlyErrorMessage(ZWAK), bestaat: friendlyErrorMessage({ message: 'User already registered' }),
-                        wacht: friendlyErrorMessage({ message: 'Wacht op antwoord.' }) };
+                        wacht: friendlyErrorMessage({ message: 'Wacht op antwoord.', hint: 'TT-481' }) };
 
           // Aanmelden: te makkelijk wachtwoord
           showView('register'); await w(60); currentUser = null;
@@ -14188,17 +14189,11 @@ def blok_tt481():
           u.wijzigEmail = { tekst: regel('igNieuwEmail'), toast: toastAan() };
           S.updateUserError = null; clearFieldErrors(document);
 
-          // Berichtgrens: de regel zelf
+          // Berichtgrens: wat het veld zegt (de regel zelf staat in de database, TT-774)
           const nu = Date.now(), uur = 3600 * 1000;
-          const m = h => ({ created_at: new Date(nu - h * uur).toISOString() });
-          const reeks = (n, h) => Array.from({ length: n }, (_, i) => m(h + i * 0.1));
-          u.regel = {
-            negenVers: wachtOpAntwoord(reeks(9, 1), [], nu),
-            tienVers: wachtOpAntwoord(reeks(10, 1), [], nu),
-            tienEenOud: wachtOpAntwoord([...reeks(9, 1), m(25)], [], nu),
-            antwoordReset: wachtOpAntwoord([...reeks(10, 2), ...reeks(3, 0.1)], [m(1)], nu),
-            tienNaAntwoord: wachtOpAntwoord(reeks(10, 0.1), [m(3)], nu)
-          };
+          const om = d => gesprekDichtTekst({ vrij: d }, new Date(2026, 11, 27, 14, 20).getTime());
+          u.regel = { onbekend: gesprekDichtTekst(null), open: gesprekDichtTekst({ wacht: false, vrij: null }), wacht: gesprekDichtTekst({ wacht: true }),
+            vandaag: om(new Date(2026, 11, 27, 16, 5, 0).toISOString()), morgen: om(new Date(2026, 11, 28, 9, 3, 20).toISOString()) };
 
           // Berichtgrens: in het gesprek
           window.getMyMusicianId = async () => 'm1';
@@ -14213,14 +14208,14 @@ def blok_tt481():
           S.data.messages = tien.slice();
           await openConversation('m2', 'Dylan', '', false, false); await w(50);
           u.gesprekDicht = stand();
-          S.data.messages = [bericht('d', 'm1', 'm3', 1)];
+          S.data.messages = [bericht('d', 'm3', 'm1', 1)];
           await openConversation('m3', 'Lua', '', false, false); await w(50);
           u.anderGesprekOpen = stand();
           S.data.messages = [...tien, bericht('e', 'm2', 'm1', 0.5)];
           await openConversation('m2', 'Dylan', '', false, false); await w(50);
           u.naAntwoordOpen = stand();
           // Negen berichten, dan het tiende: na het versturen gaat het veld dicht
-          S.data.messages = tien.slice(0, 9);
+          S.data.messages = tien.slice(0, 9); S.gesprekKent = ['m1:m2']; // ze kennen elkaar: tien, niet een (TT-774)
           gesprekVanuit = null;
           await openConversation('m2', 'Dylan', '', false, false); await w(50);
           u.naNegenOpen = stand();
@@ -14228,10 +14223,10 @@ def blok_tt481():
           await sendReplyInThread(); await w(150);
           u.naTiendeDicht = stand();
           // De database weigert (gelijktijdige poging): korte melding, tekst blijft
-          zetWachtOpAntwoord(false); S.data.messages = [];
-          S.errors.messages = { code: 'P0001', message: 'Wacht op antwoord.' }; toastWeg(); const l1 = logs();
+          zetGesprekDicht(''); S.data.messages = [];
+          S.errors.messages = { code: 'P0001', message: 'Wacht op antwoord.', hint: 'TT-481' }; toastWeg(); const l1 = logs();
           u.dbWeigert = { ok: await insertMessage('m2', 'hoi'), toast: $('appToast').textContent, log: logs() - l1 };
-          delete S.errors.messages;
+          delete S.errors.messages; delete S.gesprekKent;
           return u;
         }""")
         browser.close()
@@ -14252,8 +14247,8 @@ def blok_tt481():
           r["wijzigWw"]["tekst"] == ZWAK and not r["wijzigWw"]["toast"], j)
     check("Instellingen, e-mailadres wijzigen naar een bezet e-mailadres: de wijzig-tekst bij het veld",
           r["wijzigEmail"]["tekst"] == BEZET and not r["wijzigEmail"]["toast"], j)
-    check("berichtgrens: 9 vrij, 10 binnen 24 uur dicht, ouder dan 24 uur telt niet, een antwoord zet de teller op 0, 10 na het antwoord dicht",
-          r["regel"] == {"negenVers": False, "tienVers": True, "tienEenOud": False, "antwoordReset": False, "tienNaAntwoord": True}, j)
+    check("berichtgrens: het veld zegt niets, 'Wacht op antwoord' of wanneer het weer kan (naar boven op de minuut)",
+          r["regel"] == {"onbekend": "", "open": "", "wacht": "Wacht op antwoord", "vandaag": "Om 16:05 kan het weer", "morgen": "Morgen om 09:04 kan het weer"}, json.dumps(r["regel"]))
     check("gesprek met 10 berichten zonder antwoord: veld en knop dicht, het veld zegt 'Wacht op antwoord'",
           r["gesprekDicht"] == {"dicht": True, "knopDicht": True, "tekst": "Wacht op antwoord", "teller": False}, j)
     check("een ander gesprek opent daarna gewoon open, met de gewone tekst",
@@ -16949,8 +16944,10 @@ def blok_tt543_onderdeel5():
             check(f"{n} (TT-577, TT-543 onderdeel 6): een profiel heeft geen vaste balk meer die op de onderbalk moet staan; de knop staat onder de bio",
                   voet == [False, 1], json.dumps(voet))
             # Voorstel 1: een kort gesprek.
+            page.evaluate("() => { TT_STUB.gesprekKent = ['m1:m2']; }")  # zonder de regel van TT-774 (die meet blok 210)
             page.evaluate(LAAD, [1, "Dylan de Vries", "", False])
             k = page.evaluate(MEET)
+            page.evaluate("() => { delete TT_STUB.gesprekKent; }")
             check(f"{n} (voorstel 1): een kort gesprek: het invoerveld staat vlak op de onderbalk, het bericht direct erboven, niets scrolt",
                   k["veld"][1] == k["nav"][0] and k["voet"][1] == k["nav"][0] and k["voet"][0] - k["laatsteOnder"] == 20 and k["scroll"] <= 0, json.dumps(k))
             check(f"{n} (voorstel 5): kop: foto 40px, naam 17/22px vet, geen lijn; de berichten beginnen 132px vanaf de bovenkant (16px onder de kop van 48px)",
@@ -16993,7 +16990,7 @@ def blok_tt543_onderdeel5():
             page.evaluate(LAAD, [0, "Noor", "Van Delft", False])
             nieuw = page.evaluate(MEET)
             check(f"{n} (voorstel 4): een nieuw gesprek: 'Stuur Noor een eerste bericht', de regel over de contactpersoon, geen knop; het veld op de onderbalk",
-                  nieuw["leeg"] == {"kop": "Stuur Noor een eerste bericht", "tekst": "Noor is de contactpersoon van Van Delft.", "knoppen": 0}
+                  nieuw["leeg"] == {"kop": "Stuur Noor een eerste bericht", "tekst": "Noor is de contactpersoon van Van Delft. Je kunt 1 bericht sturen tot Noor antwoordt.", "knoppen": 0}
                   and nieuw["veld"][1] == nieuw["nav"][0], json.dumps(nieuw, ensure_ascii=False))
             # F4: verwijderd account.
             page.evaluate("appTerug && 0")
@@ -22782,12 +22779,13 @@ S.data.prikbord_zoek = [];
             u.naarOproep.weg = $('appToast').textContent;
             Object.assign(S.rpcResults, was);
             // Een tweede "Stuur een bericht" over dezelfde oproep is een gewoon bericht (sessie 217 ad 2).
+            S.data.oproepen = [{ id: 'o5', plaatser_id: 'm2', soort: 'beschikbaar' }, { id: 'o6', plaatser_id: 'm2', soort: 'beschikbaar' }]; // TT-774
             S.data.messages.push({ id: 'g9', sender_id: mid, recipient_id: 'm2', body: 'Hoi Daan, ik zag je oproep.', created_at: t(5), read_at: null, oproep_id: 'o5' });
             gesprekTekstKlaar('m2', 'Daan', PB_TT.bericht.replace('{naam}', 'Daan'), 'o5'); await w(600);
             u.naarOproep.tweede = { typvak: $('messagesReplyInput').value, oproep: gesprekKlaar && gesprekKlaar.oproep };
             gesprekTekstKlaar('m2', 'Daan', PB_TT.bericht.replace('{naam}', 'Daan'), 'o6'); await w(600);
             u.naarOproep.eerste = { typvak: $('messagesReplyInput').value, oproep: gesprekKlaar && gesprekKlaar.oproep };
-            S.data.messages = S.data.messages.filter(m => m.id !== 'g9');
+            S.data.messages = S.data.messages.filter(m => m.id !== 'g9'); delete S.data.oproepen;
             closeConversation(true);
           }
           // --- Berichten van TalentTent ---
@@ -25863,7 +25861,7 @@ def blok_tt447_haper():
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
         "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available",
-        "tt_deellink_open", "tt_get_bands_public", "tt_get_musicians_lijst",
+        "tt_deellink_open", "tt_gesprek_stand", "tt_get_bands_public", "tt_get_musicians_lijst",
         "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
         "tt_prikbord", "tt_profiel_bands", "tt_profiel_stand", "tt_resolve_search_origin",
@@ -27206,6 +27204,112 @@ def blok_tt785_postcode():
     check("Blok 209: geen JS-fout", not fouten, "; ".join(fouten)[:400])
 
 
+# Blok 210 — TT-774: een bericht tot de ander antwoordt, en 20 nieuwe mensen per dag
+# --------------------------------------------------------------------------
+# Besluiten Ronald 25-12-2026 ("20 nieuwe gesprekken is de grens") en 27-12-2026 ("ja", op beeld:
+# "schrijf er net als insta bij dat het maar 1 bericht is" en een regel voor de ontvanger).
+def blok_tt774_een_bericht():
+    print("\nBlok 210 — TT-774: een bericht tot de ander antwoordt, en 20 nieuwe mensen per dag")
+    stub_js = open(STUB, encoding="utf-8").read()
+    httpd, port = serve()
+    fouten = []
+    LANG = "Bartholomeusmaximiliaanvandenberghe"
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breedte, hoogte, thema in ((390, 844, "dark"), (360, 780, "light")):
+            n = f"{breedte}px {'donker' if thema == 'dark' else 'licht'}"
+            ctx = browser.new_context(viewport={"width": breedte, "height": hoogte}, color_scheme=thema, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: fouten.append(str(e)))
+            page.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                page.route(pat, lambda r: r.abort())
+            page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); page.wait_for_timeout(500)
+            page.locator(".landing-knop").click(); page.wait_for_timeout(400)
+            page.evaluate("""() => { const S = window.TT_STUB; hasOwnProfile = true; myMusicianId = 'm1'; currentUser = { id: 'u1' };
+              window.getMyMusicianId = async () => 'm1'; window.emailWachtOpBevestiging = async () => null;
+              showView('messages'); S.data.messages = [];
+              window.PROEF = { bericht: (id, van, naar, uur) => ({ id, sender_id: van, recipient_id: naar, body: 'Hoi, ik zag dat je drumt. Zin om te jammen?', created_at: new Date(Date.now() - uur * 3600000).toISOString(), read_at: null }) }; }""")
+            OPEN = """async ([id, naam]) => { gesprekVanuit = null; await openConversation(id, naam, '', false, false); await new Promise(r => setTimeout(r, 250)); }"""
+            ZIE = """() => { const $ = s => document.querySelector(s), v = $('#messagesReplyInput'), L = $('#messagesThreadList');
+              const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(v); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+              const rg = L.querySelector('.gesprek-regel'), b = [...L.querySelectorAll('.message-bubble')].pop(), t = s => { const e = L.querySelector(s); return e ? e.textContent : null; };
+              const R = e => e.getBoundingClientRect();
+              return { kop: t('.empty-state-title'), uitleg: t('.empty-state-text'), regel: rg ? rg.textContent : null, veld: v.placeholder, dicht: v.disabled,
+                knopDicht: $('#messagesThreadPanel .messages-send-btn').disabled, knoppen: L.querySelectorAll('button').length, past: c.measureText(v.placeholder).width <= v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+                boven: rg ? Math.round(R(rg).top - R(b).bottom) : null, onder: rg ? Math.round(R(v).top - R(rg).bottom) : null, midden: rg ? Math.abs((R(rg).left + R(rg).right) / 2 - innerWidth / 2) < 1 : null,
+                breed: document.documentElement.scrollWidth <= innerWidth, letter: rg ? getComputedStyle(rg).fontSize : null }; }"""
+            page.evaluate(OPEN, ["m2", "Daan"]); z = page.evaluate(ZIE)
+            check(f"{n}: een nieuw gesprek zegt dat je 1 bericht kunt sturen; het veld staat open",
+                  z["kop"] == "Stuur Daan een eerste bericht" and z["uitleg"] == "Je kunt 1 bericht sturen tot Daan antwoordt." and not z["dicht"] and z["knoppen"] == 0, json.dumps(z))
+            page.tap("#messagesReplyInput"); page.fill("#messagesReplyInput", "Hoi Daan, zin om te jammen?"); page.tap("#messagesThreadPanel .messages-send-btn"); page.wait_for_timeout(600)
+            page.evaluate("document.activeElement.blur()"); page.wait_for_timeout(150)
+            z = page.evaluate(ZIE)
+            check(f"{n}: na dat ene bericht: 'Wacht op antwoord', veld en knop dicht, geen regel bij de afzender",
+                  z["veld"] == "Wacht op antwoord" and z["dicht"] and z["knopDicht"] and z["regel"] is None and page.evaluate("TT_STUB.data.messages.length") == 1, json.dumps(z))
+            page.evaluate("() => { TT_STUB.data.messages.push(PROEF.bericht('t', 'm2', 'm1', 0)); }"); page.evaluate(OPEN, ["m2", "Daan"]); z = page.evaluate(ZIE)
+            check(f"{n}: Daan antwoordt: het veld is weer open", not z["dicht"] and z["veld"] == "Typ een bericht..." and z["regel"] is None, json.dumps(z))
+            # De ontvanger
+            page.evaluate("() => { TT_STUB.data.messages = [PROEF.bericht('a', 'm3', 'm1', 1)]; }"); page.evaluate(OPEN, ["m3", "Tim"]); z = page.evaluate(ZIE)
+            check(f"{n}: de ontvanger ziet onder het eerste bericht de regel, midden, met de ruimte van het beeld; hij kan gewoon antwoorden",
+                  z["regel"] == "Tim kan je pas weer schrijven als jij antwoordt." and z["midden"] and z["boven"] == 20 and z["onder"] == 24 and z["letter"] == "12px" and not z["dicht"], json.dumps(z))
+            fout = page.evaluate("""async () => { const S = window.TT_STUB, $ = s => document.querySelector(s), w = ms => new Promise(k => setTimeout(k, ms)), u = {};
+              const ins = window.insertMessage; window.insertMessage = async () => false; $('#messagesReplyInput').value = 'Ja!'; await sendReplyInThread();
+              u.mislukt = [$('.gesprek-regel') !== null, $('#messagesReplyInput').value]; window.insertMessage = ins; $('#messagesReplyInput').value = 'Ja, leuk!'; const p = sendReplyInThread(); u.meteen = $('.gesprek-regel') === null; await p; await w(300);
+              u.daarna = $('.gesprek-regel') === null && !$('#messagesReplyInput').disabled; return u; }""")
+            check(f"{n}: de regel is weg zodra je antwoordt; mislukt het versturen, dan staat hij er weer, met je tekst",
+                  fout == {"mislukt": [True, "Ja!"], "meteen": True, "daarna": True}, json.dumps(fout))
+            page.evaluate("() => { TT_STUB.data.messages = [PROEF.bericht('a', 'm3', 'm1', 1)]; }"); page.evaluate(OPEN, ["m3", LANG]); z = page.evaluate(ZIE)
+            check(f"{n}: een heel lange naam in de regel loopt niet buiten het scherm", z["breed"], json.dumps(z))
+            page.evaluate("() => { TT_STUB.gesprekKent = ['m1:m3']; }"); page.evaluate(OPEN, ["m3", "Tim"]); z = page.evaluate(ZIE)
+            check(f"{n}: kennen jullie elkaar (band, oproep), dan geen regel", z["regel"] is None, json.dumps(z))
+            # 20 nieuwe mensen
+            page.evaluate("() => { delete TT_STUB.gesprekKent; TT_STUB.data.messages = Array.from({ length: 20 }, (_, i) => PROEF.bericht('n' + i, 'm1', 'x' + i, 1 + i / 100)); }")
+            page.evaluate(OPEN, ["m2", "Daan"]); z = page.evaluate(ZIE)
+            check(f"{n}: na 20 nieuwe mensen: de kop, geen uitleg en geen knop; het veld is dicht en zegt op een regel wanneer het weer kan",
+                  z["kop"] == "Je stuurde al 20 muzikanten een bericht" and z["uitleg"] is None and z["knoppen"] == 0 and z["dicht"] and z["knopDicht"]
+                  and re.fullmatch(r"(Om|Morgen om) \d\d:\d\d kan het weer", z["veld"]) and z["past"], json.dumps(z))
+            page.evaluate("document.getElementById('messagesReplyInput').placeholder = 'Morgen om 14:20 kan het weer'")
+            check(f"{n}: ook 'Morgen om 14:20 kan het weer' past op een regel", page.evaluate(ZIE)["past"], "")
+            page.evaluate("() => { TT_STUB.data.messages.pop(); }"); page.evaluate(OPEN, ["m2", "Daan"]); z = page.evaluate(ZIE)
+            check(f"{n}: bij 19 kan het nog", not z["dicht"] and z["kop"] == "Stuur Daan een eerste bericht", json.dumps(z))
+            # Een herinnering na een reactie op een open oproep van de ander (Ronald 27-12-2026)
+            u = page.evaluate("""async () => { const S = window.TT_STUB, v = document.querySelector('#messagesReplyInput'), u = {};
+              const op = uur => new Date(Date.now() - uur * 3600000).toISOString(), kijk = async (oproep, reactie, berichten) => {
+                S.data.oproepen = [oproep]; S.data.oproep_reacties = reactie; S.data.messages = berichten;
+                await openConversation('m2', 'Daan', '', false, false); return v.disabled; };
+              const vrij = { id: 'o5', plaatser_id: 'm2', soort: 'beschikbaar', status: 'open', geplaatst_op: op(48) }, zoekt = Object.assign({}, vrij, { id: 'o6', soort: 'gezocht' });
+              const over = Object.assign(PROEF.bericht('a', 'm1', 'm2', 5), { oproep_id: 'o5' }), los = PROEF.bericht('b', 'm1', 'm2', 5), later = PROEF.bericht('c', 'm1', 'm2', 1), oud = PROEF.bericht('d', 'm1', 'm2', 72);
+              const r = [{ oproep_id: 'o6', musician_id: 'm1', status: 'nieuw', created_at: op(3) }];
+              u.beschikbaar = [await kijk(vrij, [], [over]), await kijk(vrij, [], [over, later]), await kijk(Object.assign({}, vrij, { status: 'gesloten' }), [], [over]), await kijk(vrij, [], [los])];
+              u.gezocht = [await kijk(zoekt, r, [oud]), await kijk(zoekt, r, [oud, later]), await kijk(zoekt, [Object.assign({}, r[0], { status: 'ingetrokken' })], [oud]), await kijk(zoekt, [], [oud])];
+              delete S.data.oproepen; delete S.data.oproep_reacties; S.data.messages = []; return u; }""")
+            check(f"{n}: na je reactie op een oproep van Daan mag er 1 herinnering achteraan; daarna, of bij een gesloten oproep, een ingetrokken reactie of zonder reactie, is het veld dicht",
+                  u == {"beschikbaar": [False, True, True, True], "gezocht": [False, True, True, True]}, json.dumps(u))
+            # Verwijderd gesprek, storing, traag antwoord, weigering
+            u = page.evaluate("""async () => { const S = window.TT_STUB, $ = s => document.querySelector(s), w = ms => new Promise(k => setTimeout(k, ms)), u = {};
+              const logs = () => (S.data.app_error_log || []).length, toast = () => $('#appToast').textContent;
+              S.data.messages = [PROEF.bericht('v', 'm1', 'm2', 1)]; S.data.gesprek_verborgen = [{ ander_id: 'm2', verborgen_op: new Date().toISOString() }]; verborgenVraag = null;
+              await openConversation('m2', 'Daan', '', false, false); u.verwijderd = [$('#messagesThreadList .empty-state-title').textContent, $('#messagesReplyInput').placeholder];
+              S.data.gesprek_verborgen = []; verborgenVraag = null; S.data.messages = [];
+              S.rpcErrors.tt_gesprek_stand = { code: '500', message: 'kapot' }; await openConversation('m2', 'Daan', '', false, false);
+              u.storing = [$('#messagesThreadList .empty-state-title').textContent, $('#messagesReplyInput').disabled]; delete S.rpcErrors.tt_gesprek_stand;
+              const l = logs(); S.errors.messages = { code: 'P0001', message: 'Je stuurde al 20 muzikanten een bericht.', hint: 'TT-774' };
+              u.weiger = [await insertMessage('m2', 'hoi'), toast(), await stilBericht('m2', 'hoi'), logs() - l]; delete S.errors.messages;
+              gesprekVia = 'Nachtploeg'; await openConversation('m2', 'Daan', '', false, false); u.via = $('#messagesThreadList .empty-state-text').textContent; gesprekVia = '';
+              const rpc = db.rpc; db.rpc = (n, p) => n === 'tt_gesprek_stand' ? new Promise(() => {}) : rpc.call(db, n, p); const t = performance.now();
+              await openConversation('m2', 'Daan', '', false, false); u.traag = performance.now() - t < 2600 && $('#messagesThreadList .empty-state-title').textContent; db.rpc = rpc; return u; }""")
+            check(f"{n}: een verwijderd gesprek waarin je wacht, zegt dat je al schreef", u["verwijderd"] == ["Je stuurde Daan al een bericht", "Wacht op antwoord"], json.dumps(u))
+            check(f"{n}: lukt de vraag niet of duurt hij te lang, dan opent het gesprek gewoon", u["storing"] == ["Stuur Daan een eerste bericht", False] and u["traag"] == "Stuur Daan een eerste bericht", json.dumps(u))
+            check(f"{n}: weigert de database bij 20, dan die zin en geen regel in het foutenlog", u["weiger"] == [False, "Je stuurde al 20 muzikanten een bericht.", False, 0], json.dumps(u))
+            check(f"{n}: bij de contactpersoon van een band staan beide zinnen", u["via"] == "Daan is de contactpersoon van Nachtploeg. Je kunt 1 bericht sturen tot Daan antwoordt.", json.dumps(u))
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("blok 210: geen JS-fout", not fouten, "; ".join(fouten)[:600])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27313,6 +27417,7 @@ BLOKKEN = [
     blok_tt786_uitloggen,
     blok_tt786_echte_bibliotheek,
     blok_tt785_postcode,
+    blok_tt774_een_bericht,
 ]
 
 

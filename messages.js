@@ -153,8 +153,8 @@ async function insertMessage(recipientId, body, oproepId) {
     }
 
 
-    if (/^Wacht op antwoord/i.test((e && e.message) || '')) {
-      showToast('Wacht op antwoord.');
+    if (isBerichtgrens(e)) {
+      showToast(e.message);
       return false;
     }
     logCaught('insertMessage', e);
@@ -181,7 +181,7 @@ async function stilBericht(ontvangerId, tekst) {
     return true;
   } catch (e) {
     const tekstFout = (e && e.message) || '';
-    const verwacht = e && (e.code === '42501' || /row-level security|^Wacht op antwoord/i.test(tekstFout) || e.hint === 'TT-336');
+    const verwacht = e && (e.code === '42501' || /row-level security/i.test(tekstFout) || isBerichtgrens(e) || e.hint === 'TT-336');
     if (!verwacht) logCaught('stilBericht', e);
     return false;
   }
@@ -192,27 +192,41 @@ async function stilBericht(ontvangerId, tekst) {
 
 
 
-const BERICHTGRENS = 10;
-const BERICHTGRENS_UUR = 24;
+let gesprekStand = null;
 
-function wachtOpAntwoord(verstuurd, ontvangen, nu) {
+async function gesprekStandVragen(otherId) {
 
+  const oproep = gesprekKlaar && gesprekKlaar.id === otherId ? gesprekKlaar.oproep : null;
+  const vraag = (async () => {
+    const { data, error } = await db.rpc('tt_gesprek_stand', { p_ander: otherId, p_oproep: oproep });
+    if (error) logCaught('gesprekStandVragen', error);
+    return error ? null : data;
+  })().catch(e => { logCaught('gesprekStandVragen', e); return null; });
 
-  const laatsteAntwoord = Math.max(0, ...(ontvangen || []).map(m => new Date(m.created_at).getTime()));
-  const vanaf = Math.max(laatsteAntwoord, (nu || Date.now()) - BERICHTGRENS_UUR * 3600 * 1000);
-  return (verstuurd || []).filter(m => new Date(m.created_at).getTime() > vanaf).length >= BERICHTGRENS;
+  return Promise.race([vraag, new Promise(k => setTimeout(() => k(null), 2000))]);
 }
 
-function zetWachtOpAntwoord(aan) {
+
+function gesprekDichtTekst(stand, nu) {
+  if (!stand) return '';
+  if (stand.wacht) return 'Wacht op antwoord';
+  if (!stand.vrij) return '';
+  const vrij = new Date(Math.ceil(new Date(stand.vrij).getTime() / 60000) * 60000);
+  const vandaag = vrij.toDateString() === new Date(nu || Date.now()).toDateString();
+  return `${vandaag ? 'Om' : 'Morgen om'} ${vrij.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} kan het weer`;
+}
+
+
+function zetGesprekDicht(tekst) {
   const input = document.getElementById('messagesReplyInput');
   const knop = document.querySelector('#messagesThreadPanel .messages-send-btn');
   if (!input) return;
   if (!input.dataset.standaard) input.dataset.standaard = input.getAttribute('placeholder') || '';
-  input.disabled = !!aan;
-  input.setAttribute('placeholder', aan ? 'Wacht op antwoord' : input.dataset.standaard);
-  if (knop) knop.disabled = !!aan;
+  input.disabled = !!tekst;
+  input.setAttribute('placeholder', tekst || input.dataset.standaard);
+  if (knop) knop.disabled = !!tekst;
 
-  if (aan) { input.value = ''; berichtInvoerBijwerken(); }
+  if (tekst) { input.value = ''; berichtInvoerBijwerken(); }
 }
 
 
@@ -249,6 +263,8 @@ async function sendReplyInThread() {
 
 
   const draad = document.getElementById('messagesThreadList');
+  const regel = draad.querySelector('.gesprek-regel');
+  if (regel) regel.remove();
   const vanaf = input.getBoundingClientRect();
   const tijd = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
@@ -290,6 +306,7 @@ async function sendReplyInThread() {
 
 
     nieuw.forEach(el => el.remove());
+    if (regel) draad.appendChild(regel);
     input.value = tekst;
     berichtInvoerBijwerken();
   }
@@ -610,7 +627,7 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
   if (!otherId) return;
   activeConversationId = otherId;
   if (!stil && gesprekKlaar && gesprekKlaar.id !== otherId) gesprekKlaar = null;
-  if (!stil) zetWachtOpAntwoord(false);
+  if (!stil) { gesprekStand = null; zetGesprekDicht(''); }
   zetSysteemGesprek(false);
   werkTerugKnopBij();
   if (deleted !== undefined) activeConversationDeleted = deleted;
@@ -665,10 +682,9 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
 
 
     const aantal = stil && gesprek.id === otherId ? Math.max(GESPREK_PAGINA, gesprek.berichten.length) : GESPREK_PAGINA;
-    const [deel, verborgen] = await Promise.all([gesprekDeelOphalen(mid, otherId, null, aantal), laadVerborgenGesprekken()]);
-
-
-    if (activeConversationId === otherId) zetWachtOpAntwoord(wachtOpAntwoord(deel.verstuurd, deel.ontvangen));
+    const [deel, verborgen, stand] = await Promise.all([gesprekDeelOphalen(mid, otherId, null, aantal), laadVerborgenGesprekken(),
+      activeConversationDeleted ? null : gesprekStandVragen(otherId)]);
+    if (activeConversationId === otherId) { gesprekStand = stand; zetGesprekDicht(gesprekDichtTekst(stand)); }
     const stuk = gesprekStuk(deel, verborgen, otherId, aantal);
     if (activeConversationId !== otherId) return;
     gesprek = { id: otherId, mid, berichten: stuk.berichten, meer: stuk.meer, bezig: false };
@@ -742,6 +758,9 @@ function gesprekStuk(deel, verborgen, otherId, aantal, alWeg) {
 function gesprekHTML(data, mid, otherName) {
   let lastDay = null;
   const boven = gesprek.meer ? '<div class="berichten-eerder" role="status" aria-label="Eerdere berichten laden"><div class="save-spinner"></div></div>' : '';
+  const st = gesprekStand || {};
+
+  const onder = st.ander_wacht ? `<p class="gesprek-regel">${escHtml(otherName)} kan je pas weer schrijven als jij antwoordt.</p>` : '';
   return boven + (data && data.length ? data.map(msg => {
     const own = msg.sender_id === mid;
     const msgDate = new Date(msg.created_at);
@@ -763,12 +782,14 @@ function gesprekHTML(data, mid, otherName) {
 
     const naarOproep = msg.oproep_id ? `<button type="button" class="tt-meer" onclick="pbOpenKaartje('${jsAttr(msg.oproep_id)}')">Naar de oproep</button>` : '';
     return `${divider}<div class="message-bubble ${own ? 'own' : 'other'}">${escHtml(msg.body).replace(/\n/g, '<br>')}${naarOproep}<div class="message-bubble-time">${escHtml(time)}${readCheck}</div></div>`;
-  }).join('') : emptyStateHTML(
+  }).join('') + onder : emptyStateHTML(
 
 
 
-    `Stuur ${otherName} een eerste bericht`,
-    gesprekVia ? `${otherName} is de contactpersoon van ${gesprekVia}.` : ''
+
+    st.vrij ? 'Je stuurde al 20 muzikanten een bericht' : st.wacht ? `Je stuurde ${otherName} al een bericht` : `Stuur ${otherName} een eerste bericht`,
+    [gesprekVia ? `${otherName} is de contactpersoon van ${gesprekVia}.` : '',
+      st.eerste && !st.vrij ? `Je kunt 1 bericht sturen tot ${otherName} antwoordt.` : ''].filter(Boolean).join(' ')
   ));
 }
 
