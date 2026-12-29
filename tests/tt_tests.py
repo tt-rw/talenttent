@@ -15061,7 +15061,7 @@ def blok_tt543():
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
     check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 28 december 2026 (TT-801, het IP-adres; daarvoor 27 december, TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 29 december 2026" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -18918,7 +18918,7 @@ def blok_tt543_onderdeel9():
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
     check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 28 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+          "Laatst bijgewerkt: 29 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19883,7 +19883,7 @@ def blok_bundel_e():
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 29 december 2026" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
@@ -26179,7 +26179,7 @@ def blok_tt410a_vensters():
     fouten, maten, d = [], {}, {}
     j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    ids = re.findall(r'<div class="modal-overlay venster-scherm" id="(\w+)" data-close="(\w+)">', html)
+    ids = re.findall(r'<div class="modal-overlay venster-scherm" id="(\w+)" data-close="(\w+)" data-nosnippet>', html)
     check("twaalf vensters zijn een scherm (TT-801: ook Maak je profiel af), elk met een sluitfunctie en zonder tik ernaast", len(ids) == 12 and html.count("venster-scherm\"") == 12, j(ids))
     for vid, _ in ids:
         a = html.index(f'id="{vid}"'); stuk = html[a:html.index("modal-overlay", a + 10) if "modal-overlay" in html[a + 10:] else html.index("save-overlay", a)]
@@ -28549,6 +28549,195 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
     check("Blok 220: geen fout in de pagina", not fouten, j(fouten))
 
 
+def blok_tt472_oproepen():
+    # Blok 221 — TT-472 (besluiten Ronald 29-12-2026: "ad 1. ja", "ja" en "zorg wel dat alle zanger oproepen zichtbaar
+    # worden en niet allen de huidige"): bij elke publicatie zet tests/tt_oproepen.py alle lopende oproepen op de pagina
+    # per instrument, zonder naam, foto of eigen tekst en nooit van iemand onder de 16. Met een nagebootst prikbord.
+    print("\nBlok 221 — TT-472: de lopende oproepen op de pagina per instrument")
+    import functools, http.server, importlib.util, shutil, subprocess, tempfile
+    spec = importlib.util.spec_from_file_location("tt_oproepen", os.path.join(ROOT, "tests", "tt_oproepen.py"))
+    op = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(op)
+    prik = open(os.path.join(ROOT, "prikbord.js"), encoding="utf-8").read()
+    sp = dict(re.findall(r"'([^']+)': '([^']+)'", re.search(r"const PB_SPELER = \{(.*?)\};", prik, re.S).group(1)))
+    check("TT-472: de namen van spelers zijn gelijk aan de app (PB_SPELER)", sp == op.SPELER, str(set(sp.items()) ^ set(op.SPELER.items())))
+
+    def o(nr, instr, **k):
+        return dict({"id": f"0000-{nr}", "soort": "gezocht", "doelen": ["band"], "instrumenten": instr, "elk_instrument": False, "zang_vorm": None,
+                     "genres": ["Rock"], "geplaatst_op": f"2026-12-{nr:02d}T10:00:00+00:00", "verlengd_op": None, "plaatser_instrument": "Drums",
+                     "naam": "GEHEIM", "plaatser_naam": "GEHEIM", "foto": "https://x/GEHEIM.jpg", "vakken": {"wie": "GEHEIM"}, "band_id": None,
+                     "leeftijd": 30, "leden_min": None, "leden_max": None, "plaats": "Delft"}, **k)
+    check("TT-472: de genres zijn gelijk aan de app (GENRES)", set(re.findall(r"'([^']+)'", re.search(r"const GENRES = \[(.*?)\];",
+          open(os.path.join(ROOT, "utils.js"), encoding="utf-8").read(), re.S).group(1))) == op.GENRES, "")
+    LANG = "Hottentottententententoonstelling"
+    lijst = [o(1, ["Zang"], zang_vorm="beide", genres=["Rock", "Indie", "Metal"]), o(2, ["Zang", "Basgitaar"], zang_vorm="zangeres", plaatser_instrument="Basgitaar"),
+             o(3, ["Zang"], leeftijd=15, plaats="VERBODEN"), o(4, ["Zang"], leeftijd=None, plaats="VERBODEN"),
+             o(5, ["Achtergrondzang"], band_id="b1", leeftijd=None, leden_min=17, plaats=LANG), o(6, ["Zang"], band_id="b2", leeftijd=40, leden_min=14, plaats="VERBODEN"),
+             o(7, [], elk_instrument=True, doelen=["jammen"], plaatser_instrument="Zang", plaats="Den Haag"),
+             o(8, ["Basgitaar"], soort="beschikbaar", plaatser_instrument="Basgitaar"), o(9, ["Zang"], soort="beschikbaar", zang_vorm="zangeres"),
+             o(10, ["Zang"], soort="beschikbaar", doelen=["invallen", "jammen"], plaats="'s-Gravenhage"),
+             o(11, ["Drums"], soort="beschikbaar", doelen=["invallen"], plaats="VERBODEN"),
+             o(12, ["Zang"], plaats="GEHEIM Jansen uit 2611", genres=["GEHEIM 06-12345678", "R&B / Soul", "Pop"]), o(13, ["Zang"], plaats="GEHEIM"),
+             o(14, ["Zang"], plaats="<img src=x onerror=alert(1)>")]
+    stand = {"alle": lijst, "vraag": [], "plaatsen": []}
+
+    class Prikbord(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            import urllib.parse
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["or"][0]
+            stand["plaatsen"].append(q)
+            goed = any(f'city.ilike."{x}"' in q for x in ("Delft", "Den Haag", "'s-Gravenhage", "Utrecht", LANG))
+            self.send_response(200); self.end_headers(); self.wfile.write(b'[{"city":"x"}]' if goed else b"[]")
+        def do_POST(self):
+            v = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            stand["vraag"].append((self.path, self.headers.get("apikey", "")[:15], v))
+            if stand["alle"] is None:
+                self.send_response(500); self.end_headers(); return
+            uit = json.dumps(stand["alle"] if v["p_lat"] is None else [x for x in stand["alle"] if x["plaats"] != "Utrecht"]).encode()
+            self.send_response(200); self.end_headers(); self.wfile.write(uit)
+        def log_message(self, *a):
+            pass
+    nep = socketserver.TCPServer(("127.0.0.1", 0), Prikbord)
+    threading.Thread(target=nep.serve_forever, daemon=True).start()
+    namen = [f"{w}-gezocht.html" for w in ("drummer", "gitarist", "bassist", "zanger")]
+
+    def draai(alle, repo="tt-rw/talenttent-testsite"):
+        stand["alle"], stand["vraag"] = alle, []
+        map_ = tempfile.mkdtemp(prefix="tt472-")
+        for n in os.listdir(ROOT):
+            if os.path.isfile(os.path.join(ROOT, n)):
+                shutil.copy(os.path.join(ROOT, n), map_)
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tests", "tt_oproepen.py"), map_], capture_output=True, text=True, env=dict(
+            os.environ, GITHUB_REPOSITORY=repo, TT_OPROEPEN_BASIS=f"http://127.0.0.1:{nep.server_address[1]}", TT_OPROEPEN_WACHT="0"))
+        lees = lambda n: open(os.path.join(map_, n), encoding="utf-8", newline="").read()
+        return map_, r, {n: lees(n) for n in namen + ["index.html", "sitemap.xml"]}
+    oud = {n: open(os.path.join(ROOT, n), encoding="utf-8", newline="").read() for n in namen + ["index.html", "sitemap.xml"]}
+
+    map_, r, d = draai(lijst)
+    vak = {n: op.SECTIE.search(d[n]).group(0) for n in namen}
+    kaarten = lambda n: re.findall(r"<b>([^<]*)</b><span>([^<]*)</span><em>([^<]*)</em>", vak[n])
+    check("TT-472: de zangerpagina toont alle lopende oproepen voor zang, nieuwste eerst, en daarna elke zanger die beschikbaar is en wie een band zoekt",
+          r.returncode == 0 and kaarten("zanger-gezocht.html") == [
+              ("Drummer zoekt zanger", "Rock · Band", "14 december"), ("Drummer zoekt zanger", "Rock · Band", "13 december"),
+              ("Drummer zoekt zanger", "R&amp;B / Soul en pop · Band", "12 december"),
+              ("Zanger zoekt muzikanten", "Den Haag · Rock · Jammen", "7 december"), ("Band zoekt achtergrondzanger", f"{LANG} · Rock · Band", "5 december"),
+              ("Bassist zoekt zangeres", "Delft · Rock · Band", "2 december"), ("Drummer zoekt zanger of zangeres", "Delft · Rock, indie en metal · Band", "1 december"),
+              ("Zanger", "&#x27;s-Gravenhage · Rock · Invallen en jammen", "10 december"), ("Zangeres", "Delft · Rock · Band", "9 december"), ("Bassist", "Delft · Rock · Band", "8 december")]
+          and "<b>9 oproepen</b> in en rond Delft, Den Haag en Rijswijk." in vak["zanger-gezocht.html"]
+          and "Ook beschikbaar" in vak["zanger-gezocht.html"], str(kaarten("zanger-gezocht.html")) + r.stdout + r.stderr)
+    check("TT-472: een plaats met cijfers of tekens gaat niet eens naar de database", len(stand["plaatsen"]) == 5 and op.echte_plaats("Den Bosch") == "Den Bosch" and not any("2611" in q or "img" in q for q in stand["plaatsen"]), str(stand["plaatsen"]))
+    check("TT-472: nooit een naam, foto, eigen tekst of leeftijd, en niets van iemand onder de 16 (ook niet bij een band of een onbekende leeftijd)",
+          not any(x in t for t in vak.values() for x in ("GEHEIM", "VERBODEN", "jaar", "<img")), "")
+    check("TT-472: buiten pagina 2 verandert er niets, en index.html blijft gelijk",
+          d["index.html"] == oud["index.html"] and all(d[n].replace(vak[n], "") == oud[n].replace(op.SECTIE.search(oud[n]).group(0), "") for n in namen), "")
+    check("TT-472: het prikbord wordt gelezen als bezoeker, op de testsite uit de testdatabase",
+          [v[0] for v in stand["vraag"]] == ["/rest/v1/rpc/tt_prikbord"] * 2 and stand["vraag"][0][1] == "sb_publishable_"
+          and stand["vraag"][0][2]["p_lat"] is None and stand["vraag"][1][2]["p_straal_km"] == 25, str(stand["vraag"]))
+    os.environ["GITHUB_REPOSITORY"] = "tt-rw/talenttent"; echt = op.database()[0]
+    os.environ["GITHUB_REPOSITORY"] = "tt-rw/talenttent-testsite"; test = op.database()[0]; del os.environ["GITHUB_REPOSITORY"]
+    check("TT-472: de echte site leest de echte database, de testsite de testdatabase", "fqtgilwfestzofunupnu" in echt and "wlcrjhsniuiewvznwrun" in test, f"{echt} {test}")
+
+    nieuw = lijst + [o(28, ["Zang"], plaats="Utrecht"), o(29, ["Drums"], plaats="Utrecht")]
+    _m, r2, d2 = draai(nieuw)
+    z2 = op.SECTIE.search(d2["zanger-gezocht.html"]).group(0)
+    check("TT-472: een nieuwe oproep staat er bij de volgende publicatie bovenaan bij, ook van buiten de regio",
+          "<b>10 oproepen</b>, ook in en rond Delft" in z2 and z2.index("Utrecht") < z2.index("Den Haag ·"), z2[:600])
+    _m, r3, d3 = draai([x for x in nieuw if x["id"] != "0000-28"])
+    check("TT-472: een afgelopen oproep is bij de volgende publicatie weg", "Utrecht" not in op.SECTIE.search(d3["zanger-gezocht.html"]).group(0), "")
+    for wat, leeg in (("geen enkele oproep", []), ("alleen oproepen van onder de 16", [lijst[2]])):
+        _m, r4, d4 = draai(leeg)
+        check(f"TT-472: {wat}: elke pagina houdt haar vaste tekst, zonder fout", r4.returncode == 0 and d4 == oud, r4.stdout + r4.stderr)
+    _m, r6, d6 = draai([lijst[9]])
+    z6 = op.SECTIE.search(d6["zanger-gezocht.html"]).group(0)
+    check("TT-472: ook als er alleen een zanger beschikbaar is, staat die op de zangerpagina en op geen andere",
+          r6.returncode == 0 and "<b>1 oproep</b>" in z6 and ">Beschikbaar</h3>" in z6 and all(d6[n] == oud[n] for n in namen[:3]), z6[:500])
+    _m, r5, d5 = draai(None)
+    check("TT-472: is het prikbord niet te lezen, dan blijven de pagina's gelijk en meldt GitHub het",
+          r5.returncode == 1 and "::warning" in r5.stdout and len(stand["vraag"]) == 3 and d5 == oud, r5.stdout + r5.stderr)
+    nep.shutdown()
+    yml = os.path.join(ROOT, ".github", "workflows", "static.yml")
+    if os.path.exists(yml):
+        y = open(yml, encoding="utf-8").read()
+        check("TT-472: static.yml zet de oproepen op de pagina's vóór het vergelijken, en houdt de publicatie nooit tegen",
+              0 < y.find("python3 -B tests/tt_oproepen.py .") < y.find("tt_indexnow.py --voor") and y.count("continue-on-error: true") == 2, "")
+
+    stub_js = open(STUB, encoding="utf-8").read()
+    fouten, m = [], {}
+    http2 = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=map_))
+    threading.Thread(target=http2.serve_forever, daemon=True).start()
+    MEET = """() => { const v = document.getElementById('view-landing'), s = document.querySelector('.landing-oproepen'), R = e => e.getBoundingClientRect();
+      const k = [...s.querySelectorAll('.landing-oproep')], cs = getComputedStyle(k[0]);
+      v.scrollTop = 99999; const gz = s.querySelector('.landing-gezocht');
+      return { breed: v.scrollWidth - v.clientWidth, hoog: Math.min(...k.map(x => R(x).height)), uit: k.filter(x => x.scrollWidth > x.clientWidth || R(x).right > R(s).right - 15.5).length,
+        links: k.map(x => Math.round(R(x).left - R(s).left)), tussen: Math.round(R(k[1]).top - R(k[0]).bottom), hoek: cs.borderRadius,
+        maten: [...new Set([...s.querySelectorAll('*')].map(x => getComputedStyle(x).fontSize))].sort(), einde: Math.round(R(gz).bottom - innerHeight) <= 0,
+        gz: Math.round(R(gz).height) }; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        def open_(w, h):
+            ctx = browser.new_context(viewport={"width": w, "height": h}, is_mobile=True, has_touch=True, color_scheme="dark")
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{http2.server_address[1]}/zanger-gezocht.html", wait_until="load")
+            pg.wait_for_timeout(700)
+            return ctx, pg
+        for w, h in ((360, 640), (360, 780), (390, 844)):
+            ctx, pg = open_(w, h)
+            m[(w, h)] = pg.evaluate(MEET)
+            ctx.close()
+        ctx, pg = open_(390, 844)
+        # echt vegen: elke oproep en de link-regel onderaan zijn te bereiken en blijven staan
+        cdp = ctx.new_cdp_session(pg)
+        def veeg(van, naar):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 195, "y": van}]})
+            for i in range(1, 13):
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 195, "y": van + (naar - van) * i / 12}]})
+                pg.wait_for_timeout(16)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            pg.wait_for_timeout(900)
+        top = lambda: pg.evaluate("document.getElementById('view-landing').scrollTop")
+        standen = [top()]
+        for _ in range(5):
+            veeg(700, 250)
+            standen.append(top())
+        m["veeg"] = standen
+        m["onder"] = pg.evaluate("(() => { const v = document.getElementById('view-landing'); return Math.round(v.scrollHeight - v.clientHeight - v.scrollTop); })()")
+        pg.evaluate("""() => { window.vragen = []; const e = db.rpc.bind(db); db.rpc = (a, b) => { if (a === 'tt_prikbord') vragen.push(b.p_id || null); return a === 'tt_prikbord' ? Promise.resolve({ data: [], error: null }) : e(a, b); }; }""")
+        pg.evaluate("document.querySelector('.landing-oproep').click()")
+        pg.wait_for_timeout(700)
+        m["tik"] = pg.evaluate("({ v: vragen, zoeken: document.getElementById('view-search').classList.contains('active'), lijst: document.getElementById('pbLijstScherm').offsetParent !== null, zin: document.body.innerText.includes(PB_LINK_WEG) })")
+        ctx.close()
+        ctx, pg = open_(390, 844)
+        pg.evaluate("[...document.querySelectorAll('.landing-oproepen .landing-wat-knop')][0].click()")
+        pg.wait_for_timeout(600)
+        m["knop"] = pg.evaluate("document.getElementById('pbLijstScherm').offsetParent !== null")
+        pg.go_back(); pg.wait_for_timeout(700)
+        m["terug"] = pg.evaluate("[document.getElementById('view-landing').classList.contains('active'), !!document.querySelector('.landing-oproepen')]")
+        ctx.close()
+        browser.close()
+    http2.shutdown()
+    for w, h in ((360, 640), (360, 780), (390, 844)):
+        x = m[(w, h)]
+        check(f"TT-472: de oproepen op {w}×{h}: 16 van de rand, 8 ertussen, tikvlak minstens 44, hoek 16, niets loopt eruit (ook een lang woord), de link-regel op één regel",
+              x["breed"] <= 0 and x["hoog"] >= 44 and x["uit"] == 0 and set(x["links"]) == {16} and x["tussen"] == 8 and x["hoek"] == "16px"
+              and set(x["maten"]) <= {"12px", "15px", "17px", "22px", "32px"} and x["einde"] and x["gz"] == 16, str(x))
+    check("TT-472: vegen komt langs alle oproepen tot onderaan, zonder terug te springen",
+          m["veeg"] == sorted(m["veeg"]) and m["onder"] <= 2, str([m["veeg"], m["onder"]]))
+    check("TT-472: een tik op een oproep vraagt die oproep op het prikbord; is hij weg, dan staat dat er en zie je de lijst",
+          "0000-14" in m["tik"]["v"] and m["tik"]["zoeken"] and m["tik"]["lijst"] and m["tik"]["zin"], str(m["tik"]))
+    check("TT-472: Bekijk de oproepen opent het prikbord en terug toont de pagina weer", m["knop"] and m["terug"] == [True, True], str([m["knop"], m["terug"]]))
+    check("TT-472: geen JS-fout bij blok 221", not fouten, "; ".join(fouten)[:500])
+    index = oud["index.html"]
+    zonder = [v for v in re.findall(r'<div class="app-view[^>]*id="(view-[a-z]+)"(?![^>]*data-nosnippet)', index)]
+    vensters = re.findall(r'<div class="(?:modal|save|backend-error)-overlay[^>]*>', index)
+    check("TT-472: Google citeert alleen het startscherm en Over ons (data-nosnippet op elk ander scherm en elk venster)",
+          zonder == ["view-landing", "view-about"] and vensters and all("data-nosnippet" in v for v in vensters), str(zonder))
+    check("TT-472: de privacyverklaring noemt Google bij je oproep, met wat er wel en niet staat",
+          "Dan is je oproep ook via Google te vinden: wat je speelt en zoekt, waarvoor, je plaats, je genres en de datum. Je naam, foto en eigen tekst staan daar niet bij." in index, "")
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -28664,6 +28853,7 @@ BLOKKEN = [
     blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur, blok_tt794_ronde2,
     blok_tt801_verversen,
     blok_testrun2,
+    blok_tt472_oproepen,
 ]
 
 
