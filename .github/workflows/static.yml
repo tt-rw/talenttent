@@ -36,6 +36,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # TT-472 (besluit Ronald 29-12-2026: "ja"): alle lopende oproepen op de pagina's
+      # per instrument. Lukt het niet, dan gaat de site live met de vaste tekst.
+      - name: Oproepen op de pagina's per instrument
+        continue-on-error: true
+        run: python3 -B tests/tt_oproepen.py .
       - name: Welke pagina's veranderen (IndexNow)
         id: indexnow
         continue-on-error: true
