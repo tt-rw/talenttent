@@ -234,6 +234,13 @@ function isZelfdeWachtwoordFout(err) {
 
 
 
+function isVerkeerdWachtwoordFout(err) {
+  return !!err && (err.code === 'invalid_credentials'
+    || /invalid login credentials|invalid_credentials|invalid grant/i.test(err.message || ''));
+}
+
+
+
 
 
 const TEKST_ZWAK_WACHTWOORD = 'Dit wachtwoord is te makkelijk te raden. Kies een ander wachtwoord';
@@ -390,7 +397,7 @@ function friendlyErrorMessage(err, actie) {
 
 
 
-  if (/invalid login credentials|invalid_credentials|invalid grant/i.test(msg)) {
+  if (isVerkeerdWachtwoordFout(err)) {
     return 'Dit wachtwoord hoort niet bij het e-mailadres.';
   }
 

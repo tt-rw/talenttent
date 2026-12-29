@@ -28242,6 +28242,191 @@ def blok_tt803_controleur():
     httpd.shutdown()
 
 
+def blok_tt794_ronde2():
+    # Blok 219 — ronde 2 van de externe audit (TT-794) en de rest van TT-803 (29-12-2026). Elke proef zakt op de versie ervoor.
+    print("\nBlok 219 — TT-794 en TT-803: een laat antwoord komt nooit op de verkeerde plek, en elke melding zegt wat er aan de hand is")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    ingelogd = stub_js + """
+window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
+window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergavenaam: m.first_name, musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] }));
+"""
+    fouten = []
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def nieuw(stub):
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(1200)
+            pg.evaluate("""() => { window.w = (ms = 300) => new Promise(r => setTimeout(r, ms)); window.el = id => document.getElementById(id);
+              window.toast = () => el('appToast').classList.contains('visible') ? el('appToast').textContent : '';
+              window.fout = id => { const v = veldFoutAnker(el(id)).nextElementSibling; return v && v.classList.contains('field-msg') ? v.textContent.trim() : ''; }; }""")
+            return pg
+
+        # 1. Berichten: het antwoord komt binnen terwijl er een ander gesprek openstaat
+        pg = nieuw(ingelogd)
+        u = pg.evaluate("""async () => { const u = {}, echt = window.insertMessage, stuur = (ok, ms) => { window.insertMessage = async () => { await w(ms); return ok; }; };
+          showView('messages'); await w();
+          const veld = el('messagesReplyInput');
+          stuur(false, 500); await openConversation('m2', 'Dylan', null, false, false); veld.value = 'Hoi Dylan'; let p = sendReplyInThread(); await w(100);
+          await openConversation('m3', 'Sanne', null, false, false); await p; await w(100);
+          u.ander = [veld.value, el('messagesThreadName').textContent];
+          await openConversation('m2', 'Dylan', null, false, false); u.terug = veld.value;
+          await openConversation('m3', 'Sanne', null, false, false); await openConversation('m2', 'Dylan', null, false, false); u.nogEens = veld.value;
+          veld.value = ''; veld.dispatchEvent(new Event('input')); await openConversation('m3', 'Sanne', null, false, false); await openConversation('m2', 'Dylan', null, false, false); u.weggehaald = veld.value;
+          veld.value = 'Een'; p = sendReplyInThread(); await w(100); veld.value = 'Twee'; await p; u.getypt = veld.value;
+          closeConversation(); await openConversation('m2', 'Dylan', null, false, false); u.naTerug = veld.value;
+          stuur(true, 50); await sendReplyInThread(); await w(300); closeConversation(); await openConversation('m2', 'Dylan', null, false, false); u.naVersturen = veld.value;
+          stuur(false, 400); veld.value = 'A'; const p1 = sendReplyInThread(); veld.value = 'B'; const p2 = sendReplyInThread(); await w(50); closeConversation(); await p1; await p2;
+          await openConversation('m2', 'Dylan', null, false, false); u.twee = veld.value; veld.value = ''; veld.dispatchEvent(new Event('input'));
+          gesprekTekstKlaar('m2', 'Dylan', 'Hoi, kom je', 'o9', null); await w(300); p = sendReplyInThread(); await w(50); closeConversation(); await p;
+          await openConversation('m2', 'Dylan', null, false, false); u.klaar = [veld.value, gesprekKlaar && gesprekKlaar.oproep]; delete onverstuurd.m2; gesprekKlaar = null;
+          stuur(true, 500); await openConversation('m2', 'Dylan', null, false, false); veld.value = 'Hoi'; p = sendReplyInThread(); await w(100);
+          await openConversation('m3', 'Sanne', null, false, false); veld.value = 'half'; await p; await w(400);
+          u.gelukt = [activeConversationId, el('messagesThreadName').textContent, veld.value];
+          veld.value = ''; await openConversation('m2', 'Dylan', null, false, false); veld.value = 'Hoi'; p = sendReplyInThread(); await w(50); closeConversation(); await p; await w(300);
+          u.dicht = [activeConversationId, el('messagesThreadPanel').style.display];
+          window.insertMessage = echt; return u; }""")
+        check("TT-794: mislukt een bericht terwijl je al in een ander gesprek zit, dan komt de tekst niet daar terecht", u["ander"] == ["", "Sanne"], j(u))
+        check("TT-794: de tekst staat klaar als je het gesprek weer opent, ook de keer erna, tot je hem weghaalt", [u["terug"], u["nogEens"], u["weggehaald"]] == ["Hoi Dylan", "Hoi Dylan", ""], j(u))
+        check("TT-794: een mislukt bericht overleeft ook teruggaan, en is weg na het versturen", [u["naTerug"], u["naVersturen"]] == ["Een\nTwee", ""], j(u))
+        check("TT-794: mislukken er twee, dan staan ze er allebei", u["twee"] == "A\nB", j(u))
+        check("TT-794: een mislukt bericht over een oproep houdt zijn oproep", u["klaar"] == ["Hoi, kom je", "o9"], j(u))
+        check("TT-794: wat je tijdens het versturen typte, blijft staan als het bericht mislukt", u["getypt"] == "Een\nTwee", j(u))
+        check("TT-794: lukt het bericht, dan blijft het andere gesprek zoals het was", u["gelukt"] == ["m3", "Sanne", "half"], j(u))
+        check("TT-794: is het gesprek intussen dicht, dan springt het niet weer open", u["dicht"][0] is None and u["dicht"][1] == "none", j(u))
+
+        # 2. Wachtwoord wijzigen: alleen een verkeerd wachtwoord heet een verkeerd wachtwoord
+        for wat, mis, bij, melding in (
+                ("geen verbinding", {"message": "Failed to fetch"}, "", "Geen verbinding met TalentTent. Controleer je internetverbinding en probeer het opnieuw."),
+                ("te veel pogingen", {"message": "Request rate limit reached", "status": 429}, "", "Te veel pogingen achter elkaar. Probeer het straks opnieuw."),
+                ("een verkeerd wachtwoord", {"message": "Invalid login credentials", "code": "invalid_credentials"}, "Dit wachtwoord hoort niet bij het e-mailadres.", "")):
+            u = pg.evaluate("""async mis => { el('appToast').classList.remove('visible'); openInloggegevens(); await w(100);
+              const echt = db.auth.signInWithPassword; db.auth.signInWithPassword = async () => ({ data: null, error: mis });
+              el('igHuidigWachtwoord').value = 'huidig123'; el('igNieuwWachtwoord1').value = 'nieuw-Wachtwoord'; await wijzigWachtwoord(); await w(100);
+              const u = [fout('igHuidigWachtwoord'), toast()]; db.auth.signInWithPassword = echt; closeInloggegevens(); return u; }""", mis)
+            check(f"TT-794: wachtwoord wijzigen met {wat}: de juiste melding op de juiste plek", u == [bij, melding], j(u))
+
+        # 3. Het prikbord kent je nieuwe instrument, ook als het eerste antwoord laat komt
+        u = pg.evaluate("""async () => { const u = {}, S = TT_STUB, mij = i => { S.data.musician_instruments = S.data.musician_instruments.filter(x => x.musician_id !== 'm1').concat(i.map(instrument => ({ musician_id: 'm1', instrument, niveau: 3 }))); };
+          mij(['Drums']); showView('search'); await w(); openPrikbord(); await w(500); u.eerst = PB_MIJ.instrumenten.join();
+          showView('myprofile'); await w(200); mij(['Bas']); u.tussen = PB_MIJ.instrumenten.join(); showView('search'); openPrikbord(); await w(500); u.daarna = PB_MIJ.instrumenten.join();
+          S.calls.length = 0; await pbMijLaden(); u.nogEens = S.calls.length;
+          showView('myprofile'); await w(200); const echt = db.rpc.bind(db); db.rpc = (a, b) => a === 'tt_get_my_birth_date' ? new Promise(k => setTimeout(() => k({ data: null, error: null }), 500)) : echt(a, b);
+          showView('search'); const p = pbMijLaden(); await w(100); mij(['Zang']); showView('myprofile'); await p; db.rpc = echt; showView('search'); await pbMijLaden(); u.laat = PB_MIJ.instrumenten.join();
+          showView('myprofile'); S.errors.musician_instruments = { code: 'XX', message: 'stuk' }; mij(['Cello']); showView('search'); await pbMijLaden(); u.storing = PB_MIJ.instrumenten.join();
+          delete S.errors.musician_instruments; await pbMijLaden(); u.naStoring = PB_MIJ.instrumenten.join();
+          showView('myprofile'); let traag = true; db.rpc = (a, b) => a === 'tt_get_my_birth_date' && traag ? (traag = false, new Promise(k => setTimeout(() => k({ data: null, error: null }), 600))) : echt(a, b);
+          showView('search'); const oud = pbMijLaden(); await w(100); showView('myprofile'); mij(['Harp']); showView('search'); await pbMijLaden(); await oud; db.rpc = echt; u.oudWint = PB_MIJ.instrumenten.join();
+          return u; }""")
+        check("TT-794: hapert de verbinding, dan houdt het prikbord je gegevens en vraagt het ze de volgende keer opnieuw", [u["storing"], u["naStoring"]] == ["Zang", "Cello"], j(u))
+        check("TT-794: een oud antwoord dat na het nieuwe komt, wint niet", u["oudWint"] == "Harp", j(u))
+        check("TT-794: na het wijzigen van je instrument kent het prikbord het nieuwe", [u["eerst"], u["tussen"], u["daarna"]] == ["Drums", "Drums", "Bas"], j(u))
+        check("TT-794: binnen het prikbord vraagt de app het niet steeds opnieuw", u["nogEens"] == 0, j(u))
+        check("TT-794: een antwoord van voor de wijziging telt niet als nieuw", u["laat"] == "Zang", j(u))
+
+        # 3b. Reageren en een oproep plaatsen terwijl er iets anders gebeurt
+        u = pg.evaluate("""async () => { const u = {}, bew = {}, zet = (n, f) => { bew[n] = window[n]; window[n] = f; };
+          zet('pbOproepHTML', o => 'oproep ' + o.id + (o.gereageerd ? ' gereageerd' : '')); zet('bioVoorbeeldFout', () => null);
+          const echt = db.rpc.bind(db); db.rpc = (a, b) => a === 'tt_oproep_reageren' ? new Promise(k => setTimeout(() => k({ data: null, error: null }), 400)) : echt(a, b);
+          const A = { id: 'A' }, B = { id: 'B' }, vak = el('pbOproepInhoud'), modal = el('pbReagerenModal');
+          pbOpen = A; pbBoodschapVoor = 'A'; vak.innerHTML = 'oproep A'; modal.classList.add('visible'); el('pbBoodschap').value = 'hoi'; let p = pbReagerenVersturen(); await w(100);
+          pbReagerenSluiten(); pbOpen = B; pbBoodschapVoor = 'B'; vak.innerHTML = 'oproep B'; modal.classList.add('visible'); el('pbBoodschap').value = 'voor B'; await p; await w(50);
+          u.ander = [vak.textContent, modal.classList.contains('visible'), el('pbBoodschap').value, A.gereageerd, !!B.gereageerd];
+          p = pbReagerenVersturen(); await p; await w(50); u.zelfde = [vak.textContent, modal.classList.contains('visible')]; db.rpc = echt;
+          zet('pbFormFouten', () => []); zet('pbDubbeleOproep', () => null); zet('pbVoorbeeldOproep', () => ({ id: 'V' })); zet('pbToonLaag', () => {}); zet('pbIsEigenPlaats', () => false);
+          zet('resolveSearchOrigin', async t => { await w(300); return t === 'Delft' ? { lat: 52, lng: 4.36 } : { lat: 53, lng: 6.5 }; });
+          pbForm = Object.assign(pbLegeForm(), { id: 'x', plaats: 'Delft', kaderGezien: true }); p = pbNaarVoorbeeld(); await w(150); pbForm.plaats = 'Groningen'; await p; u.plaats = [pbForm.plaats, pbForm.lat, pbForm.lng];
+          pbForm = Object.assign(pbLegeForm(), { id: 'x', plaats: 'Delft', kaderGezien: true }); await pbNaarVoorbeeld(); u.gewoon = [pbForm.lat, pbForm.lng, pbLaag];
+          pbForm = null; pbOpen = null; pbLaag = null; pbBoodschapVoor = null; modal.classList.remove('visible'); Object.keys(bew).forEach(n => { window[n] = bew[n]; }); syncModalScrollLock(); return u; }""")
+        check("TT-794: komt het antwoord op een reactie terwijl een andere oproep openstaat, dan blijven die oproep en je tekst staan", u["ander"] == ["oproep B", True, "voor B", True, False], j(u))
+        check("TT-794: een gewone reactie sluit het venster en toont dat je reageerde", u["zelfde"] == ["oproep B gereageerd", False], j(u))
+        check("TT-794: wijzig je de plaats van je oproep tijdens het zoeken, dan horen plaats en ligging bij elkaar", u["plaats"] == ["Groningen", 53, 6.5] and u["gewoon"] == [52, 4.36, "voorbeeld"], j(u))
+
+        # 4. Je setlist houdt dezelfde grens als aanmelden
+        u = pg.evaluate("""async () => { el('appToast').classList.remove('visible'); jstSongs = Array.from({ length: 299 }, (_, i) => ({ title: 'N' + i, artist: 'A', level: null }));
+          jstAddSong('Laatste', 'A'); const n = jstSongs.length; jstAddSong('Te veel', 'A'); const u = [n, jstSongs.length, toast()]; jstSongs = []; return u; }""")
+        check("TT-794: Je setlist stopt bij 300 nummers met dezelfde melding als aanmelden", u == [300, 300, "Maximum van 300 nummers bereikt."], j(u))
+
+        # 5. Uitloggen terwijl het inloggen nog loopt
+        u = pg.evaluate("""async () => { const echt = window.getMyMusicianId; showView('about'); myMusicianId = null; hasOwnProfile = false;
+          window.getMyMusicianId = async () => { await w(500); return 'm1'; };
+          const p = onUserLoggedIn(currentUser); await w(100); signOut(); await w(100); const na = huidigeView; await p; await w(300);
+          const u = [na, huidigeView, hasOwnProfile]; window.getMyMusicianId = echt; return u; }""")
+        n = pg.evaluate("""async () => { const S = TT_STUB; currentUser = { id: 'u1', email: 'test@talenttent.org' }; myMusicianId = 'm1'; const m = S.data.musicians.find(x => x.id === 'm1'); m.username = null; m.naam_tonen = 'gebruikersnaam';
+          const echt = db.rpc.bind(db); db.rpc = (a, b) => a === 'tt_mijn_naam' ? new Promise(k => setTimeout(() => k({ data: [{ fname: 'R' }], error: null }), 400)) : echt(a, b);
+          const p = checkUsernameGate(); await w(100); signOut(); await p; await w(100); db.rpc = echt; const na = el('usernameGateModal').classList.contains('visible');
+          currentUser = { id: 'u1', email: 'test@talenttent.org' }; myMusicianId = 'm1'; await checkUsernameGate(); const wel = el('usernameGateModal').classList.contains('visible'); el('usernameGateModal').classList.remove('visible'); syncModalScrollLock();
+          showView('reset'); el('resetPassword1').value = 'nieuw-Wachtwoord'; await saveNewPassword(); showView('about'); await w(2300); return [na, wel, huidigeView]; }""")
+        check("TT-794: het venster voor je gebruikersnaam komt niet na uitloggen, wel als je ingelogd bent", n[:2] == [False, True], j(n))
+        check("TT-794: na een nieuw wachtwoord haalt de app je niet weg van een ander scherm", n[2] == "about", j(n))
+        check("TT-794: uitloggen tijdens het inloggen: je blijft op de startpagina, zonder profiel", u == ["landing", "landing", False], j(u))
+        pg.context.close()
+
+        # 6. Een snel gewijzigde postcode, op de vier schermen
+        pg = nieuw(ingelogd)
+        for zip_, stad, zet in (("zip", "city", "v => onPostcodeInput(v)"), ("wbjZip", "wbjCity", "v => onWbjPostcodeInput(v)"),
+                                ("bandZip", "bandCity", "v => onBandPostcodeInput(v)"), ("bwZip", "bwCity", "v => onBandPostcodeInput(v, 'bw')")):
+            u = pg.evaluate("""async ([zip, stad, zet]) => { const f = eval(zet), echt = window.lookupPostcodeCity;
+              window.lookupPostcodeCity = async v => { await w(v === '2611' ? 900 : 50); return { found: true, city: v === '2611' ? 'Delft' : 'Den Haag', source: 'cache' }; };
+              f('2611'); await w(600); f('2497'); await w(1400); const u = [el(zip).value, el(stad).value];
+              f('2611'); await w(600); f('24'); await w(1100); u.push(el(zip).value, el(stad).value);
+              window.lookupPostcodeCity = echt; return u; }""", [zip_, stad, zet])
+            check(f"TT-803: {zip_}: een laat antwoord op de vorige postcode zet geen verkeerde plaats neer", u == ["2497", "Den Haag", "24", ""], j(u))
+
+        # 7. "je bent er bijna": wat net is ingevuld, staat er niet meer
+        u = pg.evaluate("""async () => { const echt = window.loadMyProfile, uit = {}, rijen = () => [...document.querySelectorAll('#fotoVraagRijen .af-rij > span:first-child')].map(e => e.textContent);
+          window.loadMyProfile = async () => {};
+          const m = { id: 'm1', age: 20, city: 'Den Haag', bio: '', avatar_url: null, musician_media: [], musician_songs: [1, 2, 3], weergavenaam: 'Ronald' };
+          showView('myprofile'); await w(); fotoVraagTonen(m, { fname: 'Ronald' }, false); uit.eerst = rijen();
+          afPuntOpenen('jeSetlist', ''); await w(400); appTerug(); await w(200); uit.zonderOpslaan = rijen();
+          afPuntOpenen('jeSetlist', ''); await w(400); jstSongs = [1, 2, 3, 4].map(i => ({ title: 'N' + i, artist: 'A', level: null })); jstSnapshot = jstFieldSnapshot(); terugNaOpslaan('jeSetlist', { musician_songs: jstSongs }); await w(200);
+          uit.setlist = [rijen(), el('fotoVraagModal').classList.contains('visible')];
+          afPuntOpenen('wieBenJe', 'wbjBio'); await w(400); el('wbjLname').value = ''; el('wbjBio').value = 'Ik drum'; wbjSnapshot = wbjFieldSnapshot(); terugNaOpslaan('wieBenJe', {}); await w(200); uit.bio = rijen();
+          afPuntOpenen('mediahoek', ''); await w(400); terugNaOpslaan('mediahoek', { musician_media: [{}] }); await w(200); uit.media = rijen();
+          fotoVraagSluiten(); window.loadMyProfile = echt; return uit; }""")
+        alles = ["Foto's en video's", "Achternaam", "Korte bio", "Meer nummers"]
+        check("TT-803: de lijst blijft gelijk als je teruggaat zonder opslaan", u["eerst"] == alles and u["zonderOpslaan"] == alles, j(u))
+        check("TT-803: na opslaan is alleen het ingevulde punt meteen weg", u["setlist"] == [alles[:3], True] and u["bio"] == alles[:2] and u["media"] == ["Achternaam"], j(u))
+        pg.context.close()
+
+        # 8. Een kind dat eerst "Later" koos, en het wachtwoord met een spatie
+        pg = nieuw(stub_js)
+        KIND = """async mail => { TT_STUB.rpcResults.tt_email_bezet = false; db.functions = { invoke: async () => ({ data: { aanvraag_id: 'a1', mail_verstuurd: mail, stand: 'open' }, error: null }) };
+          ouderAanvraagWissen(); ouderPogingenWissen && ouderPogingenWissen(); el('appToast').classList.remove('visible');
+          showView('register'); await w(); Object.assign(state, { fname: 'Sam', birth_date: '01-05-2012', city: 'Delft', zip: '2611', regEmail: 'sam@mail.nl', ouderRoute: true });
+          el('birth_date').value = '01-05-2012'; el('fname').value = 'Sam'; }"""
+        KIND = KIND.replace("ouderPogingenWissen && ouderPogingenWissen(); ", "")
+        beeld = "() => [...document.querySelectorAll('.panel.active, .panel-ouder.active')].filter(x => x.offsetParent).map(x => x.id).join()"
+        for mail in (True, False):
+            pg.evaluate("() => localStorage.clear()"); pg.evaluate(KIND, mail)
+            pg.evaluate("() => { ouderStapTonen(); ouderStapOverslaan(); state.instruments = ['Drums']; state.genres = ['Rock']; goTo(2); state.songs = [1, 2, 3].map(i => ({ title: 'N' + i, artist: 'A', level: null })); renderSongs(); el('consentCheckbox').checked = true; updateSubmitProfileState(); }")
+            pg.locator("#submitProfileBtn").click(); pg.wait_for_timeout(500)
+            een = pg.evaluate(beeld)
+            pg.locator("#ouderEmail").fill("mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(800)
+            u = [een, pg.evaluate(beeld), pg.evaluate("toast()"), pg.evaluate("el('ouderWachtKop').textContent")]
+            check(f"TT-803: kind koos Later en vulde alles in; na het versturen komt het wachtscherm (mail {'gelukt' if mail else 'mislukt'})",
+                  u[0] == "ouderStap" and u[1] == "ouderWacht" and u[2] == ("Je aanvraag is verstuurd." if mail else "") and (u[3] == "De mail is nog niet verstuurd") == (not mail), j(u))
+        pg.evaluate("() => { ouderStapTonen(); }"); pg.locator("#ouderStap .wizard-action-bar .btn-ghost").click(); pg.wait_for_timeout(400)
+        check("TT-803: Later terwijl alles al is ingevuld: terug naar de laatste stap", pg.evaluate(beeld) == "step2", j(pg.evaluate(beeld)))
+        pg.evaluate("() => localStorage.clear()"); pg.evaluate(KIND, True)
+        pg.evaluate("() => { state.instruments = []; state.songs = []; ouderStapTonen(); }")
+        pg.locator("#ouderEmail").fill("mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(800)
+        check("TT-803: wie nog moet invullen, gaat na het versturen gewoon verder met stap 2", pg.evaluate(beeld) == "step1", j([pg.evaluate(beeld), pg.evaluate("toast()")]))
+        u = pg.evaluate("""async () => { const echt = window.submitProfile; let n = 0; window.submitProfile = async () => { n++; }; ouderWachtwoordTonen();
+          el('ouderWachtwoordVeld').value = ' Mijn wachtwoord '; await ouderProfielAanmaken(); const u = [state.regPassword, n]; window.submitProfile = echt; return u; }""")
+        check("TT-794: het wachtwoord van een kind blijft precies wat het typte, zoals bij inloggen", u == [" Mijn wachtwoord ", 1], j(u))
+        browser.close()
+    httpd.shutdown()
+    check("Blok 219: geen fout in de pagina", not fouten, j(fouten))
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -28354,7 +28539,7 @@ BLOKKEN = [
     blok_tt800_bestand_mist,
     blok_tt801_aanmelden,
     blok_tt801_toetsenbord,
-    blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur,
+    blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur, blok_tt794_ronde2,
     blok_tt801_verversen,
 ]
 

@@ -136,6 +136,11 @@ function leesOuderVoortgang() {
 }
 
 
+function aanmeldingAf() {
+  return !muziekFouten().length && !nummersTekortFouten().length && !!document.getElementById('consentCheckbox')?.checked;
+}
+
+
 
 
 
@@ -178,8 +183,7 @@ function hervatRegistratie() {
 
 
 
-  const af = !muziekFouten().length && !nummersTekortFouten().length && !!saved.akkoord;
-  if (!af || !state.currentStep || !ouderToestemmingNodig(calcAge(state.birth_date))) return true;
+  if (!aanmeldingAf() || !state.currentStep || !ouderToestemmingNodig(calcAge(state.birth_date))) return true;
   if (aanvraag.stand === 'goedgekeurd') ouderWachtwoordTonen();
   else ouderWachtTonen();
   return true;
@@ -887,8 +891,7 @@ async function accountAanmaken() {
   if (signInErr) {
 
 
-    if (alAccount && !state.ouderRoute
-        && /invalid login credentials|invalid_credentials|invalid grant/i.test(signInErr.message || '')) {
+    if (alAccount && !state.ouderRoute && isVerkeerdWachtwoordFout(signInErr)) {
       terugNaarVeld('regEmail', TEKST_ACCOUNT_BESTAAT);
       return null;
     }
@@ -1640,7 +1643,7 @@ function fotoVraagTonen(m, naam, wacht) {
   if (m.avatar_url && !punten.length) { fotoVraagSluiten(); return; }
   afLijstVan = gebruikerId();
   document.getElementById('fotoVraagRijen').innerHTML = punten.map(p =>
-    `<button type="button" class="af-rij" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 7v10M7 12h10"/></svg></span></button>`).join('');
+    `<button type="button" class="af-rij" data-punt="${p.veld || p.tegel}" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 7v10M7 12h10"/></svg></span></button>`).join('');
   document.getElementById('fotoVraagKop').textContent = `${(naam.fname || '').trim() || displayNameOf(m)}, je bent er bijna`;
   const mail = document.getElementById('fotoVraagMail');
 
@@ -1657,6 +1660,7 @@ function fotoVraagTonen(m, naam, wacht) {
 }
 
 let afTegel = null;
+let afOpgeslagen = null;
 
 function afPuntOpenen(tegel, veld) {
   document.getElementById('fotoVraagModal').classList.remove('visible');
@@ -1677,6 +1681,13 @@ function afTerugNaarLijst(tegel) {
   if (afTegel !== tegel || !afLijstVan || afLijstVan !== gebruikerId()) return false;
   afTegel = null;
   popNavStap('myprofile');
+  if (afOpgeslagen && afOpgeslagen.tegel === tegel) {
+
+    const gedaan = { wbjLname: document.getElementById('wbjLname').value.trim(), wbjBio: document.getElementById('wbjBio').value.trim(),
+      jeSetlist: jstSongs.length > 3, mediahoek: afOpgeslagen.media > 0 };
+    const van = tegel === 'wieBenJe' ? ['wbjLname', 'wbjBio'] : [tegel];
+    document.querySelectorAll('#fotoVraagRijen .af-rij').forEach(r => { if (van.includes(r.dataset.punt) && gedaan[r.dataset.punt]) r.remove(); });
+  }
   document.getElementById('fotoVraagModal').classList.add('visible');
   return true;
 }

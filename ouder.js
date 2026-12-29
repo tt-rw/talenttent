@@ -167,7 +167,7 @@ function ouderStopLinkZetten() {
 
 function ouderStapOverslaan() {
   ouderPaneelSluiten();
-  goTo(1);
+  goTo(aanmeldingAf() ? 2 : 1);
 }
 
 async function ouderVerzoekVersturen() {
@@ -215,6 +215,13 @@ async function ouderVerzoekVersturen() {
       laatstVerstuurd: mailGelukt ? Date.now() : 0
     });
     ouderPaneelSluiten();
+    if (aanmeldingAf()) {
+
+      goTo(2);
+      ouderWachtTonen();
+      if (mailGelukt) showToast('Je aanvraag is verstuurd.');
+      return;
+    }
     showToast(mailGelukt
       ? 'Je aanvraag is verstuurd. Je kunt gewoon verder.'
       : 'De mail kon nog niet worden verstuurd. Je kunt gewoon verder; aan het eind stuur je hem opnieuw.');
@@ -422,7 +429,7 @@ function ouderWachtwoordTonen() {
 
 async function ouderProfielAanmaken() {
   const veld = document.getElementById('ouderWachtwoordVeld');
-  const waarde = (veld?.value || '').trim();
+  const waarde = veld?.value || '';
   clearFieldErrors(document.getElementById('ouderWachtwoord'));
   if (!waarde) { setFieldError(veld, 'Kies een wachtwoord'); return; }
   if (waarde.length < 8) { setFieldError(veld, 'Kies een wachtwoord van minimaal 8 tekens'); return; }

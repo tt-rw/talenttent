@@ -98,9 +98,14 @@ function openRowMessageIcon(event, id, displayName) {
 
 let gesprekKlaar = null;
 function gesprekTekstKlaar(ontvangerId, naam, tekst, oproepId, reactieId) {
+
+  const mis = onverstuurd[ontvangerId];
+  const eigen = !!(mis && mis.klaar && mis.klaar.oproep === (oproepId || null));
+  if (eigen) tekst = mis.tekst; else delete onverstuurd[ontvangerId];
   openMessageComposer(ontvangerId, naam);
   const veld = document.getElementById('messagesReplyInput');
-  gesprekKlaar = { id: ontvangerId, tekst, oproep: oproepId || null, reactie: reactieId || null, kies: true };
+  gesprekKlaar = { id: ontvangerId, tekst, oproep: oproepId || null, reactie: reactieId || null, kies: !eigen };
+  if (eigen) mis.klaar = gesprekKlaar;
   if (veld && !veld.disabled) { veld.value = tekst; berichtInvoerBijwerken(); }
 }
 
@@ -108,7 +113,7 @@ function gesprekKlaarNaLaden(otherId, data) {
   const k = gesprekKlaar;
   if (!k || k.id !== otherId || !k.oproep || !(data || []).some(m => m.oproep_id === k.oproep)) return;
   const veld = document.getElementById('messagesReplyInput');
-  if (veld && veld.value === k.tekst) { veld.value = ''; berichtInvoerBijwerken(); }
+  if (veld && veld.value === k.tekst) { veld.value = ''; delete onverstuurd[otherId]; berichtInvoerBijwerken(); }
   k.oproep = null; k.kies = false;
 }
 
@@ -122,6 +127,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const veld = document.getElementById('messagesReplyInput');
   if (!veld) return;
   veld.addEventListener('focus', () => setTimeout(gesprekKlaarKies, 0));
+  veld.addEventListener('input', () => {
+    const mis = onverstuurd[activeConversationId];
+    if (mis && veld.value.trim()) mis.tekst = veld.value;
+    else if (mis) delete onverstuurd[activeConversationId];
+  });
   veld.addEventListener('click', () => { gesprekKlaarKies(); if (gesprekKlaar) gesprekKlaar.kies = false; });
 });
 
@@ -247,6 +257,10 @@ function berichtInvoerBijwerken() {
   if (onderaan && groei > 0) window.scrollBy(0, groei);
 }
 
+
+
+let onverstuurd = {};
+
 async function sendReplyInThread() {
   if (!activeConversationId || activeConversationSysteem) return;
 
@@ -255,8 +269,10 @@ async function sendReplyInThread() {
 
   if (activeConversationDeleted) { showToast('Dit account bestaat niet meer. Je kunt dit gesprek niet voortzetten.'); return; }
   const input = document.getElementById('messagesReplyInput');
+  const aan = activeConversationId, wie = gebruikerId();
   const tekst = input.value;
   if (!tekst.trim()) { showToast('Vul een bericht in.'); return; }
+  delete onverstuurd[aan];
 
 
 
@@ -291,23 +307,33 @@ async function sendReplyInThread() {
   scrollThreadToBottom();
   vliegBericht(voorlopig, vanaf);
 
-  const klaar = gesprekKlaar && gesprekKlaar.id === activeConversationId ? gesprekKlaar : null;
-  const ok = await insertMessage(activeConversationId, tekst, klaar && klaar.oproep);
+  const klaar = gesprekKlaar && gesprekKlaar.id === aan ? gesprekKlaar : null;
+  const ok = await insertMessage(aan, tekst, klaar && klaar.oproep);
+  if (gebruikerId() !== wie) return;
   if (ok) {
     if (klaar) {
-      gesprekKlaar = null;
+      if (gesprekKlaar === klaar) gesprekKlaar = null;
       if (klaar.reactie && typeof pbNaUitnodigen === 'function') await pbNaUitnodigen(klaar.reactie);
     }
+    if (activeConversationId !== aan) return;
 
 
     if (gesprekVanuit) { showToast('Bericht verstuurd'); appTerug(); return; }
-    openConversation(activeConversationId, document.getElementById('messagesThreadName').textContent, undefined, true);
+    openConversation(aan, document.getElementById('messagesThreadName').textContent, undefined, true);
+  } else if (activeConversationId !== aan) {
+    const eerder = onverstuurd[aan];
+    onverstuurd[aan] = { tekst: eerder ? eerder.tekst + '\n' + tekst : tekst, klaar: klaar || (eerder && eerder.klaar) || null };
   } else {
 
 
+    if (regel && voorlopig.isConnected) draad.appendChild(regel);
     nieuw.forEach(el => el.remove());
-    if (regel) draad.appendChild(regel);
-    input.value = tekst;
+
+    const eerder = onverstuurd[aan], staat = input.value;
+    const na = eerder && staat.startsWith(eerder.tekst) ? staat.slice(eerder.tekst.length).replace(/^\n/, '') : staat;
+    input.value = [na === staat ? '' : eerder.tekst, tekst, na].filter(t => t.trim()).join('\n');
+    if (klaar && !gesprekKlaar) gesprekKlaar = klaar;
+    onverstuurd[aan] = { tekst: input.value, klaar: klaar || (eerder && eerder.klaar) || null };
     berichtInvoerBijwerken();
   }
 }
@@ -659,7 +685,9 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
 
   safeHistoryReplace(history.state, '#messages/' + encodeURIComponent(otherId));
   if (!stil) {
-    document.getElementById('messagesReplyInput').value = '';
+    const mis = onverstuurd[otherId];
+    if (mis && mis.klaar) gesprekKlaar = mis.klaar;
+    document.getElementById('messagesReplyInput').value = mis ? mis.tekst : '';
     berichtInvoerBijwerken();
   }
   const threadEl = document.getElementById('messagesThreadList');
@@ -901,6 +929,7 @@ async function gesprekVerwijderenUitvoeren(otherId) {
     showToast(friendlyErrorMessage(e, 'het gesprek verwijderen'));
     return;
   }
+  delete onverstuurd[otherId];
   verborgenVraag = null;
   inboxVoorraad = null;
   if (activeConversationId === otherId) closeConversation(); else loadInbox();

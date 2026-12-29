@@ -1029,6 +1029,7 @@ function terugNaOpslaan(id, nieuw) {
   tegelVoorraadWissen();
   if (id.startsWith('band')) bandTegelsBijwerken(nieuw.id, nieuw);
   else {
+    afOpgeslagen = { tegel: id, media: (nieuw.musician_media || []).length };
     tegelRegelsVraag++;
     if (tegelRegels.mid === myMusicianId) tegelRegels.regels[id] = tegelRegelHTML(id, nieuw);
   }
@@ -1057,6 +1058,7 @@ function openTegelScreen(id, naLaden) {
   if (!TEGEL_SCREENS[id]) return;
   activeTegelScreen = id;
   afTegel = null;
+  afOpgeslagen = null;
   zetVasteBalkRuimte(id);
   werkTerugKnopBij();
   document.getElementById('tegelOverviewScreen').style.display = 'none';
@@ -1327,6 +1329,7 @@ function onWbjPostcodeInput(rawValue) {
   zetUitslag('wbjPostcodeStatus', 'Zoeken…');
   wbjPostcodeTimeout = setTimeout(async () => {
     const outcome = await lookupPostcodeCity(digits);
+    if (document.getElementById('wbjZip').value !== digits) return;
     if (outcome.found) {
       wbjPostcodeFailStreak = 0;
       if (wbjPostcodeManualMode) wbjRelockCity();
@@ -1544,6 +1547,7 @@ async function openJeSetlist() {
 
 function jstAddSong(title, artist) {
   if (jstSongs.find(s => s.title === title && s.artist === artist)) return;
+  if (grensBereikt(jstSongs.length, GRENZEN.nummers, `Maximum van ${GRENZEN.nummers} nummers bereikt.`)) return;
   jstSongs.push({ title, artist, level: null });
   nzLeeg('jst');
   jstRenderSongs();

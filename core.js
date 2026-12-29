@@ -917,7 +917,9 @@ async function onUserLoggedIn(user) {
 
 
 
-  hasOwnProfile = !!(await getMyMusicianId());
+  const eigenId = await getMyMusicianId();
+  if (gebruikerId() !== user.id) return;
+  hasOwnProfile = !!eigenId;
   if (hasOwnProfile) ouderKoppelingHerhalen(user);
   if (hasOwnProfile) ttToestelMelden();
   if (hasOwnProfile) mijnBandsKlaarzetten();
@@ -940,6 +942,7 @@ async function onUserLoggedIn(user) {
   if (pendingMessageRecipient) {
     await blokkadesKlaar;
     const mid = await getMyMusicianId();
+    if (gebruikerId() !== user.id) return;
     if (mid) {
       const recipient = pendingMessageRecipient;
       pendingMessageRecipient = null;
@@ -1051,6 +1054,7 @@ function schermenLeegmaken() {
   mijnBandsStaat = '';
   gesprek = { id: null, mid: null, berichten: [], meer: false, bezig: false };
   gesprekKlaar = null;
+  onverstuurd = {};
   zoekRolBand = null;
   document.getElementById('zoekRolMelding').hidden = true;
   accountBands = [];
@@ -1319,7 +1323,9 @@ async function configureSearchAccess() {
 
 
   const zoekNr = musicianSearchSeq;
+  const wie = gebruikerId();
   const mid = await getMyMusicianId();
+  if (gebruikerId() !== wie) return;
   hasOwnProfile = !!mid;
   await laadBlokkadesIndienNodig();
 
@@ -1535,6 +1541,7 @@ function showView(view, mode, extra) {
   if (huidigeView && huidigeView !== view) viewScrollStand[huidigeView] = window.scrollY;
   const vorigeView = huidigeView;
   huidigeView = view;
+  if (vorigeView !== view && typeof pbMijVerouderd === 'function') pbMijVerouderd();
 
 
 

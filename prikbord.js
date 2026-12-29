@@ -126,20 +126,28 @@ function pbVoorWie(o) {
 
 const PB_MIJ = { instrumenten: [], instrumentenNiveau: [], bands: [], leeftijd: null, naam: '', foto: '', plaats: '', voor: null };
 
+
+
+let pbMijVolg = 0;
+function pbMijVerouderd() { pbMijVolg++; PB_MIJ.voor = null; }
+
 async function pbMijLaden() {
   if (!currentUser || !hasOwnProfile) return;
   const wie = gebruikerId();
   if (PB_MIJ.voor === wie) return;
+  const volg = pbMijVolg;
   try {
     const mid = await getMyMusicianId();
-    if (gebruikerId() !== wie) return;
+    if (gebruikerId() !== wie || !mid) return;
     const [ik, instr, geb, bands] = await Promise.all([
       db.from('musicians').select('weergavenaam, username, avatar_url, city').eq('id', mid).maybeSingle(),
       db.from('musician_instruments').select('instrument, niveau').eq('musician_id', mid),
       db.rpc('tt_get_my_birth_date'),
       db.from('bands').select('id, name, city, soort, avatar_url, band_members(musician_id, status, rollen)').eq('founder_id', mid)
     ]);
-    if (gebruikerId() !== wie) return;
+    if (gebruikerId() !== wie || volg !== pbMijVolg) return;
+    const mis = [ik, instr, geb, bands].find(r => r.error);
+    if (mis) throw mis.error;
     const leeftijd = d => { if (!d) return null; const g = new Date(d), n = new Date(); let a = n.getFullYear() - g.getFullYear(); if (n < new Date(n.getFullYear(), g.getMonth(), g.getDate())) a--; return a; };
     PB_MIJ.naam = ik.data ? (ik.data.weergavenaam || ik.data.username || '') : '';
     PB_MIJ.foto = ik.data ? ik.data.avatar_url : '';
@@ -151,14 +159,14 @@ async function pbMijLaden() {
     const leden = [...new Set(PB_MIJ.bands.flatMap(b => (b.band_members || []).filter(x => x.status === 'bevestigd').map(x => x.musician_id)))];
     if (leden.length) {
       const { data: ages } = await db.rpc('tt_musicians_ages', { ids: leden });
-      if (gebruikerId() !== wie) return;
+      if (gebruikerId() !== wie || volg !== pbMijVolg) return;
       const per = Object.fromEntries((ages || []).map(a => [a.id, a.age]));
       PB_MIJ.bands.forEach(b => {
         const l = (b.band_members || []).filter(x => x.status === 'bevestigd').map(x => per[x.musician_id]).filter(x => x != null);
         b.leden_min = l.length ? Math.min(...l) : null; b.leden_max = l.length ? Math.max(...l) : null;
       });
     }
-    PB_MIJ.voor = wie;
+    if (volg === pbMijVolg) PB_MIJ.voor = wie;
   } catch (e) { if (gebruikerId() === wie) logCaught('pbMijLaden', e); }
 }
 
@@ -538,6 +546,7 @@ async function pbReagerenOpen() {
     const mid = await getMyMusicianId();
     await pbMijLaden();
     const { data: media } = await db.from('musician_media').select('media_type').eq('musician_id', mid).in('media_type', ['video', 'link']).limit(1);
+    if (pbBoodschapVoor !== o.id) return;
     const heeftMedia = !!(media && media.length);
     const naam = o.band_id ? o.naam : (o.naam || '');
     vak.innerHTML = `
@@ -561,15 +570,19 @@ function pbReagerenSluiten() { document.getElementById('pbReagerenModal').classL
 function pbMediaToevoegen() { pbReagerenSluiten(); if (typeof openTegelScreenVanuit === 'function') openTegelScreenVanuit('mediahoek'); else showView('profieltegels'); }
 
 async function pbReagerenVersturen() {
-  const o = pbOpen;
+  const o = pbOpen, wie = gebruikerId();
   const tekst = document.getElementById('pbBoodschap').value;
   if (showFieldErrors([bioVoorbeeldFout('pbBoodschap', 'reactie')])) return;
   const { error } = await db.rpc('tt_oproep_reageren', { p_oproep: o.id, p_boodschap: tekst });
+  if (gebruikerId() !== wie) return;
   if (error) { showToast(friendlyErrorMessage(error, 'je reactie versturen')); return; }
-  pbReagerenSluiten();
-  pbBoodschapVoor = null;
   o.gereageerd = true;
-  document.getElementById('pbOproepInhoud').innerHTML = pbOproepHTML(o, false);
+
+  if (pbBoodschapVoor === o.id) { pbReagerenSluiten(); pbBoodschapVoor = null; }
+  if (pbOpen && pbOpen.id === o.id) {
+    pbOpen.gereageerd = true;
+    document.getElementById('pbOproepInhoud').innerHTML = pbOproepHTML(pbOpen, false);
+  }
   showToast('Reactie verstuurd. Het antwoord vind je in Berichten.');
 }
 
@@ -1080,18 +1093,22 @@ async function pbNaarVoorbeeld() {
   const f = pbForm;
   const mijnVraag = vraagNu(db.rpc('tt_mijn_oproepen'));
   const fouten = pbFormFouten();
-
-  f.lat = null; f.lng = null;
-  if (f.plaats.trim() && !pbIsEigenPlaats(f)) {
-    const o = await resolveSearchOrigin(f.plaats);
-    if (o.fout) { showToast(friendlyErrorMessage(null, 'je plaats opzoeken')); return; }
-    if (o.lat == null) fouten.push(['pbFPlaats', 'Deze plaats herkennen we niet.']);
-    else { f.lat = o.lat; f.lng = o.lng; }
-  }
   const { data: mijn, error: mijnFout } = await mijnVraag;
+  if (pbForm !== f) return;
   if (mijnFout) logCaught('pbNaarVoorbeeld', mijnFout);
   else pbMijn = mijn || [];
   if (!f.id && pbOproepenVol(pbMijn)) return;
+
+
+  let plaats, plek;
+  do {
+    plaats = f.plaats;
+    plek = plaats.trim() && !pbIsEigenPlaats(f) ? await resolveSearchOrigin(plaats) : null;
+    if (pbForm !== f) return;
+  } while (f.plaats !== plaats);
+  f.lat = plek ? plek.lat : null; f.lng = plek ? plek.lng : null;
+  if (plek && plek.fout) { showToast(friendlyErrorMessage(null, 'je plaats opzoeken')); return; }
+  if (plek && plek.lat == null) fouten.push(['pbFPlaats', 'Deze plaats herkennen we niet.']);
   const dubbel = !fouten.some(([id]) => id === 'pbFInstrumentField') && pbDubbeleOproep(f);
 
   if (dubbel) { fouten.splice(fouten.length && fouten[0][0] === 'pbFDoelField' ? 1 : 0, 0, ['pbFInstrumentField', pbDubbelTekst(dubbel)]); f.dubbel = true; }

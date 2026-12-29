@@ -137,6 +137,7 @@ function onPostcodeInput(value) {
 
   postcodeSearchTimeout = setTimeout(async () => {
     const outcome = await lookupPostcodeCity(normalized);
+    if (document.getElementById('zip').value !== normalized) return;
     if (outcome.found) {
       postcodeFailStreak = 0;
       if (postcodeManualMode) relockCity('musician');
@@ -221,6 +222,7 @@ function onBandPostcodeInput(value, doel) {
 
   bandPostcodeSearchTimeout = setTimeout(async () => {
     const outcome = await lookupPostcodeCity(normalized);
+    if (velden !== BAND_POSTCODE_VELDEN[bandPostcodeDoel] || document.getElementById(velden.zip).value !== normalized) return;
     if (outcome.found) {
       bandPostcodeFailStreak = 0;
       if (bandPostcodeManualMode) relockCity('band');

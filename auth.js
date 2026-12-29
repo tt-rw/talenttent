@@ -38,8 +38,7 @@ async function signIn() {
 
 
     const tekst = friendlyErrorMessage(error, 'inloggen');
-    const msg = (error && error.message) ? error.message : '';
-    if (/invalid login credentials|invalid_credentials|invalid grant/i.test(msg)) {
+    if (isVerkeerdWachtwoordFout(error)) {
       showFieldErrors([[passwordEl, tekst]]);
     } else {
 
@@ -318,6 +317,7 @@ function scheduleUsernameCheck2() {
 
 
 async function checkUsernameGate() {
+  const wie = gebruikerId();
   const mid = await getMyMusicianId();
   if (!mid) return false;
 
@@ -341,6 +341,7 @@ async function checkUsernameGate() {
   usernameGateAge = calcAgeFromISO(myBirthDate);
   const { data: naamData, error: naamFout } = await db.rpc('tt_mijn_naam');
   if (naamFout) logCaught('usernameGate/naam', naamFout);
+  if (gebruikerId() !== wie) return false;
   const eigenNaam = Array.isArray(naamData) ? naamData[0] : naamData;
   usernameGateFname = (eigenNaam && eigenNaam.fname) || '';
   const hintEl = document.getElementById('usernameGateAgeHint');
@@ -477,7 +478,7 @@ async function saveNewPassword() {
     const { error: inlogFout } = await db.auth.signInWithPassword({ email: currentUser.email, password: pw1 });
     if (inlogFout) logCaught('saveNewPassword/inloggen', inlogFout);
   }
-  setTimeout(() => showView('myprofile'), 2000);
+  setTimeout(() => { if (huidigeView === 'reset') showView('myprofile'); }, 2000);
 }
 
 
@@ -629,7 +630,9 @@ async function wijzigWachtwoord() {
     password: huidig
   });
   if (inlogFout) {
-    showFieldErrors([[huidigEl, 'Dit wachtwoord hoort niet bij het e-mailadres.']]);
+    const zin = friendlyErrorMessage(inlogFout, 'je wachtwoord wijzigen');
+    if (isVerkeerdWachtwoordFout(inlogFout)) showFieldErrors([[huidigEl, zin]]);
+    else showToast(zin);
     return;
   }
 
