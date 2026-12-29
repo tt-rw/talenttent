@@ -31,10 +31,7 @@ const MELD_TOELICHTING_MAX = 1000;
 
 
 
-
-
 let blokkadeDoorMij = new Set();
-let blokkadeOpMij = new Set();
 let blokkadesGeladen = false;
 
 
@@ -49,7 +46,6 @@ let meldVoor = null;
 
 async function laadBlokkades() {
   blokkadeDoorMij = new Set();
-  blokkadeOpMij = new Set();
   blokkadesGeladen = true;
   const vraag = (async () => {
     const mid = await getMyMusicianId();
@@ -57,15 +53,10 @@ async function laadBlokkades() {
     try {
 
 
-      const [mijne, opMij] = await Promise.all([
-        db.from('musician_blocks').select('blocked_id').eq('blocker_id', mid),
-        db.from('musician_blocks').select('blocker_id').eq('blocked_id', mid),
-      ]);
+      const mijne = await db.from('musician_blocks').select('blocked_id').eq('blocker_id', mid);
       if (mijne.error) throw mijne.error;
-      if (opMij.error) throw opMij.error;
       if (blokkadesVraag !== vraag) return;
       (mijne.data || []).forEach(r => blokkadeDoorMij.add(r.blocked_id));
-      (opMij.data || []).forEach(r => blokkadeOpMij.add(r.blocker_id));
     } catch (e) {
       logCaught('laadBlokkades', e);
 
@@ -88,17 +79,12 @@ async function laadBlokkadesIndienNodig() {
 
 function wisBlokkades() {
   blokkadeDoorMij = new Set();
-  blokkadeOpMij = new Set();
   blokkadesGeladen = false;
   blokkadesVraag = null;
 }
 
 
 
-
-function isGeblokkeerd(id) {
-  return blokkadeDoorMij.has(id) || blokkadeOpMij.has(id);
-}
 
 
 function blokkeerIkZelf(id) {
@@ -189,14 +175,16 @@ function veiligheidVerversZoeklijsten(opgeheven) {
 
 
     if (typeof lastZoekResultaten !== 'undefined' && lastZoekResultaten.length) {
-      const over = lastZoekResultaten.filter(x => x.soort === 'band' || !isGeblokkeerd(x.id));
+      const over = lastZoekResultaten.filter(x => x.soort === 'band' || !blokkeerIkZelf(x.id));
       if (over.length !== lastZoekResultaten.length) {
         lastZoekResultaten = over;
         if (over.length) renderCappedZoekResultaten(); else runSearch();
       }
+
+      if (over.some(x => x.soort === 'band')) runSearch();
     }
     if (typeof lastSetlistResults !== 'undefined' && lastSetlistResults.length) {
-      const over = lastSetlistResults.filter(m => !isGeblokkeerd(m.id));
+      const over = lastSetlistResults.filter(m => !blokkeerIkZelf(m.id));
       if (over.length !== lastSetlistResults.length) {
         lastSetlistResults = over;
         if (over.length) renderCappedSetlistResults(); else runSetlistSearch();

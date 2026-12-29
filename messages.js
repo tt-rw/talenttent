@@ -1012,7 +1012,9 @@ async function talentTentInfoOphalen(berichten) {
     if (o.band) bIds.add(o.band);
     (o.oproepen || []).forEach(x => { if (x.plaatser) mIds.add(x.plaatser); if (x.band) bIds.add(x.band); });
   });
-  const info = { muzikanten: {}, bands: {} };
+  const info = { muzikanten: {}, bands: {}, vindbaar: new Set() };
+
+  const vindbaarVraag = mIds.size || bIds.size ? vraagNu(db.rpc('tt_nog_te_vinden', { ids: [...mIds, ...bIds] })) : null;
   try {
     if (mIds.size) {
       const beeldVraag = beeldOphalen(Array.from(mIds));
@@ -1026,6 +1028,9 @@ async function talentTentInfoOphalen(berichten) {
       if (error) throw error;
       (data || []).forEach(b => { info.bands[b.id] = b; });
     }
+    const vindbaar = await vindbaarVraag;
+    if (vindbaar && vindbaar.error) throw vindbaar.error;
+    info.vindbaar = new Set((vindbaar && vindbaar.data) || []);
   } catch (e) {
     logCaught('talentTentInfoOphalen', e);
   }
@@ -1038,8 +1043,8 @@ async function talentTentInfoOphalen(berichten) {
 function talentTentBerichtHTML(bericht, info) {
   const inh = bericht.inhoud || {};
   if (inh.soort) return pbTtBerichtHTML(bericht, info);
-  const muz = (inh.muzikanten || []).filter(m => info.muzikanten[m.id] && !isGeblokkeerd(m.id));
-  const bnd = (inh.bands || []).filter(b => info.bands[b.id]);
+  const muz = (inh.muzikanten || []).filter(m => info.muzikanten[m.id] && info.vindbaar.has(m.id) && !blokkeerIkZelf(m.id));
+  const bnd = (inh.bands || []).filter(b => info.bands[b.id] && info.vindbaar.has(b.id));
   if (!muz.length && !bnd.length) return '';
   const meer = Number(inh.meer) || 0;
   const kernzin = talentTentKernzin({ muzikanten: muz, bands: bnd, meer });

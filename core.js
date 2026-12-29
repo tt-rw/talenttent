@@ -130,10 +130,10 @@ function ttInlogNakijken() {
 
 
 const TT_OPNIEUW_BIJ_HAPER = new Set([
-  'tt_al_gemeld', 'tt_band_oproep', 'tt_band_postcode', 'tt_beeld', 'tt_check_username_available',
+  'tt_al_gemeld', 'tt_band_links', 'tt_band_oproep', 'tt_band_postcode', 'tt_beeld', 'tt_check_username_available',
   'tt_deellink_open', 'tt_email_bezet', 'tt_gesprek_stand', 'tt_get_bands_public', 'tt_get_musicians_lijst',
   'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mag_bericht', 'tt_mijn_gegevens', 'tt_mijn_naam',
-  'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties',
+  'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties', 'tt_nog_te_vinden',
   'tt_prikbord', 'tt_profiel_bands', 'tt_profiel_stand', 'tt_resolve_search_origin',
   'tt_search_bands_anon', 'tt_search_bands_for_musician', 'tt_search_musicians',
   'tt_search_musicians_anon', 'tt_search_musicians_by_songlist_anon',
@@ -1563,7 +1563,7 @@ function showView(view, mode, extra) {
   const vorigeTegel = activeTegelScreen;
   if (view !== 'profieltegels') { bewerkBandId = null; activeTegelScreen = 'overview'; }
 
-  if (view !== 'profieltegels' || huidigeView !== 'profieltegels') tegelVoorraadWissen();
+  if (view !== 'profieltegels') tegelVoorraadWissen();
   else if (mode === 'pop' || mode === 'redirect') bewerkBandId = (history.state && history.state.band) || null;
 
 

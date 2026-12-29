@@ -94,6 +94,10 @@
         const b = (TT_STUB.data.bands || []).find(x => x.id === p.p_band && x.founder_id === ik);
         return (b && b.zip) || null;
       },
+      // TT-730: de links van een band; leeg ('') als de kijker ze niet mag zien.
+      tt_band_links(p) { return TT_STUB.bandLinks(p); },
+      // TT-797: zonder wie mij blokkeert, wie ik blokkeer en onafgemaakte profielen.
+      tt_nog_te_vinden(p) { return TT_STUB.nogTeVinden(p); },
       // TT-394: de korte link. Zoals de database: elke soort en id krijgt de eerste keer een code, daarna
       // dezelfde; openen geeft soort en id, een onbekende code geen rij.
       tt_deellink(p) { return TT_STUB.deelCode(p.p_soort, p.p_id); },
@@ -349,6 +353,21 @@
       const m = lijst.find(r => r.user_id === uid) || lijst[0];
       return m ? [{ fname: m.fname || null, lname: m.lname || null }] : [];
     },
+    bandLinks(p) {
+      const b = (TT_STUB.data.bands || []).find(x => x.id === p.p_band);
+      if (!b) return [];
+      const dicht = (TT_STUB.afgeschermd || []).includes(b.id), w = v => (v ? (dicht ? '' : v) : (v === undefined ? null : v));
+      return [{ instagram: w(b.instagram), tiktok: w(b.tiktok), youtube: w(b.youtube) }];
+    },
+    nogTeVinden(p) {
+      const ik = (typeof myMusicianId !== 'undefined' && myMusicianId) || 'm1', B = TT_STUB.data.musician_blocks || [];
+      return (p.ids || []).filter(id => {
+        const lijst = TT_STUB.rpcResults.tt_get_bands_public; const band = [...(TT_STUB.data.bands || []), ...(Array.isArray(lijst) ? lijst : [])].find(x => x.id === id), w = band && band.founder_id;
+        if (band) return !w || !B.some(b => (b.blocker_id === ik && b.blocked_id === w) || (b.blocker_id === w && b.blocked_id === ik));
+        const m = (TT_STUB.data.musicians || []).find(x => x.id === id);
+        return m && m.profile_complete !== false && !B.some(b => (b.blocker_id === ik && b.blocked_id === id) || (b.blocker_id === id && b.blocked_id === ik));
+      });
+    },
     mijnGegevens() {
       const uid = TT_STUB.session && TT_STUB.session.user && TT_STUB.session.user.id;
       const lijst = TT_STUB.data.musicians || [];
@@ -387,8 +406,8 @@
   // TT-785 (en TT-454, TT-180): kolommen die een ingelogd lid niet uit de tabel mag lezen,
   // ook niet van zichzelf, en ook niet via een andere tabel: "bands(name, zip)". "*" vraagt ze ook.
   const DICHT = {
-    musicians: ['fname', 'lname', 'birth_date', 'zip', 'latitude', 'longitude', 'email_digest_frequency', 'email_theme', 'email_bevestigd_op', 'oproepen_melden'],
-    bands: ['zip', 'latitude', 'longitude']
+    musicians: ['fname', 'lname', 'birth_date', 'zip', 'latitude', 'longitude', 'email_digest_frequency', 'email_theme', 'email_bevestigd_op', 'oproepen_melden', 'updated_at', 'created_at'],
+    bands: ['zip', 'latitude', 'longitude', 'instagram', 'tiktok', 'youtube'] // TT-730: via tt_band_links
   };
   function dichteKolom(table, columns) {
     let rest = String(columns || ''), fout = null;
@@ -600,7 +619,8 @@
           TT_STUB.session = { user: { id: 'u9', email: (creds && creds.email) || 'nieuw@talenttent.org' } };
           return Promise.resolve({ data: { session: clone(TT_STUB.session), user: clone(TT_STUB.session.user) }, error: null });
         },
-        signOut() { TT_STUB.session = null; TT_STUB.calls.push({ kind: 'auth', name: 'signOut' }); return Promise.resolve({ error: null }); },
+        // TT-806: met 'others' blijft de eigen inlog, zoals de echte bibliotheek.
+        signOut(o) { const scope = (o && o.scope) || 'global'; if (scope !== 'others') TT_STUB.session = null; TT_STUB.calls.push({ kind: 'auth', name: 'signOut', scope }); return Promise.resolve({ error: null }); },
         // TT-299 (20-09-2026): gaf eerder altijd een lege gebruiker terug en
         // legde de aanroep niet vast. De app moet twee uitkomsten kunnen
         // onderscheiden — een adreswijziging die op een bevestigingsmail

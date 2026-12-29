@@ -2494,32 +2494,30 @@ def blok_browser():
           const r = {};
           await blokkeerMuzikantUitvoeren('m2', 'Dylan');
           r.rijen = window.TT_STUB.data.musician_blocks.map(b => b.blocker_id + '>' + b.blocked_id);
-          r.geblokkeerd = isGeblokkeerd('m2');
           r.ikZelf = blokkeerIkZelf('m2');
           zetVeiligheidMenu('profielSchermActies', 'muzikant', 'm2', 'Dylan');
           r.itemsNa = Array.from(document.querySelectorAll('#profielSchermActies .nav-menu-item')).map(b => b.textContent);
-          // De omgekeerde richting: een ander blokkeert mij. Ik zie hem niet
-          // meer in de zoekresultaten, maar ik kan die blokkade niet opheffen.
-          blokkadeOpMij.add('m3');
-          r.andersom = isGeblokkeerd('m3');
-          r.andersomIkZelf = blokkeerIkZelf('m3');
+          // De omgekeerde richting (TT-797): wie mij blokkeert, vraagt de app niet op; de database laat hem weg.
+          window.TT_STUB.data.musician_blocks.push({ blocker_id: 'm3', blocked_id: 'm1' });
+          window.TT_STUB.calls.length = 0; await laadBlokkades();
+          r.andersom = [blokkeerIkZelf('m3'), window.TT_STUB.calls.filter(c => c.table === 'musician_blocks').length, /blocked_id=|"blocked_id"/.test(JSON.stringify(window.TT_STUB.calls.filter(c => c.table === 'musician_blocks').map(c => c.filters || [])))];
+          window.TT_STUB.data.musician_blocks = window.TT_STUB.data.musician_blocks.filter(b => b.blocker_id === 'm1');
           return r;
         }""")
         check("blokkeren schrijft precies één rij weg",
               blok["rijen"] == ["m1>m2"], json.dumps(blok["rijen"]))
         check("de geblokkeerde telt daarna als geblokkeerd",
-              blok["geblokkeerd"] and blok["ikZelf"], json.dumps(blok))
+              blok["ikZelf"], json.dumps(blok))
         check("het menu biedt daarna 'Blokkade opheffen'",
               blok["itemsNa"] == ["Muzikant melden", "Blokkade opheffen"], json.dumps(blok["itemsNa"]))
-        check("een blokkade van een ander werkt ook, maar is niet op te heffen",
-              blok["andersom"] and not blok["andersomIkZelf"], json.dumps(blok))
+        check("TT-797: de app vraagt alleen mijn eigen blokkades op, nooit wie mij blokkeert",
+              blok["andersom"][:2] == [False, 1], json.dumps(blok))
 
         zoek = page.evaluate("""async () => {
           hasOwnProfile = false;
           window.TT_STUB.rpcResults.tt_resolve_search_origin = [{ lat: 52.0, lng: 4.3 }];
           window.TT_STUB.rpcResults.tt_search_musicians_anon = () => ([
             { musician_id: 'm2', distance_km: 3, is_stale: false },
-            { musician_id: 'm3', distance_km: 4, is_stale: false },
             { musician_id: 'm4', distance_km: 5, is_stale: false }
           ]);
           const publiek = (id, naam) => ({
@@ -2527,8 +2525,8 @@ def blok_browser():
             profile_color: '#FFB81C', avatar_url: null, updated_at: new Date().toISOString(),
             instrument_levels: [{ instrument: 'Drums', niveau: 3 }], genres: ['Rock'], songs: []
           });
-          window.TT_STUB.rpcResults.tt_get_musicians_public =
-            [publiek('m2', 'dylan'), publiek('m3', 'sanne'), publiek('m4', 'kim')];
+          window.TT_STUB.rpcResults.tt_get_musicians_public = p =>
+            [publiek('m2', 'dylan'), publiek('m3', 'sanne'), publiek('m4', 'kim')].filter(x => p.ids.includes(x.id));
           document.getElementById('filterCity').value = 'Delft';
           document.getElementById('filterRadius').value = '50';
           await runSearch();
@@ -2606,7 +2604,7 @@ def blok_browser():
           await deblokkeerMuzikant('m2', 'Dylan');
           await new Promise(r => setTimeout(r, 120));
           r.naOpheffen = window.TT_STUB.data.musician_blocks.length;
-          r.nogGeblokkeerd = isGeblokkeerd('m2');
+          r.nogGeblokkeerd = blokkeerIkZelf('m2');
           r.legeStaatKnoppen = document.querySelectorAll('#geblokkeerdLijst .empty-state .btn').length;
           closeGeblokkeerdModal();
           return r;
@@ -2620,7 +2618,7 @@ def blok_browser():
 
         check("geen paginafouten in blok 22", not page_errors, "; ".join(page_errors)[:300])
         page.evaluate("""() => {
-          blokkadeOpMij.clear(); blokkadeDoorMij.clear();
+          blokkadeDoorMij.clear();
           window.TT_STUB.data.musician_blocks = [];
           window.TT_STUB.data.musician_reports = [];
           window.TT_STUB.data.messages = [];
@@ -6797,7 +6795,7 @@ window.TT_STUB.fnAntwoord = {};
               d58["coverZoek"] == "nzKiesNummer('bc', 0)" and d58["coverErbij"] == 1 and d58["coverVeldLeeg"] and d58["setlistZoek"],
               json.dumps([d58.get("coverZoek"), d58.get("coverErbij"), d58.get("coverVeldLeeg"), d58.get("setlistZoek")]))
         check("Onze media: een ongeldige social bij het veld, daarna social en link met banner bewaard",
-              d58["mediaFout"] == ["Vul een gebruikersnaam in, of een link die begint met https://"]
+              d58["mediaFout"] == ["Vul een gebruikersnaam in, of een link van Instagram"]
               and d58["mediaOpgeslagen"] == ["@nachtploeg", ["link/Spotify/true"], False], json.dumps([d58["mediaFout"], d58["mediaOpgeslagen"]], ensure_ascii=False))
         check("Bandstatus (blok 3): meteen bewaard, de status (zoekend of compleet) blijft zoals de bezetting hem bepaalt", d58["pauze"] == ["tijdelijk", True], j58("pauze"))
         # Acht van de negen onderdelen (alleen de bandfoto mist): 15 + 85 × 8/9 = 91%.
@@ -21354,7 +21352,7 @@ window.TT_STUB.data.musician_blocks = [{ blocker_id: 'm1', blocked_id: 'm3' }];
           u.zoekWacht = { ms: Math.round(performance.now() - t0), geblokkeerd: blokkadeDoorMij.has('m3') };
           // Een laat antwoord van het vorige account vult niets meer.
           laadBlokkades(); await w(50); wisBlokkades(); await w(900);
-          u.oudAntwoord = blokkadeDoorMij.size + blokkadeOpMij.size;
+          u.oudAntwoord = blokkadeDoorMij.size;
           window.__traag = 0; await laadBlokkades();
           // ── TT-619: de start wacht niet op het e-mailadres van de server ──
           const guEcht = db.auth.getUser.bind(db.auth);
@@ -22153,7 +22151,7 @@ window.TT_STUB.data.prikbord_zoek = [{ musician_id: 'm1', soort: 'gezocht', doel
           PB_MIJ.leeftijd = 22; u.tip22 = pbVakInhoud('verder').tips.includes(PB_TIPS.eersteAfspraak);
           pbForm = null;
           // Berichten van TalentTent.
-          const info = { muzikanten: { m2: { id: 'm2', weergavenaam: 'Kees' } }, bands: { b1: { id: 'b1', name: 'Nachtploeg', city: 'Den Haag' } } };
+          const info = { muzikanten: { m2: { id: 'm2', weergavenaam: 'Kees' } }, bands: { b1: { id: 'b1', name: 'Nachtploeg', city: 'Den Haag' } }, vindbaar: new Set(['m2', 'b1']) };
           const r1 = { oproep: 'o9', aantal: 3, instrumenten: ['Basgitaar', 'Keyboard'], elk: false, oproep_soort: 'gezocht', plaatser: 'm2', band: 'b1' };
           const r2 = { oproep: 'o8', aantal: 1, instrumenten: ['Drums'], elk: false, oproep_soort: 'gezocht', plaatser: 'm2', band: null };
           u.tt1 = pbTtKernzin({ soort: 'nieuwe_reacties', oproepen: [r1] }, info);
@@ -22972,7 +22970,7 @@ S.data.talent_tent_berichten = [
           // 8. De knop onder een bericht van TalentTent: tekst en plek.
           const knopVan = soort => { const d = document.createElement('div'); d.innerHTML = pbTtBerichtHTML({ created_at: new Date().toISOString(),
             inhoud: soort === 'oproepen' ? { soort, oproepen: [] , meer: 2 } : { soort, oproep: 'o9', instrumenten: ['Drums'], elk: false, oproep_soort: 'gezocht', plaatser: 'm1', band: null,
-              oproepen: [{ aantal: 1, instrumenten: ['Drums'], elk: false, oproep_soort: 'gezocht', plaatser: 'm1', band: null }] } }, { muzikanten: {}, bands: {} });
+              oproepen: [{ aantal: 1, instrumenten: ['Drums'], elk: false, oproep_soort: 'gezocht', plaatser: 'm1', band: null }] } }, { muzikanten: {}, bands: {}, vindbaar: new Set() });
             const b = d.querySelector('.tt-meer'); return [tekst(b), (b.getAttribute('onclick').match(/'(\w+)'/) || [])[1]]; };
           u.knoppen = [knopVan('nieuwe_reacties'), knopVan('oproep_bedankt'), knopVan('oproepen')];
           return u; }""")
@@ -25778,7 +25776,7 @@ def blok_tt447_haper():
     print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
-        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available", "tt_email_bezet",
+        "tt_al_gemeld", "tt_band_links", "tt_nog_te_vinden", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available", "tt_email_bezet",
         "tt_deellink_open", "tt_gesprek_stand", "tt_get_bands_public", "tt_get_musicians_lijst",
         "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mag_bericht", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
@@ -25799,7 +25797,7 @@ def blok_tt447_haper():
     }
     m = re.search(r"const TT_OPNIEUW_BIJ_HAPER = new Set\(\[(.*?)\]\);", core, re.S)
     lijst = set(re.findall(r"'([a-z0-9_]+)'", m.group(1))) if m else set()
-    check("de lijst in core.js is precies de besloten lijst (27)", lijst == BESLOTEN,
+    check("de lijst in core.js is precies de besloten lijst (29, met tt_band_links en tt_nog_te_vinden uit testrun 2)", lijst == BESLOTEN,
           f"extra: {sorted(lijst - BESLOTEN)}, mist: {sorted(BESLOTEN - lijst)}")
     m2 = re.search(r"const TT_OPSLAAN_OPNIEUW = new Set\(\[(.*?)\]\);", core, re.S)
     lijst2 = set(re.findall(r"'([a-z0-9_]+)'", m2.group(1))) if m2 else set()
@@ -27418,15 +27416,15 @@ def blok_ronde1_audit():
               const rij = [{ band_id: 'b8', bands: { name: 'De Ander', city: 'Delft', founder_id: 'm5' } }];
               db.from = t => { if (t !== 'band_members') return echt(t); const q = { select: () => q, eq: () => q, then: (a, b) => Promise.resolve({ data: rij, error: null }).then(a, b) }; return q; };
               window.founderOffersVoorMij = async () => [];
-              const proef = async (door, op) => { blokkadeDoorMij = new Set(door); blokkadeOpMij = new Set(op); blokkadesGeladen = true; await loadBandInvites('m1'); await w(50); return $('bandInvitesBanner').textContent.includes('wil je als lid'); };
-              u.gewoon = await proef([], []); u.ikBlokkeer = await proef(['m5'], []); u.hijBlokkeert = await proef([], ['m5']); u.ander = await proef(['m6'], []);
+              const proef = async door => { blokkadeDoorMij = new Set(door); blokkadesGeladen = true; await loadBandInvites('m1'); await w(50); return $('bandInvitesBanner').textContent.includes('wil je als lid'); };
+              u.gewoon = await proef([]); u.ikBlokkeer = await proef(['m5']); u.ander = await proef(['m6']);
               db.from = echt; return u; }""")
             check(f"{n}: mag je iemand geen bericht sturen, dan staat er ook geen knop Uitnodigen; mag het wel, dan staat hij er",
                   u["nee"] is False and u["ja"] is True and u["vraag"] == {"p_ander": "m2"}, j(u))
             check(f"{n}: weigert de database de uitnodiging, dan een gewone melding, geen bericht en geen regel in het foutenlog",
                   u["gelukt"] is False and u["melding"] == "Deze muzikant is niet beschikbaar." and u["log"] == 0 and u["berichten"] == 0, j(u))
-            check(f"{n}: een uitnodiging van iemand die je blokkeerde (of die jou blokkeerde) staat niet op Mijn Profiel; een andere wel",
-                  u["gewoon"] and not u["ikBlokkeer"] and not u["hijBlokkeert"] and u["ander"], j(u))
+            check(f"{n}: een uitnodiging van iemand die je blokkeerde staat niet op Mijn Profiel; een andere wel (de andere richting: de database, TT-797)",
+                  u["gewoon"] and not u["ikBlokkeer"] and u["ander"], j(u))
             # 5. TT-790 op alle vier de schermen met een postcode
             z = pg.evaluate("""async () => { const u = {}, $ = id => document.getElementById(id);
               for (const [zip, stad, lijst] of [['zip', 'city', 'acCityManualList'], ['wbjZip', 'wbjCity', 'wbjCityAc'], ['bandZip', 'bandCity', 'acBandCityManualList'], ['bwZip', 'bwCity', 'bwCityAc']]) {
@@ -28336,15 +28334,15 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
           zet('pbOproepHTML', o => 'oproep ' + o.id + (o.gereageerd ? ' gereageerd' : '')); zet('bioVoorbeeldFout', () => null);
           const echt = db.rpc.bind(db); db.rpc = (a, b) => a === 'tt_oproep_reageren' ? new Promise(k => setTimeout(() => k({ data: null, error: null }), 400)) : echt(a, b);
           const A = { id: 'A' }, B = { id: 'B' }, vak = el('pbOproepInhoud'), modal = el('pbReagerenModal');
-          pbOpen = A; pbBoodschapVoor = 'A'; vak.innerHTML = 'oproep A'; modal.classList.add('visible'); el('pbBoodschap').value = 'hoi'; let p = pbReagerenVersturen(); await w(100);
-          pbReagerenSluiten(); pbOpen = B; pbBoodschapVoor = 'B'; vak.innerHTML = 'oproep B'; modal.classList.add('visible'); el('pbBoodschap').value = 'voor B'; await p; await w(50);
+          pbOpen = pbReactieOp = A; pbBoodschapVoor = 'A'; vak.innerHTML = 'oproep A'; modal.classList.add('visible'); el('pbBoodschap').value = 'hoi'; let p = pbReagerenVersturen(); await w(100);
+          pbReagerenSluiten(); pbOpen = pbReactieOp = B; pbBoodschapVoor = 'B'; vak.innerHTML = 'oproep B'; modal.classList.add('visible'); el('pbBoodschap').value = 'voor B'; await p; await w(50);
           u.ander = [vak.textContent, modal.classList.contains('visible'), el('pbBoodschap').value, A.gereageerd, !!B.gereageerd];
           p = pbReagerenVersturen(); await p; await w(50); u.zelfde = [vak.textContent, modal.classList.contains('visible')]; db.rpc = echt;
           zet('pbFormFouten', () => []); zet('pbDubbeleOproep', () => null); zet('pbVoorbeeldOproep', () => ({ id: 'V' })); zet('pbToonLaag', () => {}); zet('pbIsEigenPlaats', () => false);
-          zet('resolveSearchOrigin', async t => { await w(300); return t === 'Delft' ? { lat: 52, lng: 4.36 } : { lat: 53, lng: 6.5 }; });
+          zet('resolveSearchOrigin', async t => { await w(300); return t === 'Delft' ? { lat: 52, lng: 4.36 } : { lat: 53, lng: 6.5 }; }); pbLaag = 'plaatsen';
           pbForm = Object.assign(pbLegeForm(), { id: 'x', plaats: 'Delft', kaderGezien: true }); p = pbNaarVoorbeeld(); await w(150); pbForm.plaats = 'Groningen'; await p; u.plaats = [pbForm.plaats, pbForm.lat, pbForm.lng];
-          pbForm = Object.assign(pbLegeForm(), { id: 'x', plaats: 'Delft', kaderGezien: true }); await pbNaarVoorbeeld(); u.gewoon = [pbForm.lat, pbForm.lng, pbLaag];
-          pbForm = null; pbOpen = null; pbLaag = null; pbBoodschapVoor = null; modal.classList.remove('visible'); Object.keys(bew).forEach(n => { window[n] = bew[n]; }); syncModalScrollLock(); return u; }""")
+          pbForm = Object.assign(pbLegeForm(), { id: 'x', plaats: 'Delft', kaderGezien: true }); pbLaag = 'plaatsen'; await pbNaarVoorbeeld(); u.gewoon = [pbForm.lat, pbForm.lng, pbLaag];
+          pbForm = null; pbOpen = null; pbReactieOp = null; pbLaag = null; pbBoodschapVoor = null; modal.classList.remove('visible'); Object.keys(bew).forEach(n => { window[n] = bew[n]; }); syncModalScrollLock(); return u; }""")
         check("TT-794: komt het antwoord op een reactie terwijl een andere oproep openstaat, dan blijven die oproep en je tekst staan", u["ander"] == ["oproep B", True, "voor B", True, False], j(u))
         check("TT-794: een gewone reactie sluit het venster en toont dat je reageerde", u["zelfde"] == ["oproep B gereageerd", False], j(u))
         check("TT-794: wijzig je de plaats van je oproep tijdens het zoeken, dan horen plaats en ligging bij elkaar", u["plaats"] == ["Groningen", 53, 6.5] and u["gewoon"] == [52, 4.36, "voorbeeld"], j(u))
@@ -28425,6 +28423,130 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
         browser.close()
     httpd.shutdown()
     check("Blok 219: geen fout in de pagina", not fouten, j(fouten))
+
+
+
+def blok_testrun2():
+    # Blok 220 — testrun 2 (29-12-2026): TT-68 punt 17, TT-730, TT-797, TT-799, TT-804 en TT-806 in de app. Elke proef zakt op de versie ervoor.
+    print("\nBlok 220 — testrun 2: snel wisselen op het prikbord, links van het juiste platform, wie jou blokkeerde, de herstellink en de namen boven de velden")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    ingelogd = stub_js + """
+window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
+window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergavenaam: m.first_name, musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] }));
+"""
+    fouten = []
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: fouten.append(str(e)))
+        pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=ingelogd))
+        pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        pg.wait_for_timeout(1200)
+        pg.evaluate("() => { window.w = (ms = 300) => new Promise(r => setTimeout(r, ms)); window.el = id => document.getElementById(id); }")
+
+        # 1. TT-804: Reageren op een trage verbinding, intussen een andere oproep of terug
+        u = pg.evaluate("""async () => { const u = {}, bew = {}, zet = (n, f) => { bew[n] = window[n]; window[n] = f; }, modal = el('pbReagerenModal'), open = () => modal.classList.contains('visible');
+          showView('search'); await w(); openPrikbord(); await w(400);
+          zet('pbEmailWacht', async () => { await w(300); return false; }); zet('pbTitel', o => o.id); zet('pbOproepHTML', o => o.id); zet('bioVoorbeeldFout', () => null);
+          const A = { id: 'A', naam: 'Ann' }, B = { id: 'B', naam: 'Bo' }, naar = [];
+          const echt = db.rpc.bind(db); db.rpc = (a, b) => a === 'tt_oproep_reageren' ? (naar.push(b.p_oproep), Promise.resolve({ data: null, error: null })) : echt(a, b);
+          pbOpen = A; pbLaag = 'oproep'; let p = pbReagerenOpen(); await w(100); pbOpen = B; await p; u.ander = open(); pbReagerenSluiten();
+          pbOpen = A; pbLaag = 'oproep'; p = pbReagerenOpen(); await w(100); pbLaag = null; await p; u.terug = open(); pbReagerenSluiten();
+          pbOpen = A; pbLaag = 'oproep'; p = pbReagerenOpen(); await w(100); huidigeView = 'messages'; await p; u.elders = open(); huidigeView = 'search'; pbReagerenSluiten();
+          pbOpen = A; pbLaag = 'oproep'; await pbReagerenOpen(); u.gewoon = [open(), el('pbReagerenSub').textContent.includes('Oproep: A')];
+          el('pbBoodschap').value = 'hoi'; pbOpen = B; await pbReagerenVersturen(); u.naar = naar.join();
+          db.rpc = echt; pbReagerenSluiten(); pbOpen = null; pbLaag = null; Object.keys(bew).forEach(n => { window[n] = bew[n]; }); return u; }""")
+        check("TT-804: opent er intussen een andere oproep, dan komt het venster van de vorige niet meer", u["ander"] is False, j(u))
+        check("TT-804: ga je intussen terug naar het prikbord, dan springt het venster niet open", u["terug"] is False, j(u))
+        check("TT-804: ga je via de onderbalk naar een ander scherm, dan komt het venster daar niet overheen", u["elders"] is False, j(u))
+        check("TT-804: gewoon reageren opent het venster van die oproep", u["gewoon"] == [True, True], j(u))
+        check("TT-804: de reactie gaat naar de oproep die in het venster staat", u["naar"] == "A", j(u))
+
+        # 2. TT-804: "Niet plaatsen" terwijl het voorbeeld nog laadt
+        u = pg.evaluate("""async () => { const u = {}, bew = {}, zet = (n, f) => { bew[n] = window[n]; window[n] = f; };
+          zet('pbFormFouten', () => []); zet('pbDubbeleOproep', () => null); zet('pbVoorbeeldOproep', () => ({ id: 'V' })); zet('pbOproepHTML', o => o.id); zet('pbIsEigenPlaats', () => false); zet('pbToonLaag', () => {});
+          zet('resolveSearchOrigin', async () => { await w(300); return { lat: 52, lng: 4.36 }; });
+          const f = () => Object.assign(pbLegeForm(), { plaats: 'Delft', kaderGezien: true });
+          pbForm = f(); pbLaag = 'plaatsen'; let p = pbNaarVoorbeeld.zonderSlot(); await w(100); pbLaag = null; await p; u.weg = pbLaag;
+          pbForm = f(); pbLaag = 'plaatsen'; await pbNaarVoorbeeld.zonderSlot(); u.gewoon = pbLaag;
+          pbForm = null; pbLaag = null; Object.keys(bew).forEach(n => { window[n] = bew[n]; }); return u; }""")
+        check("TT-804: na \"Niet plaatsen\" springt het voorbeeld niet alsnog open", u == {"weg": None, "gewoon": "voorbeeld"}, j(u))
+
+        # 3. TT-730: alleen een link van het platform zelf, en de links komen niet uit de tabel
+        u = pg.evaluate("""() => { const v = n => BAND_SOCIALS.find(s => s.veld === n), g = (n, w) => !!bandSocialLink(v(n), w);
+          return { goed: [g('instagram', 'https://www.instagram.com/nachtploeg'), g('instagram', 'http://instagram.com/x?a=1'), g('tiktok', 'https://vm.tiktok.com/ab/'), g('youtube', 'https://youtu.be/abc'), g('youtube', 'https://m.youtube.com/@x'), g('instagram', '@nachtploeg')],
+            fout: [g('instagram', 'https://evil.example/instagram.com'), g('instagram', 'https://instagram.com.evil.example/x'), g('instagram', 'https://instagram.com@evil.example/'), g('instagram', 'https://nietinstagram.com/x'), g('tiktok', 'https://www.instagram.com/x'), g('youtube', 'https://youtube.com:8080@evil.example/'), g('instagram', 'javascript:alert(1)')] }; }""")
+        check("TT-730: een naam of een link van het platform zelf mag", all(u["goed"]), j(u))
+        check("TT-730: een link naar een andere site niet, ook niet als de naam erin zit", not any(u["fout"]), j(u))
+        u = pg.evaluate("""async () => { const S = TT_STUB, b = S.data.bands.find(x => x.id === 'b1'), u = {}; Object.assign(b, { founder_id: 'm1', instagram: 'vandelft', tiktok: null });
+          b.band_members = S.data.band_members.filter(x => x.band_id === 'b1').map(x => ({ ...x, rollen: [], musicians: S.data.musicians.find(m => m.id === x.musician_id) })); b.band_wanted = []; b.band_covers = []; b.band_invallers = [];
+          S.calls.length = 0; const a = await bandUitTabellen('b1'); S.afgeschermd = ['b1']; const c = await bandUitTabellen('b1'); S.afgeschermd = [];
+          u.open = [a.instagram, a.tiktok]; u.dicht = [c.instagram, c.tiktok, c.afgeschermd]; u.tabel = JSON.stringify(S.calls.filter(x => x.table === 'bands')).includes('instagram');
+          bewerkBandId = 'b1'; const t = await TEGEL_HAAL.bandMedia(); u.tegel = t.error ? t.error.message : t.data.instagram; bewerkBandId = null; return u; }""")
+        check("TT-730: de bandpagina toont de links, en leeg als je ze niet mag zien", u["open"] == ["vandelft", None] and u["dicht"] == ["", None, True], j(u))
+        check("TT-730: de app leest de links nergens rechtstreeks uit de tabel; Onze media toont ze aan de beheerder", u["tabel"] is False and u["tegel"] == "vandelft", j(u))
+
+        # 4. TT-797: een oud kaartje van wie jou blokkeerde, en de app vraagt niet wie dat is
+        u = pg.evaluate("""async () => { const S = TT_STUB; S.data.musician_blocks = [{ blocker_id: 'm3', blocked_id: 'm1' }];
+          const nu = new Date().toISOString(), b = [{ id: 't1', created_at: nu, inhoud: { muzikanten: [{ id: 'm2', km: 1, instrumenten: ['Gitaar'] }, { id: 'm3', km: 2, instrumenten: ['Zang'] }] } }, { id: 't2', created_at: nu, inhoud: { muzikanten: [{ id: 'm3', km: 2 }] } }];
+          S.calls.length = 0; await laadBlokkades(); const info = await talentTentInfoOphalen(b); const h = b.map(x => talentTentBerichtHTML(x, info));
+          const o = { id: 't3', created_at: nu, inhoud: { soort: 'oproepen', oproepen: [{ id: 'o1', soort: 'gezocht', plaatser: 'm3', instrumenten: ['Bas'] }, { id: 'o2', soort: 'gezocht', plaatser: 'm2', instrumenten: ['Bas'] }] } };
+          const oh = talentTentBerichtHTML(o, await talentTentInfoOphalen([o]));
+          const b2 = S.data.bands.find(x => x.id === 'b2'), pub = S.rpcResults.tt_get_bands_public; b2.founder_id = 'm3'; S.rpcResults.tt_get_bands_public = p => S.data.bands.filter(x => p.ids.includes(x.id));
+          const k = [{ id: 't4', created_at: nu, inhoud: { bands: [{ id: 'b1', km: 1, zoekt: ['Bas'] }, { id: 'b2', km: 1, zoekt: ['Bas'] }] } }], kh = talentTentBerichtHTML(k[0], await talentTentInfoOphalen(k)); S.rpcResults.tt_get_bands_public = pub;
+          S.data.musician_blocks = []; const na = talentTentBerichtHTML(b[1], await talentTentInfoOphalen(b)); await laadBlokkades();
+          return { een: [h[0].includes('Dylan'), h[0].includes('Sanne'), h[1]], oproep: [oh.includes("'o2'"), oh.includes("'o1'")], na: na.includes('Sanne'), band: [kh.includes('Van Delft'), kh.includes('Silver Earring')], bestaat: typeof blokkadeOpMij }; }""")
+        check("TT-797: wie jou blokkeerde, staat niet meer op een oud kaartje; de rest wel", u["een"] == [True, False, ""] and u["na"], j(u))
+        check("TT-797: ook niet in een bericht met oproepen", u["oproep"] == [True, False], j(u))
+        check("TT-804: de band van wie jou blokkeerde staat ook niet meer op een oud kaartje", u["band"] == [True, False], j(u))
+        check("TT-797: de app houdt nergens bij wie jou blokkeerde", u["bestaat"] == "undefined", j(u))
+
+        # 5. TT-804: blokkeren haalt ook de band van die persoon uit de resultaten (de database weet van wie een band is)
+        u = pg.evaluate("""async () => { const echt = window.runSearch, teken = window.renderCappedZoekResultaten; let n = 0; window.runSearch = () => { n++; }; window.renderCappedZoekResultaten = () => {};
+          lastZoekResultaten = [{ soort: 'band', id: 'b2' }, { soort: 'muzikant', id: 'm2' }]; veiligheidVerversZoeklijsten(false); const band = n; n = 0;
+          lastZoekResultaten = [{ soort: 'muzikant', id: 'm2' }]; veiligheidVerversZoeklijsten(false); const zonder = n; lastZoekResultaten = []; window.runSearch = echt; window.renderCappedZoekResultaten = teken; return [band, zonder]; }""")
+        check("TT-804: na blokkeren zoekt de app opnieuw als er bands in de resultaten staan", u == [1, 0], j(u))
+
+        # 6. TT-806: na een nieuw wachtwoord eindigt de inlog van de herstellink; jij blijft ingelogd
+        u = pg.evaluate("""async () => { const S = TT_STUB; currentUser = { id: 'u1', email: 'test@talenttent.org' }; showView('reset'); el('resetPassword1').value = 'nieuw-Wachtwoord'; S.calls.length = 0; await saveNewPassword();
+          const a = S.calls.filter(c => c.kind === 'auth').map(c => c.name + (c.scope ? ':' + c.scope : '')); const in1 = !!S.session;
+          S.authError = { message: 'Failed to fetch' }; S.calls.length = 0; el('resetPassword1').value = 'nieuw-Wachtwoord'; await saveNewPassword(); S.authError = null;
+          return { a, in1, mis: S.calls.some(c => c.name === 'signOut') }; }""")
+        check("TT-806: na een nieuw wachtwoord: gewoon inloggen, dan de andere inlog beeindigen", u["a"][-2:] == ["signInWithPassword", "signOut:others"] and u["in1"], j(u))
+        check("TT-806: lukt het inloggen niet, dan logt de app je niet uit", u["mis"] is False, j(u))
+        pg.wait_for_timeout(2200)
+
+        # 7. TT-68 punt 17: elke naam boven een veld hoort bij dat veld
+        u = pg.evaluate("""() => { const los = [], S = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea';
+          const K = '.wheel-field, .segmented-control, .star-picker, .picker-field, .tag-grid';
+          document.querySelectorAll('label').forEach(l => { if (l.querySelector('input')) return; let f = l.parentElement; // omhoog tot het eerste vak met een veld erin
+            while (f && !f.querySelector(S + ', ' + K)) f = f.parentElement; const eerste = f && f.querySelector(S + ', ' + K);
+            if (eerste && !eerste.matches(K) && l.control !== eerste) los.push(eerste.id); });
+          const naam = x => x.getAttribute('aria-label') || x.getAttribute('aria-labelledby');
+          document.querySelectorAll(S).forEach(x => { if (!x.hidden && !x.closest('[aria-hidden=true]') && !x.labels.length && !naam(x)) los.push('zonder naam: ' + (x.id || x.className)); });
+          return { los, keuze: [...document.querySelectorAll('.wheel-field, .segmented-control, .star-picker, .picker-field')].filter(x => x.id && !naam(x) && !(x.matches('.picker-field') && x.textContent.trim())).map(x => x.id),
+            dood: [...document.querySelectorAll('label[for]')].filter(l => !document.getElementById(l.htmlFor)).map(l => l.htmlFor) }; }""")
+        check("TT-68: elke naam boven een invulveld is aan dat veld gekoppeld", u["los"] == [] and u["dood"] == [], j(u))
+        check("TT-68: elk keuzeveld heeft een naam voor een schermlezer", u["keuze"] == [], j(u))
+        for scherm, veld, tekst in (("auth", "loginEmail", "E-mailadres"), ("register", "fname", "Voornaam")):
+            pg.evaluate("v => { currentUser = null; hasOwnProfile = false; showView(v); }", scherm); pg.wait_for_timeout(400)
+            pg.locator(f'label[for="{veld}"]').click(); pg.wait_for_timeout(100)
+            check(f"TT-68: een tik op \"{tekst}\" zet de cursor in het veld", pg.evaluate("() => document.activeElement.id") == veld, j(pg.evaluate("() => document.activeElement.id")))
+
+        # 8. TT-799: een plek voor de leeftijd en voor het lijstje met "en"
+        u = pg.evaluate("""() => { const n = new Date(), iso = (j, d) => { const x = new Date(Date.UTC(n.getFullYear() - j, n.getMonth(), n.getDate() + d)); return x.toISOString().slice(0, 10); }, nl = s => s.split('-').reverse().join('-');
+          return [[16, 0], [16, 1], [16, -1]].map(([j, d]) => [calcAgeFromISO(iso(j, d)), calcAge(nl(iso(j, d)))]).concat([[calcAgeFromISO(''), calcAgeFromISO(null)]], [[opsommingNL(['a']), opsommingNL(['a', 'b']), opsommingNL(['a', 'b', 'c'])]]); }""")
+        check("TT-799: de leeftijd klopt op, voor en na de verjaardag, in beide vormen", u[:4] == [[16, 16], [15, 15], [16, 16], [0, 0]], j(u))
+        bron = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("utils.js", "prikbord.js", "ouder.js", "wizard.js", "musicians.js", "core.js", "search.js")}
+        check("TT-799: de leeftijd staat op een plek in de code, het lijstje met \"en\" ook", sum(t.count("age--") + t.count("a--;") for t in bron.values()) == 1 and sum(t.count("' en ' + ") for t in bron.values()) == 1 and u[4] == ["a", "a en b", "a, b en c"],
+              j({f: [t.count("age--"), t.count("' en ' + ")] for f, t in bron.items()}))
+        browser.close()
+    httpd.shutdown()
+    check("Blok 220: geen fout in de pagina", not fouten, j(fouten))
 
 
 BLOKKEN = [
@@ -28541,6 +28663,7 @@ BLOKKEN = [
     blok_tt801_toetsenbord,
     blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur, blok_tt794_ronde2,
     blok_tt801_verversen,
+    blok_testrun2,
 ]
 
 

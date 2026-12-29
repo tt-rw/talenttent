@@ -477,6 +477,11 @@ async function saveNewPassword() {
   if (currentUser?.email) {
     const { error: inlogFout } = await db.auth.signInWithPassword({ email: currentUser.email, password: pw1 });
     if (inlogFout) logCaught('saveNewPassword/inloggen', inlogFout);
+    else {
+
+      const { error: uitFout } = await db.auth.signOut({ scope: 'others' });
+      if (uitFout) logCaught('saveNewPassword/oude inlog', uitFout);
+    }
   }
   setTimeout(() => { if (huidigeView === 'reset') showView('myprofile'); }, 2000);
 }

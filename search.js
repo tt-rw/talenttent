@@ -955,7 +955,7 @@ async function runSearch(straalOverride, sprongVan) {
     const muzikanten = muz.lijst.filter(m => {
 
 
-      if (isGeblokkeerd(m.id)) return false;
+      if (blokkeerIkZelf(m.id)) return false;
       if (isEigenProfiel(m.id)) return false;
       const age = ageOf(m);
       if (age < ageMin || age > ageMax) return false;
@@ -1796,7 +1796,7 @@ async function runSetlistSearch(straalOverride, sprongVan, songVooraf) {
 
 
     if (hasOwnProfile) await getMyMusicianId();
-    const filtered = musicians.filter(m => m.matchCount > 0 && !isGeblokkeerd(m.id) && !isEigenProfiel(m.id));
+    const filtered = musicians.filter(m => m.matchCount > 0 && !blokkeerIkZelf(m.id) && !isEigenProfiel(m.id));
 
     if (seq !== setlistSearchSeq) return;
 
@@ -2007,7 +2007,7 @@ async function gedeeldNaamZoeken(term) {
   const { data, error } = await db.rpc('tt_zoek_op_naam', {
     term: term.tekst, exact: term.exact, zonder: gedeeldGekozen.map(g => g.id) });
   if (error) throw error;
-  return (data || []).filter(m => !isGeblokkeerd(m.id)).map(m => ({
+  return (data || []).filter(m => !blokkeerIkZelf(m.id)).map(m => ({
     id: m.id, weergavenaam: m.weergavenaam, city: m.city, avatar_url: m.avatar_url,
     musician_instruments: m.instrument ? [{ instrument: m.instrument }] : [],
     distance_km: m.distance_km

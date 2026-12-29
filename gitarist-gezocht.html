@@ -487,11 +487,11 @@
 
       <form onsubmit="event.preventDefault(); signIn();">
       <div class="field">
-        <label>E-mailadres</label>
+        <label for="loginEmail">E-mailadres</label>
         <input type="email" id="loginEmail" placeholder="jouw@email.nl" autocomplete="email" inputmode="email" enterkeyhint="next" required onkeydown="submitOnEnter(event, signIn)">
       </div>
       <div class="field">
-        <label>Wachtwoord</label>
+        <label for="loginPassword">Wachtwoord</label>
         <div class="password-wrap">
           <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" enterkeyhint="done" required onkeydown="submitOnEnter(event, signIn)">
           <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)" aria-label="Toon wachtwoord">Toon</button>
@@ -530,14 +530,14 @@
 
     <div class="field-group">
       <div class="field">
-        <label>Voornaam <span class="req">*</span></label>
+        <label for="fname">Voornaam <span class="req">*</span></label>
         <input type="text" id="fname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
       </div>
     </div>
 
     <div class="field-group">
       <div class="field">
-        <label>Geboortedatum <span class="req">*</span></label>
+        <label for="birth_date">Geboortedatum <span class="req">*</span></label>
         <input type="text" id="birth_date" placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric" oninput="formatBirthDate(this); ouderLeeftijdsregel()">
 
         <p class="field-hint" id="ouderLeeftijdHint" style="display:none;">Onder de 16 jaar vragen we straks toestemming aan je ouder of verzorger. Voor hen is het één klik. Je kunt gewoon doorgaan.</p>
@@ -548,7 +548,7 @@
 
     <div class="field-group" id="gebruikersnaamVeld" style="display:none;">
       <div class="field">
-        <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="usernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <div class="label-rij"><label for="username">Gebruikersnaam <span class="req">*</span></label><span id="usernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="username" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck()">
       </div>
     </div>
@@ -559,11 +559,11 @@
     <div class="postcode-plaats">
       <div class="postcode-plaats-rij">
         <div class="field">
-          <label>Postcode <span class="req">*</span></label>
+          <label for="zip">Postcode <span class="req">*</span></label>
           <input type="text" id="zip" placeholder="Bijv. 2611" maxlength="4" autocomplete="off" inputmode="numeric" oninput="onPostcodeInput(this.value)">
         </div>
         <div class="field">
-          <div class="label-rij"><label>Plaats <span class="req">*</span></label><span id="postcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+          <div class="label-rij"><label for="city">Plaats <span class="req">*</span></label><span id="postcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
           <input type="text" id="city" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'acCityManualList')">
           <div class="autocomplete-list" id="acCityManualList"></div>
         </div>
@@ -580,11 +580,11 @@
     <form id="regAuthSection" novalidate onsubmit="event.preventDefault(); nextStep(0);">
       <div class="field-group" id="regAuthFieldGroup">
         <div class="field">
-          <label>E-mailadres <span class="req" id="regEmailReq">*</span></label>
+          <label for="regEmail">E-mailadres <span class="req" id="regEmailReq">*</span></label>
           <input type="email" id="regEmail" placeholder="jouw@email.nl" autocomplete="email" inputmode="email" enterkeyhint="next">
         </div>
         <div class="field" id="regPasswordField">
-          <label>Wachtwoord <span class="req">*</span></label>
+          <label for="regPassword">Wachtwoord <span class="req">*</span></label>
 
 
 
@@ -712,7 +712,7 @@
 
     <div class="field-group">
       <div class="field">
-        <label>E-mailadres van je ouder of verzorger <span class="req">*</span></label>
+        <label for="ouderEmail">E-mailadres van je ouder of verzorger <span class="req">*</span></label>
         <input type="email" id="ouderEmail" placeholder="Bijv. papa@email.nl" autocomplete="off" inputmode="email" enterkeyhint="send" onkeydown="submitOnEnter(event, ouderVerzoekVersturen)">
         <p class="field-hint">Controleer het e-mailadres.</p>
       </div>
@@ -767,7 +767,7 @@
 
     <div class="field-group">
       <div class="field">
-        <label>Wachtwoord <span class="req">*</span></label>
+        <label for="ouderWachtwoordVeld">Wachtwoord <span class="req">*</span></label>
         <div class="password-wrap">
           <input type="password" id="ouderWachtwoordVeld" placeholder="Minimaal 8 tekens" autocomplete="new-password" enterkeyhint="done" onkeydown="submitOnEnter(event, ouderProfielAanmaken)">
           <button type="button" class="password-toggle" onclick="togglePassword('ouderWachtwoordVeld', this)" aria-label="Toon wachtwoord">Toon</button>
@@ -830,25 +830,25 @@
 
     <div class="field-group">
       <div class="field">
-        <label>Voornaam <span class="req">*</span></label>
+        <label for="wbjFname">Voornaam <span class="req">*</span></label>
         <input type="text" id="wbjFname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
       </div>
       <div class="field">
-        <label>Achternaam</label>
+        <label for="wbjLname">Achternaam</label>
         <input type="text" id="wbjLname" placeholder="Bijv. de Vries" maxlength="40" autocomplete="family-name">
       </div>
     </div>
 
     <div class="field-group">
       <div class="field">
-        <label>Geboortedatum <span class="req">*</span></label>
+        <label for="wbjBirthDate">Geboortedatum <span class="req">*</span></label>
         <input type="text" id="wbjBirthDate" maxlength="10" inputmode="numeric" placeholder="dd-mm-jjjj" oninput="formatBirthDate(this)">
       </div>
     </div>
 
     <div class="field-group">
       <div class="field">
-        <div class="label-rij"><label>Gebruikersnaam <span class="req" id="wbjUsernameReq">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <div class="label-rij"><label for="wbjUsername">Gebruikersnaam <span class="req" id="wbjUsernameReq">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="wbjUsername" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="onWbjUsernameInput()">
       </div>
     </div>
@@ -857,7 +857,7 @@
     <div class="field-group" id="wbjNaamKeuze">
     <div class="field">
       <label>Naam op je profiel</label>
-      <div class="segmented-control" id="wbjNaamTonenControl">
+      <div class="segmented-control" id="wbjNaamTonenControl" role="group" aria-label="Naam op je profiel">
         <div class="segmented-btn" data-mode="echt" onclick="zetWbjNaamTonen('echt')">Echte naam</div>
         <div class="segmented-btn" data-mode="gebruikersnaam" onclick="zetWbjNaamTonen('gebruikersnaam')">Gebruikersnaam</div>
       </div>
@@ -870,11 +870,11 @@
     <div class="postcode-plaats">
       <div class="postcode-plaats-rij">
         <div class="field">
-          <label>Postcode <span class="req">*</span></label>
+          <label for="wbjZip">Postcode <span class="req">*</span></label>
           <input type="text" id="wbjZip" placeholder="Bijv. 2611" maxlength="4" inputmode="numeric" autocomplete="off" oninput="onWbjPostcodeInput(this.value)">
         </div>
         <div class="field">
-          <div class="label-rij"><label>Plaats <span class="req">*</span></label><span id="wbjPostcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
+          <div class="label-rij"><label for="wbjCity">Plaats <span class="req">*</span></label><span id="wbjPostcodeUitslag" class="field-uitslag" aria-live="polite"></span></div>
           <input type="text" id="wbjCity" placeholder="Vult vanzelf in" readonly style="cursor:not-allowed;" oninput="onCitySearchInput(this.value,'wbjCityAc')">
           <div class="autocomplete-list" id="wbjCityAc"></div>
         </div>
@@ -1046,7 +1046,7 @@
     <div class="field-group">
       <div class="field">
         <label class="label-with-info label-info-naast">Ervaring van de band <button type="button" class="niveau-info-btn" onclick="openBandNiveauInfoModal()" title="Wat betekenen deze sterren?" aria-label="Wat betekenen deze sterren?">i</button></label>
-        <div id="bwErvaring" class="star-picker"></div>
+        <div id="bwErvaring" class="star-picker" role="group" aria-label="Ervaring van de band"></div>
         <p class="field-hint">Te zien op de bandpagina zolang jullie iemand zoeken.</p>
       </div>
     </div>
@@ -1584,10 +1584,10 @@
           </div>
           <div class="zoek-filter-vak" id="pbFilterVak" hidden>
             <div class="field-pair-row">
-              <div class="field"><label>Gezocht of beschikbaar</label><div class="menu-anchor"><div class="wheel-field" id="pbSoortField"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbSoortMenu" role="listbox"></div></div></div>
-              <div class="field"><label>Waarvoor</label><div class="menu-anchor"><div class="wheel-field" id="pbDoelField"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbDoelMenu" role="listbox"></div></div></div>
+              <div class="field"><label>Gezocht of beschikbaar</label><div class="menu-anchor"><div class="wheel-field" id="pbSoortField" aria-label="Gezocht of beschikbaar"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbSoortMenu" role="listbox" aria-label="Gezocht of beschikbaar"></div></div></div>
+              <div class="field"><label>Waarvoor</label><div class="menu-anchor"><div class="wheel-field" id="pbDoelField" aria-label="Waarvoor"><span class="wheel-field-label"></span></div><div class="choice-menu" id="pbDoelMenu" role="listbox" aria-label="Waarvoor"></div></div></div>
             </div>
-            <div class="field"><label>Instrument</label><div class="menu-anchor"><div class="wheel-field" id="pbInstrumentField"><span class="wheel-field-label"></span></div><div class="choice-menu menu-breed" id="pbInstrumentMenu" role="listbox"></div></div></div>
+            <div class="field"><label>Instrument</label><div class="menu-anchor"><div class="wheel-field" id="pbInstrumentField" aria-label="Instrument"><span class="wheel-field-label"></span></div><div class="choice-menu menu-breed" id="pbInstrumentMenu" role="listbox" aria-label="Instrument"></div></div></div>
             <div class="zoek-wis-rij"><button type="button" class="zoek-wissen-knop" onclick="pbWissen()">Wissen</button></div>
           </div>
         </div>
@@ -1698,7 +1698,7 @@
       <div class="field-group">
         <div class="field">
           <label>Genres <span class="req">*</span></label>
-          <div class="picker-field" id="bandGenreField">
+          <div class="picker-field" id="bandGenreField" aria-label="Genres">
             <span class="picker-field-label" id="bandGenreFieldLabel">Kies een genre</span>
           </div>
           <div class="picker-badge-row" id="bandGenreBadgeRow"></div>
@@ -1740,7 +1740,7 @@
 
 
 
-          <textarea id="messagesReplyInput" rows="1" placeholder="Typ een bericht..." maxlength="2000" oninput="berichtInvoerBijwerken()"></textarea>
+          <textarea id="messagesReplyInput" aria-label="Bericht" rows="1" placeholder="Typ een bericht..." maxlength="2000" oninput="berichtInvoerBijwerken()"></textarea>
           <button class="messages-send-btn" onmousedown="event.preventDefault()" onclick="sendReplyInThread()" title="Versturen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
         </div>
         <div id="messagesReplyCounter" class="teken-teller" hidden></div>
@@ -2072,7 +2072,7 @@
       <form onsubmit="event.preventDefault(); saveNewPassword();">
       <input type="email" id="resetGebruikersnaam" autocomplete="username" hidden>
       <div class="field">
-        <label>Nieuw wachtwoord</label>
+        <label for="resetPassword1">Nieuw wachtwoord</label>
         <div class="password-wrap">
           <input type="password" id="resetPassword1" placeholder="Minimaal 8 tekens" autocomplete="new-password" enterkeyhint="done" onkeydown="submitOnEnter(event, saveNewPassword)">
           <button type="button" class="password-toggle" onclick="togglePassword('resetPassword1', this)" aria-label="Toon wachtwoord">Toon</button>
@@ -2272,7 +2272,7 @@
   <div class="modal-box modal-box-md">
     <div class="label-rij" style="margin-bottom:4px;"><div class="filter-title">Kies een gebruikersnaam</div><span id="usernameGateUitslag" class="field-uitslag" aria-live="polite"></span></div>
     <div class="field">
-      <input type="text" id="usernameGateInput" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck2()" onkeydown="submitOnEnter(event, saveUsernameGate)">
+      <input type="text" id="usernameGateInput" aria-label="Gebruikersnaam" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck2()" onkeydown="submitOnEnter(event, saveUsernameGate)">
       <p id="usernameGateAgeHint" class="field-hint"></p>
     </div>
     <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="usernameGateKnop" onclick="saveUsernameGate()">Opslaan en verdergaan</button>
@@ -2323,11 +2323,11 @@
 
     <div class="field" style="margin-bottom:16px;">
       <label>Waar gaat het over?</label>
-      <div class="tag-grid" id="meldRedenen"></div>
+      <div class="tag-grid" id="meldRedenen" role="group" aria-label="Waar gaat het over?"></div>
     </div>
 
     <div class="field meld-toelichting-veld">
-      <label>Toelichting (niet verplicht)</label>
+      <label for="meldToelichting">Toelichting (niet verplicht)</label>
       <textarea id="meldToelichting" placeholder="Wat is er gebeurd?" maxlength="1000" style="width:100%;" oninput="updateCharCounter('meldToelichting','meldToelichtingCounter',1000)"></textarea>
     </div>
     <div id="meldToelichtingCounter" class="teken-teller" hidden></div>
@@ -2377,7 +2377,7 @@
       <h2 class="hoofdstuk-kop">Wachtwoord</h2>
       <div class="field-group">
         <div class="field">
-          <label>Huidig wachtwoord</label>
+          <label for="igHuidigWachtwoord">Huidig wachtwoord</label>
           <div class="password-wrap">
             <input type="password" id="igHuidigWachtwoord" autocomplete="current-password" placeholder="••••••••">
             <button type="button" class="password-toggle" onclick="togglePassword('igHuidigWachtwoord', this)" aria-label="Toon wachtwoord">Toon</button>
@@ -2386,7 +2386,7 @@
       </div>
       <div class="field-group">
         <div class="field">
-          <label>Nieuw wachtwoord</label>
+          <label for="igNieuwWachtwoord1">Nieuw wachtwoord</label>
           <div class="password-wrap">
             <input type="password" id="igNieuwWachtwoord1" autocomplete="new-password" placeholder="Minimaal 8 tekens" onkeydown="submitOnEnter(event, wijzigWachtwoord)">
             <button type="button" class="password-toggle" onclick="togglePassword('igNieuwWachtwoord1', this)" aria-label="Toon wachtwoord">Toon</button>
@@ -2419,7 +2419,7 @@
 
     <div class="modal-blok">
       <h2 class="hoofdstuk-kop">Mail bij nieuwe matches</h2>
-      <div class="segmented-control voorkeur-knoppen" id="digestFrequencyControl">
+      <div class="segmented-control voorkeur-knoppen" id="digestFrequencyControl" role="group" aria-label="Mail bij nieuwe matches">
         <div class="segmented-btn" data-mode="off" onclick="setDigestFrequency(this,'off')">Geen</div>
         <div class="segmented-btn" data-mode="daily" onclick="setDigestFrequency(this,'daily')">Dagelijks</div>
         <div class="segmented-btn" data-mode="weekly" onclick="setDigestFrequency(this,'weekly')">Wekelijks</div>
@@ -2429,7 +2429,7 @@
 
     <div class="modal-blok">
       <h2 class="hoofdstuk-kop">Oproepen</h2>
-      <div class="segmented-control voorkeur-knoppen" id="oproepenControl">
+      <div class="segmented-control voorkeur-knoppen" id="oproepenControl" role="group" aria-label="Oproepen">
         <div class="segmented-btn" data-mode="uit" onclick="pbOproepenZetten(false)">Uit</div>
         <div class="segmented-btn" data-mode="aan" onclick="pbOproepenZetten(true)">Aan</div>
       </div>
@@ -2441,7 +2441,7 @@
 
     <div class="modal-blok" id="pushBlok" style="display:none;">
       <h2 class="hoofdstuk-kop">Seintje op dit toestel</h2>
-      <div class="segmented-control voorkeur-knoppen" id="pushControl">
+      <div class="segmented-control voorkeur-knoppen" id="pushControl" role="group" aria-label="Seintje op dit toestel">
         <div class="segmented-btn" data-mode="uit" onclick="pushSchakelen(false)">Uit</div>
         <div class="segmented-btn" data-mode="aan" onclick="pushSchakelen(true)">Aan</div>
       </div>
@@ -2522,20 +2522,20 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261229b" as="script">
-<link rel="preload" href="utils.js?v=20261229b" as="script">
-<link rel="preload" href="veiligheid.js?v=20261227a" as="script">
-<link rel="preload" href="auth.js?v=20261229b" as="script">
+<link rel="preload" href="core.js?v=20261229c" as="script">
+<link rel="preload" href="utils.js?v=20261229c" as="script">
+<link rel="preload" href="veiligheid.js?v=20261229c" as="script">
+<link rel="preload" href="auth.js?v=20261229c" as="script">
 <link rel="preload" href="postcode.js?v=20261229b" as="script">
 <link rel="preload" href="wizard.js?v=20261229b" as="script">
 <link rel="preload" href="ouder.js?v=20261229b" as="script">
-<link rel="preload" href="search.js?v=20261225a" as="script">
+<link rel="preload" href="search.js?v=20261229c" as="script">
 <link rel="preload" href="musicians.js?v=20261229b" as="script">
-<link rel="preload" href="bands.js?v=20261228a" as="script">
-<link rel="preload" href="messages.js?v=20261229b" as="script">
+<link rel="preload" href="bands.js?v=20261229c" as="script">
+<link rel="preload" href="messages.js?v=20261229c" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
-<link rel="preload" href="prikbord.js?v=20261229b" as="script">
+<link rel="preload" href="prikbord.js?v=20261229c" as="script">
 <script src="supabase.js?v=2.118.0"></script>
 <script>
 
@@ -2548,20 +2548,20 @@
 
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
-<script src="core.js?v=20261229b"></script>
-<script src="utils.js?v=20261229b"></script>
-<script src="veiligheid.js?v=20261227a"></script>
-<script src="auth.js?v=20261229b"></script>
+<script src="core.js?v=20261229c"></script>
+<script src="utils.js?v=20261229c"></script>
+<script src="veiligheid.js?v=20261229c"></script>
+<script src="auth.js?v=20261229c"></script>
 <script src="postcode.js?v=20261229b"></script>
 <script src="wizard.js?v=20261229b"></script>
 <script src="ouder.js?v=20261229b"></script>
-<script src="search.js?v=20261225a"></script>
+<script src="search.js?v=20261229c"></script>
 <script src="musicians.js?v=20261229b"></script>
-<script src="bands.js?v=20261228a"></script>
-<script src="messages.js?v=20261229b"></script>
+<script src="bands.js?v=20261229c"></script>
+<script src="messages.js?v=20261229c"></script>
 <script src="push.js?v=20261227a"></script>
 <script src="modals-shared.js?v=20261116a"></script>
-<script src="prikbord.js?v=20261229b"></script>
+<script src="prikbord.js?v=20261229c"></script>
 <script>
 
 

@@ -148,13 +148,12 @@ async function pbMijLaden() {
     if (gebruikerId() !== wie || volg !== pbMijVolg) return;
     const mis = [ik, instr, geb, bands].find(r => r.error);
     if (mis) throw mis.error;
-    const leeftijd = d => { if (!d) return null; const g = new Date(d), n = new Date(); let a = n.getFullYear() - g.getFullYear(); if (n < new Date(n.getFullYear(), g.getMonth(), g.getDate())) a--; return a; };
     PB_MIJ.naam = ik.data ? (ik.data.weergavenaam || ik.data.username || '') : '';
     PB_MIJ.foto = ik.data ? ik.data.avatar_url : '';
     PB_MIJ.plaats = ik.data ? ik.data.city : '';
     PB_MIJ.instrumenten = (instr.data || []).map(x => x.instrument);
     PB_MIJ.instrumentenNiveau = instr.data || [];
-    PB_MIJ.leeftijd = leeftijd(geb.data);
+    PB_MIJ.leeftijd = geb.data ? calcAgeFromISO(geb.data) : null;
     PB_MIJ.bands = bands.data || [];
     const leden = [...new Set(PB_MIJ.bands.flatMap(b => (b.band_members || []).filter(x => x.status === 'bevestigd').map(x => x.musician_id)))];
     if (leden.length) {
@@ -525,11 +524,15 @@ async function pbBerichtOproep(id) {
 }
 
 
+let pbReactieOp = null;
 let pbBoodschapVoor = null;
 async function pbReagerenOpen() {
   const o = pbOpen;
   if (!o) return;
   if (await pbEmailWacht('reageren')) return;
+
+  if (!pbOpen || pbOpen.id !== o.id || pbLaag !== 'oproep' || huidigeView !== 'search') return;
+  pbReactieOp = o;
   const vak = document.getElementById('pbReagerenInhoud');
 
 
@@ -570,7 +573,8 @@ function pbReagerenSluiten() { document.getElementById('pbReagerenModal').classL
 function pbMediaToevoegen() { pbReagerenSluiten(); if (typeof openTegelScreenVanuit === 'function') openTegelScreenVanuit('mediahoek'); else showView('profieltegels'); }
 
 async function pbReagerenVersturen() {
-  const o = pbOpen, wie = gebruikerId();
+  const o = pbReactieOp, wie = gebruikerId();
+  if (!o) return;
   const tekst = document.getElementById('pbBoodschap').value;
   if (showFieldErrors([bioVoorbeeldFout('pbBoodschap', 'reactie')])) return;
   const { error } = await db.rpc('tt_oproep_reageren', { p_oproep: o.id, p_boodschap: tekst });
@@ -1091,10 +1095,12 @@ function pbDubbelWeg() {
 
 async function pbNaarVoorbeeld() {
   const f = pbForm;
+
+  const weg = () => pbForm !== f || pbLaag !== 'plaatsen';
   const mijnVraag = vraagNu(db.rpc('tt_mijn_oproepen'));
   const fouten = pbFormFouten();
   const { data: mijn, error: mijnFout } = await mijnVraag;
-  if (pbForm !== f) return;
+  if (weg()) return;
   if (mijnFout) logCaught('pbNaarVoorbeeld', mijnFout);
   else pbMijn = mijn || [];
   if (!f.id && pbOproepenVol(pbMijn)) return;
@@ -1104,7 +1110,7 @@ async function pbNaarVoorbeeld() {
   do {
     plaats = f.plaats;
     plek = plaats.trim() && !pbIsEigenPlaats(f) ? await resolveSearchOrigin(plaats) : null;
-    if (pbForm !== f) return;
+    if (weg()) return;
   } while (f.plaats !== plaats);
   f.lat = plek ? plek.lat : null; f.lng = plek ? plek.lng : null;
   if (plek && plek.fout) { showToast(friendlyErrorMessage(null, 'je plaats opzoeken')); return; }
@@ -1383,7 +1389,6 @@ async function pbAanpassen(id) {
 
 
 let pbWegKeuze = null;
-function pbLijstje(namen) { return namen.length > 1 ? namen.slice(0, -1).join(', ') + ' en ' + namen[namen.length - 1] : namen[0]; }
 function pbWegZin() {
   const m = pbMijn.find(x => x.oproep.id === pbWegKeuze.oproep);
   const kandidaten = (m && m.reacties) || [];
@@ -1391,7 +1396,7 @@ function pbWegZin() {
   if (pbWegKeuze.gekozen == null) return 'Kies wie het is geworden.';
   const gekozen = kandidaten.find(r => r.musician_id === pbWegKeuze.gekozen);
   const rest = kandidaten.filter(r => r !== gekozen).map(r => r.naam);
-  const zin = rest.length ? `${pbLijstje(rest)} ${rest.length > 1 ? 'krijgen' : 'krijgt'} een vriendelijk bericht van TalentTent.` : '';
+  const zin = rest.length ? `${opsommingNL(rest)} ${rest.length > 1 ? 'krijgen' : 'krijgt'} een vriendelijk bericht van TalentTent.` : '';
 
   return [gekozen ? `Het gesprek met ${gekozen.naam} opent met een bericht dat klaarstaat; pas het aan en verstuur het.` : '', zin, 'Je oproep sluit meteen.'].filter(Boolean).join(' ');
 }
@@ -1584,7 +1589,7 @@ function pbTtKernzin(inh, info) {
       return (x.aantal === 1 ? PB_TT.nieuwe_reactie : PB_TT.nieuwe_reacties.replace('{aantal}', x.aantal)).replace('{titel}', x.titel);
     }
     const delen = lijst.map(x => PB_TT.reacties_op.replace('{aantal}', x.aantal).replace('{titel}', x.titel));
-    return PB_TT.nieuwe_reacties_meer.replace('{lijst}', delen.slice(0, -1).join(', ') + ' en ' + delen[delen.length - 1]);
+    return PB_TT.nieuwe_reacties_meer.replace('{lijst}', opsommingNL(delen));
   }
   const naam = inh.soort === 'reactie_ingetrokken' ? pbTtNaam(inh.wie, null, info) : '';
   return (PB_TT[inh.soort] || '').replace('{naam}', naam).replace('{titel}', pbTtTitel(inh, info));
@@ -1602,7 +1607,7 @@ function pbTtBerichtHTML(bericht, info) {
   const tijd = new Date(bericht.created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
 
-  const rijen = inh.soort === 'oproepen' ? (inh.oproepen || []).filter(x => x.soort && !isGeblokkeerd(x.plaatser)).map(x => {
+  const rijen = inh.soort === 'oproepen' ? (inh.oproepen || []).filter(x => x.soort && info.vindbaar.has(x.plaatser) && !blokkeerIkZelf(x.plaatser)).map(x => {
     const bi = x.band && info.bands[x.band], mi = info.muzikanten[x.plaatser];
     const o = { instrumenten: x.instrumenten, elk_instrument: x.elk, soort: x.soort, zang_vorm: x.zang_vorm, band_id: x.band || null,
       naam: bi ? bi.name : mi ? displayNameOf(mi) : '', plaatser_naam: mi ? displayNameOf(mi) : '', plaatser_instrument: x.plaatser_instrument,

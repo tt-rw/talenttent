@@ -748,8 +748,11 @@ function ageOf(m) {
 }
 
 function calcAgeFromISO(isoDate) {
-  if (!isoDate) return 0;
-  const birth = new Date(isoDate);
+  return isoDate ? leeftijdVan(new Date(isoDate)) : 0;
+}
+
+
+function leeftijdVan(birth) {
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();
@@ -834,12 +837,7 @@ function goToLoginFromError() {
 
 function calcAge(ddmmyyyy) {
   const [dd, mm, yyyy] = ddmmyyyy.split('-').map(Number);
-  const birth = new Date(yyyy, mm - 1, dd);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age;
+  return leeftijdVan(new Date(yyyy, mm - 1, dd));
 }
 
 
