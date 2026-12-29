@@ -891,7 +891,7 @@ function tegelRegelHTML(id, m) {
   }
   if (id === 'jeSetlist') {
     const n = lijst(m.musician_songs).length;
-    return n ? escHtml(deel(n, 'nummer', 'nummers')) : leeg('kies drie nummers');
+    return n ? escHtml(deel(n, 'nummer', 'nummers')) : leeg('voeg je nummers toe');
   }
   if (id === 'mediahoek') {
     const media = lijst(m.musician_media), tel = (t) => media.filter(x => x.media_type === t).length;
@@ -1053,9 +1053,10 @@ function openTegelOverview() {
   else renderTegels();
 }
 
-function openTegelScreen(id) {
+function openTegelScreen(id, naLaden) {
   if (!TEGEL_SCREENS[id]) return;
   activeTegelScreen = id;
+  afTegel = null;
   zetVasteBalkRuimte(id);
   werkTerugKnopBij();
   document.getElementById('tegelOverviewScreen').style.display = 'none';
@@ -1067,7 +1068,7 @@ function openTegelScreen(id) {
   zetOpslaanAan(false);
   tegelOpenVolg++;
   tegelLadenStart(id);
-  TEGEL_OPEN[id]().then(werkOpslaanBij, werkOpslaanBij);
+  TEGEL_OPEN[id]().then(() => { werkOpslaanBij(); if (naLaden && activeTegelScreen === id) naLaden(); }, werkOpslaanBij);
 }
 
 
@@ -1242,7 +1243,19 @@ function wbjLeeftijd() {
 
 const WBJ_NAAM = { blok: 'wbjNaamKeuze', control: 'wbjNaamTonenControl', voorbeeld: 'wbjNaamVoorbeeld',
   fname: 'wbjFname', lname: 'wbjLname', username: 'wbjUsername', geboorte: 'wbjBirthDate' };
-function wbjNaamKeuzeBijwerken() { naamKeuzeBijwerken(WBJ_NAAM, wbjNaamTonen); }
+
+
+
+
+let wbjHadUsername = false;
+function wbjUsernameVerplicht() {
+  const leeftijd = wbjLeeftijd();
+  return wbjHadUsername || wbjNaamTonen === 'gebruikersnaam' || (leeftijd !== null && leeftijd < 16);
+}
+function wbjNaamKeuzeBijwerken() {
+  naamKeuzeBijwerken(WBJ_NAAM, wbjNaamTonen);
+  document.getElementById('wbjUsernameReq').hidden = !wbjUsernameVerplicht();
+}
 
 function zetWbjNaamTonen(waarde) {
   wbjNaamTonen = waarde === 'gebruikersnaam' ? 'gebruikersnaam' : 'echt';
@@ -1274,6 +1287,7 @@ async function openWieBenJe() {
   document.getElementById('wbjFname').value = eigenNaam.fname || '';
   document.getElementById('wbjLname').value = eigenNaam.lname || '';
   document.getElementById('wbjUsername').value = data.username || '';
+  wbjHadUsername = !!data.username;
   document.getElementById('wbjBirthDate').value = fromISODate(myBirthDate);
   wbjGeboorteBijOpenen = fromISODate(myBirthDate);
   document.getElementById('wbjZip').value = data.zip || '';
@@ -1294,7 +1308,7 @@ async function openWieBenJe() {
 
 function onWbjUsernameInput() {
   wbjUsernameOk = false;
-  checkUsernameAvailability('wbjUsernameStatus', 'wbjUsername', myMusicianId).then(ok => { wbjUsernameOk = ok; });
+  checkUsernameAvailability('wbjUsernameStatus', 'wbjUsername', myMusicianId).then(ok => { if (ok !== null) wbjUsernameOk = ok; });
 }
 
 
@@ -1318,6 +1332,7 @@ function onWbjPostcodeInput(rawValue) {
       if (wbjPostcodeManualMode) wbjRelockCity();
       document.getElementById('wbjCity').value = outcome.city;
       zetUitslag('wbjPostcodeStatus', '');
+      ['wbjZip', 'wbjCity'].forEach(id => clearFieldError(document.getElementById(id)));
     } else if (outcome.reason === 'notfound') {
       wbjEnableManualCity();
     } else {
@@ -1344,7 +1359,7 @@ function wbjEnableManualCity() {
   statusEl.style.color = 'var(--text)';
 
   statusEl.textContent = 'Deze postcode herkennen we niet. Kijk het na, of typ de plaatsnaam.';
-  field.focus();
+
 }
 function wbjRelockCity() {
   wbjPostcodeManualMode = false;
@@ -1358,6 +1373,7 @@ async function saveWieBenJe() {
   const username = document.getElementById('wbjUsername').value.trim();
   const birthDateStr = document.getElementById('wbjBirthDate').value.trim();
   const zip = document.getElementById('wbjZip').value.trim();
+  const plaatsFout = await zelfGetyptePlaatsFout('wbjZip', 'wbjCity', 'wbjCityAc');
   const city = document.getElementById('wbjCity').value.trim();
 
 
@@ -1386,9 +1402,12 @@ async function saveWieBenJe() {
       leeftijdsgroep(calcAge(birthDateStr)) !== leeftijdsgroep(calcAge(wbjGeboorteBijOpenen))) {
     fouten.push(['wbjBirthDate', TEKST_ANDERE_LEEFTIJDSGROEP]);
   }
-  if (!username) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']);
+  if (!username) { if (wbjUsernameVerplicht()) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']); }
+  else if (gebruikersnaamIsVoornaam(username, 'wbjUsername')) fouten.push(['wbjUsername', TEKST_NAAM_IS_VOORNAAM]);
   else if (!wbjUsernameOk) fouten.push(['wbjUsername', 'Kies een beschikbare gebruikersnaam']);
-  if (!/^[1-9][0-9]{3}$/.test(zip) || !city) {
+  if (plaatsFout) {
+    fouten.push(plaatsFout);
+  } else if (!/^[1-9][0-9]{3}$/.test(zip) || !city) {
     fouten.push(['wbjZip', 'Vul een geldige postcode in. Je woonplaats wordt dan automatisch ingevuld']);
   }
   const bioFout = bioVoorbeeldFout('wbjBio', 'muzikant');
@@ -1400,7 +1419,7 @@ async function saveWieBenJe() {
   const payload = {
     fname,
     lname: document.getElementById('wbjLname').value.trim() || null,
-    username,
+    username: username || null,
     birth_date: toISODate(birthDateStr),
     zip,
     city,
@@ -1418,6 +1437,7 @@ async function saveWieBenJe() {
     return;
   }
   wbjGeboorteBijOpenen = birthDateStr;
+  wbjHadUsername = !!username;
   wbjSnapshot = wbjFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
   terugNaOpslaan('wieBenJe', { weergavenaam: opProfiel, username, city });
@@ -1638,12 +1658,8 @@ function mhRenderAvatar() {
 }
 
 async function mhHandleAvatarUpload(file) {
-  if (!file) return;
-  const typeProblem = fileTypeProblem(file, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL);
-  if (typeProblem) { showToast(typeProblem); return; }
-  { const groot = bestandTeGrootMelding(file, 5 * 1024 * 1024); if (groot) { showToast(groot); return; } }
-  const uit = await kiesUitsnede(file, 'rond');
-  if (uit) mhAvatarZetten({ file: uit, kader: uit.kader, bron: file });
+  const uit = await profielfotoKiezen(file);
+  if (uit) mhAvatarZetten(uit);
 }
 
 

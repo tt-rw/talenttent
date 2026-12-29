@@ -206,6 +206,17 @@ function usernameFormatValid(u) {
 
 
 
+
+
+const TEKST_NAAM_IS_VOORNAAM = 'Onder de 16 jaar moet de gebruikersnaam anders zijn dan je voornaam';
+function gebruikersnaamIsVoornaam(naam, inputId) {
+  const v = id => document.getElementById(id).value.trim();
+  const [jong, voornaam] = inputId === 'usernameGateInput' ? [usernameGateAge < 16, usernameGateFname]
+    : inputId === 'wbjUsername' ? [ouderToestemmingNodig(calcAge(v('wbjBirthDate'))), v('wbjFname')]
+    : [ouderToestemmingNodig(calcAge(v('birth_date'))), v('fname')];
+  return !!voornaam && jong && naam.toLowerCase() === voornaam.toLowerCase();
+}
+
 async function checkUsernameAvailability(statusElId, inputElId, excludeId) {
   const statusId = statusElId || 'usernameStatus';
   const inputId = inputElId || 'username';
@@ -223,6 +234,7 @@ async function checkUsernameAvailability(statusElId, inputElId, excludeId) {
     zetUsernameLang(inputId, 'Alleen letters, cijfers en underscore, 3-20 tekens.');
     return false;
   }
+  if (gebruikersnaamIsVoornaam(value, inputId)) { zetUsernameLang(inputId, TEKST_NAAM_IS_VOORNAAM + '.'); return false; }
   if (isReservedUsername(value)) {
     zetUsernameNee(statusId, inputId);
     return false;
@@ -244,6 +256,7 @@ async function checkUsernameAvailability(statusElId, inputElId, excludeId) {
       uname: value,
       exclude_id: excludeId || null
     });
+    if ((input?.value || '').trim() !== value) return null;
     if (error) throw error;
     usernameAvailable = !!data;
     usernameCheckedValue = value;
@@ -313,9 +326,11 @@ async function checkUsernameGate() {
 
 
 
-  const { data, error } = await db.from('musicians').select('username').eq('id', mid).single();
+  const { data, error } = await db.from('musicians').select('username, naam_tonen').eq('id', mid).single();
   if (error || !data) return false;
-  if (data.username) return false;
+
+
+  if (data.username || data.naam_tonen !== 'gebruikersnaam') return false;
 
 
 
@@ -349,8 +364,8 @@ async function saveUsernameGate() {
   if (!usernameFormatValid(value)) {
     zetUsernameLang('usernameGateInput', 'Alleen letters, cijfers en underscore, 3-20 tekens.'); return;
   }
-  if (usernameGateAge < 16 && value.toLowerCase() === usernameGateFname.toLowerCase()) {
-    zetUsernameLang('usernameGateInput', 'Onder de 16 jaar moet de gebruikersnaam anders zijn dan je voornaam.'); return;
+  if (gebruikersnaamIsVoornaam(value, 'usernameGateInput')) {
+    zetUsernameLang('usernameGateInput', TEKST_NAAM_IS_VOORNAAM + '.'); return;
   }
 
   const available = (usernameCheckedValue === value && usernameAvailable)

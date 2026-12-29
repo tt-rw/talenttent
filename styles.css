@@ -609,7 +609,9 @@
   .panel,
   .panel-ouder {
     display: none;
-    animation: slideIn 0.4s ease;
+
+
+    animation: stapZicht 0.4s ease;
   }
 
   .panel.active,
@@ -746,6 +748,17 @@
   .melding-met-sluit .modal-close { top: 4px; right: 4px; }
 
 
+  .af-rij {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; min-height: 44px; padding: 8px 0;
+    background: none; border: 0;
+    font: inherit; font-size: 15px; line-height: var(--regel-15);
+    color: var(--text); text-align: left; cursor: pointer;
+  }
+  .af-rij:last-child { margin-bottom: -12px; }
+  .af-rij svg { flex-shrink: 0; color: var(--accent); }
+
+
 
 
 
@@ -830,6 +843,8 @@
 
   .toestemming-knoppen { margin-top: 16px; }
 
+  @keyframes stapZicht { from { opacity: 0; } }
+
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(16px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -857,6 +872,10 @@
 
     line-height: var(--regel-12);
   }
+
+
+
+  :is(.panel-sub, .voorkeur-intro):has(+ :is(.field, .field-group), + div:empty + .field-group) { margin-bottom: 24px; }
 
 
 
@@ -997,6 +1016,23 @@
   input.field-error:not([type="checkbox"]):not([type="radio"]):focus,
   select.field-error:focus, textarea.field-error:focus {
     box-shadow: 0 0 0 1px var(--danger);
+  }
+
+
+
+
+
+  input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    caret-color: var(--text);
+    box-shadow: inset 0 0 0 100px var(--field-bg);
+    transition: none;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+    box-shadow: 0 0 0 1px var(--accent), inset 0 0 0 100px var(--field-bg);
+  }
+  input.field-error:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+    box-shadow: 0 0 0 1px var(--danger), inset 0 0 0 100px var(--field-bg);
   }
 
 
@@ -1403,31 +1439,18 @@
     margin: 0 auto;
   }
 
-
-
-
-
-
-
-  .laatste-stap { margin-top: 80px; }
-  .laatste-stap::before {
-    content: '';
-    display: block;
-    margin: 0 -16px 32px;
-    border-top: 4px solid var(--muted);
-  }
-  .laatste-stap .hoofdstuk-kop { margin-top: 0; }
   .akkoord-regel {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 32px;
     font-size: 12px;
     line-height: var(--regel-12);
     color: var(--muted);
     cursor: pointer;
     padding: 0;
   }
+  .setlist-lijst:empty + .akkoord-regel { margin-top: 16px; }
   .akkoord-regel input { margin: 0; flex-shrink: 0; }
 
 
@@ -1885,6 +1908,20 @@
   .avatar-upload-input {
     display: none;
   }
+
+
+  .foto-vraag-knop { width: 100%; }
+
+  .foto-vraag .panel-sub { margin-bottom: 24px; }
+  .foto-vraag .foto-vraag-mail { margin: 8px 0 16px; }
+  .af-lijst { margin: 16px 0 24px; }
+  .af-lijst .af-rij { min-height: 52px; margin-bottom: 0; }
+  .af-lijst:empty { margin: 24px 0 0; }
+  .af-doe { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text); }
+  .panel-sub.setlist-zin { font-weight: 700; color: var(--text); }
+
+  .af-doe circle { fill: var(--merk); }
+  .af-doe path { stroke: var(--merk-tekst); }
 
   .avatar-info { flex: 1; }
   .avatar-info strong { font-size: 12px; line-height: var(--regel-12); display: block; margin-bottom: 8px; }
@@ -3476,6 +3513,8 @@
 
   .my-profile-wrap:has(> .hoes, > div > .hoes) { padding-top: 0; }
 
+  #view-myprofile .my-profile-wrap:has(> :is(#emailBevestigBanner, #bandInvitesBanner, #profielAfBanner) > *) { padding-top: var(--kop-ruimte); }
+
 
 
 
@@ -3516,7 +3555,7 @@
   #bandBezettingScreen,
   #bandMuziekScreen,
   #bandMediaScreen,
-  #step0, #step1, #step2, #step3,
+  #step0, #step1, #step2,
   #ouderStap, #ouderWacht, #ouderWachtwoord {
     margin-bottom: 0;
   }
@@ -3526,19 +3565,19 @@
 
   :is(main, .search-wrap, .my-profile-wrap, .search-filters, #wieBenJeScreen, #watSpeelJeScreen, #jeSetlistScreen, #mediahoekScreen,
       #bandWieScreen, #bandBezettingScreen, #bandMuziekScreen, #bandMediaScreen,
-      #step0, #step1, #step2, #step3, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
+      #step0, #step1, #step2, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
   :is(main, .search-wrap, .my-profile-wrap, .search-filters, #wieBenJeScreen, #watSpeelJeScreen, #jeSetlistScreen, #mediahoekScreen,
       #bandWieScreen, #bandBezettingScreen, #bandMuziekScreen, #bandMediaScreen,
-      #step0, #step1, #step2, #step3, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
+      #step0, #step1, #step2, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
   :is(main, .search-wrap, .my-profile-wrap, .search-filters, #wieBenJeScreen, #watSpeelJeScreen, #jeSetlistScreen, #mediahoekScreen,
       #bandWieScreen, #bandBezettingScreen, #bandMuziekScreen, #bandMediaScreen,
-      #step0, #step1, #step2, #step3, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
+      #step0, #step1, #step2, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
   :is(main, .search-wrap, .my-profile-wrap, .search-filters, #wieBenJeScreen, #watSpeelJeScreen, #jeSetlistScreen, #mediahoekScreen,
       #bandWieScreen, #bandBezettingScreen, #bandMuziekScreen, #bandMediaScreen,
-      #step0, #step1, #step2, #step3, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
+      #step0, #step1, #step2, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])),
   :is(main, .search-wrap, .my-profile-wrap, .search-filters, #wieBenJeScreen, #watSpeelJeScreen, #jeSetlistScreen, #mediahoekScreen,
       #bandWieScreen, #bandBezettingScreen, #bandMuziekScreen, #bandMediaScreen,
-      #step0, #step1, #step2, #step3, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) {
+      #step0, #step1, #step2, #ouderStap, #ouderWacht, #ouderWachtwoord, .profiel-pagina) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) > :nth-last-child(1 of :not(.wizard-action-bar, [hidden], :empty, [style*="display: none"], [style*="display:none"])) {
     margin-bottom: 0;
   }
 
@@ -4517,12 +4556,10 @@
 
 
   #myBandsList { display: flex; flex-direction: column; gap: 16px; }
-
-
-  .band-hoes .hoes, .wiz-hoes .hoes { margin: 0; }
-  .band-hoes .hoes-beeld, .wiz-hoes .hoes-beeld { aspect-ratio: auto; height: 200px; }
-  .band-hoes .hoes-tekst, .wiz-hoes .hoes-tekst { bottom: 14px; }
-  .band-hoes .hoes .profile-meta, .wiz-hoes .hoes .profile-meta { margin: 0; }
+  .band-hoes .hoes, .af-hoes .hoes { margin: 0; }
+  .band-hoes .hoes-beeld, .af-hoes .hoes-beeld { aspect-ratio: auto; height: 200px; }
+  .band-hoes .hoes-tekst, .af-hoes .hoes-tekst { bottom: 14px; }
+  .band-hoes .hoes .profile-meta, .af-hoes .hoes .profile-meta { margin: 0; }
 
 
   .band-hoes .hoes .profiel-knoppen { right: calc(16px - var(--hoes-tekst-rechts, 78px)); margin: 0; transform: translateY(-50%); }

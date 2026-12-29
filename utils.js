@@ -183,6 +183,10 @@ function toastOnderkant() {
   return Math.max(0, Math.round(window.innerHeight - rand)) + 16;
 }
 
+
+
+function toastDuur(msg) { return Math.min(12000, Math.max(3500, String(msg || '').length * 65)); }
+
 function showToast(msg, duration) {
   const el = document.getElementById('appToast');
   if (!el) { console.warn('Toast:', msg); return; }
@@ -194,7 +198,7 @@ function showToast(msg, duration) {
 
   setTimeout(() => el.style.setProperty('--toast-onder', toastOnderkant() + 'px'), 0);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('visible'), duration || 3500);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), duration || toastDuur(msg));
 }
 
 
@@ -280,6 +284,11 @@ function knopBezig(knop, aan) {
   if (aan) knop.setAttribute('aria-busy', 'true');
   else knop.removeAttribute('aria-busy');
 }
+
+function binnenTijd(vraag, ms = 8000) {
+  return Promise.race([vraag, new Promise(klaar => setTimeout(() => klaar(undefined), ms))]);
+}
+
 function slotOm(fn, knopId) {
   let bezig = false;
   const omhuld = async function (...args) {
@@ -353,6 +362,8 @@ function friendlyErrorMessage(err, actie) {
   if (/^Bevestig eerst je e-mailadres/i.test(msg)) return msg;
   if (isBerichtgrens(err)) return msg;
   if (err && err.hint === 'TT-556') return msg;
+
+  if (err && err.hint === 'TT-776') return 'De toestemming van je ouder hoort bij een ander e-mailadres. Mail naar privacy@talenttent.org, dan helpen we je verder.';
   if (err && err.hint === 'TT-625') return msg;
   if (err && /^TT-779/.test(err.hint || '')) return msg;
   if (err && err.hint === 'TT-396') return msg;
@@ -501,6 +512,9 @@ function setFieldError(el, msg) {
   if (!el) return;
   el.classList.add('field-error');
   el.setAttribute('aria-invalid', 'true');
+
+  const goed = el.closest('.field')?.querySelector('.field-uitslag.uitslag-goed');
+  if (goed) { goed.textContent = ''; goed.classList.remove('uitslag-goed'); }
 
   const anker = veldFoutAnker(el);
   let regel = anker.nextElementSibling;
@@ -1256,6 +1270,12 @@ function escHtml(s) {
   ));
 }
 
+
+function opsommingNL(lijst) {
+  if (lijst.length < 2) return lijst.join('');
+  return lijst.slice(0, -1).join(', ') + ' en ' + lijst[lijst.length - 1];
+}
+
 function jsAttr(s) {
   return escHtml(String(s ?? '')
     .replace(/\\/g, '\\\\')
@@ -1772,7 +1792,9 @@ function nummersTekortFouten(lijst = state.songs, veld = 'artistSearch') {
 function setlistTellerTekst(n) {
   const nog = NUMMERS_MIN - n;
   if (nog > 0) return nog === 1 ? 'Voeg nog 1 nummer toe' : `Voeg nog ${nog} nummers toe`;
-  return `${n} nummers`;
+
+
+  return n < 10 ? `${n} nummers. Speel je er meer?` : `${n} nummers`;
 }
 
 
@@ -1900,6 +1922,7 @@ function renderSongs() {
   if (teller) teller.textContent = setlistTellerTekst(state.songs.length);
   list.innerHTML = setlistLijstHTML(state.songs, '', 'removeSong');
   setlistKeuzesKoppelen(state.songs, '', setLevel);
+  if (state.currentStep === 2) saveOnboardingProgress();
 }
 
 function setLevel(i, level) {
@@ -2792,7 +2815,7 @@ function closeMediaSpeler() {
 
 
 function mediaFnNaam(voorvoegsel, naam) {
-  return voorvoegsel ? voorvoegsel + naam.charAt(0).toUpperCase() + naam.slice(1) : naam;
+  return voorvoegsel + naam.charAt(0).toUpperCase() + naam.slice(1);
 }
 
 
@@ -2833,7 +2856,7 @@ const PLUS_TEKEN = '<svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="
 
 function mediaRasterHTML(bestanden, links, voorvoegsel) {
   const fn = n => mediaFnNaam(voorvoegsel, n);
-  const id = voorvoegsel || 'wiz';
+  const id = voorvoegsel;
   const tegels = bestanden.map((m, i) => mediaKaartHTML(m, i, fn))
     .concat(links.map((l, i) => mediaLinkKaartHTML(l, i, fn)));
   tegels.push(`<div class="menu-anchor media-toevoegen-plek">` +
@@ -2906,7 +2929,7 @@ function mediaToevoegenStart(sel, bestanden, links, invoerId, linkErbij) {
     if (!invoer) return;
 
 
-    invoer.accept = (keuze === 'foto' ? 'image' : 'video') + '/' + '*';
+    invoer.accept = MEDIA_MIME_TYPES.filter(s => s.startsWith(keuze === 'foto' ? 'image' : 'video')).join(',');
     invoer.click();
   } else if (keuze === 'link') {
     if (grensBereikt(links.length, GRENZEN.links, `Maximum van ${GRENZEN.links} links bereikt.`)) return;
@@ -3156,6 +3179,7 @@ const HOES_PIJL = r => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 
 
 
+
 function profielHoesHTML(o) {
   const items = profielBannerItems(o.media);
 
@@ -3186,7 +3210,7 @@ function profielHoesHTML(o) {
 
 
   const knop = podium && o.fotoToevoegen
-    ? `<button type="button" class="btn btn-primary hoes-foto-knop" onclick="${o.fotoToevoegen}">Voeg een foto toe</button>` : '';
+    ? `<button type="button" class="btn btn-primary hoes-foto-knop" onclick="${o.fotoToevoegen}">${o.fotoKnop || 'Voeg een foto toe'}</button>` : '';
 
   const vlakken = banner.map((it, i) => {
     const url = it.veilig;

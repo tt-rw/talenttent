@@ -551,7 +551,7 @@ async function pbReagerenOpen() {
           <div class="melding-kop">${escHtml(naam)} ziet graag een video of link</div>
           <div class="melding-tekst">Je kunt ook zonder reageren.</div>
           <div class="knoppen-stapel"><button type="button" class="btn btn-ghost" onclick="pbMediaToevoegen()">Video of link toevoegen</button></div>
-        </div>` : ''}`;
+        </div>` : ''}`.trim();
   } catch (e) {
     logCaught('pbReagerenOpen', e);
     vak.innerHTML = '';

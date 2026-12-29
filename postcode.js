@@ -80,7 +80,26 @@ function enableManualCity(kind) {
     state.citySource = 'manual';
     postcodeManualMode = true;
   }
-  field.focus();
+
+
+
+}
+
+
+
+
+
+
+async function zelfGetyptePlaatsFout(zipId, cityId, listId) {
+  const veld = document.getElementById(cityId);
+  if (veld.readOnly || !/^[1-9][0-9]{3}$/.test(document.getElementById(zipId).value)) return null;
+  const tekst = veld.value.trim();
+  if (!tekst) return [cityId, 'Typ de plaatsnaam'];
+  const naam = await binnenTijd(resolveCityDisplayName(tekst));
+  if (naam === undefined) return [cityId, 'Plaats controleren lukt nu niet. Controleer je verbinding en probeer het nog eens.'];
+  if (!naam) return [cityId, 'Deze plaats herkennen we niet.'];
+  selectCitySuggestion(naam, listId);
+  return null;
 }
 
 function relockCity(kind) {
@@ -143,11 +162,12 @@ function applyResolvedCity(cityName, normalizedZip, statusEl) {
   state.city = cityName;
   state.zip  = normalizedZip;
   postcodeResolved = true;
-  wizHoesBijwerken();
 
 
   statusEl.textContent = '';
   zetUitslag('postcodeStatus', '');
+  ['zip', 'city'].forEach(id => clearFieldError(document.getElementById(id)));
+  bewaarEersteStap();
 }
 
 
@@ -175,6 +195,8 @@ function applyResolvedBandCity(cityName, statusEl) {
   bandPostcodeResolved = true;
   statusEl.textContent = '';
   zetUitslag(BAND_POSTCODE_VELDEN[bandPostcodeDoel].status, '');
+  const velden = BAND_POSTCODE_VELDEN[bandPostcodeDoel];
+  [velden.zip, velden.city].forEach(id => clearFieldError(document.getElementById(id)));
 }
 
 function onBandPostcodeInput(value, doel) {
@@ -437,9 +459,10 @@ async function resolveCityDisplayName(raw) {
   const vraag = resolveCityDisplayNameNu(raw);
   plaatsNaamVragen.set(sleutel, vraag);
   const naam = await vraag;
-  if (naam === null && plaatsNaamVragen.get(sleutel) === vraag) plaatsNaamVragen.delete(sleutel);
+  if (naam == null && plaatsNaamVragen.get(sleutel) === vraag) plaatsNaamVragen.delete(sleutel);
   return naam;
 }
+
 async function resolveCityDisplayNameNu(raw) {
   try {
     if (/^\d{4}$/.test(raw)) {
@@ -447,7 +470,8 @@ async function resolveCityDisplayNameNu(raw) {
         .select('city, alternatieve_schrijfwijzen')
         .eq('postcode', raw)
         .maybeSingle();
-      if (error || !data) return null;
+      if (error) throw error;
+      if (!data) return null;
       return pickDisplayCity(data.city, data.alternatieve_schrijfwijzen);
     }
     const pattern = orValue(likeSafe(raw));
@@ -455,11 +479,12 @@ async function resolveCityDisplayNameNu(raw) {
       .select('city, alternatieve_schrijfwijzen')
       .or(`city.ilike.${pattern},alternatieve_schrijfwijzen.ilike.${pattern}`)
       .limit(1);
-    if (error || !data || !data.length) return null;
+    if (error) throw error;
+    if (!data || !data.length) return null;
     return pickDisplayCity(data[0].city, data[0].alternatieve_schrijfwijzen);
   } catch (e) {
     logCaught('resolveCityDisplayName', e);
-    return null;
+    return undefined;
   }
 }
 
@@ -480,6 +505,10 @@ function onCitySearchInput(value, listId) {
   const ac = document.getElementById(listId);
   const q = (value || '').trim();
   clearTimeout(citySearchTimeout);
+
+
+  const status = q && ac.closest('.postcode-plaats')?.querySelector('.field-status');
+  if (status) status.textContent = '';
   const seq = ++citySearchSeq;
   const leeg = () => { ac.classList.remove('open'); ac.innerHTML = ''; };
 
@@ -549,12 +578,13 @@ function selectCitySuggestion(name, listId) {
   if (listId === 'acCityManualList') {
     document.getElementById('city').value = name;
     state.city = name;
+    state.zip = document.getElementById('zip').value;
     state.citySource = 'manual';
     postcodeResolved = true;
-    wizHoesBijwerken();
     document.getElementById('postcodeStatus').textContent = '';
     zetUitslag('postcodeStatus', '');
     closeAC(listId);
+    if (state.onboarding || state.ouderRoute) bewaarEersteStap();
     return;
   }
   if (listId === 'acBandCityManualList' || listId === 'bwCityAc') {

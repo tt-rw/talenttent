@@ -68,6 +68,55 @@
     window.ttVroegeTik = knop;
   }, true);
 </script>
+<script>
+
+
+
+
+
+
+  window.ttMis = [];
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (window.ttAppKlaar || !t || !t.tagName) return;
+    var u = t.tagName === 'SCRIPT' ? t.src : (t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+    if (u && window.ttMis.indexOf(u) < 0) window.ttMis.push(u);
+  }, true);
+
+
+
+
+  function ttHerstel() {
+    var keer = 0, onthoudt = true;
+    var namen = window.ttMis.map(function (u) { return u.split('/').pop().split('?')[0]; }).join(', ');
+    try { keer = +sessionStorage.getItem('tt_herstel') || 0; } catch (e) { onthoudt = false; }
+    function scherm() {
+      var o = document.getElementById('backendErrorOverlay');
+      window.ttAppKlaar = true;
+      if (/styles\.css/.test(namen)) {
+        o.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0d0d0d;color:#fff;font:16px sans-serif';
+        o.querySelector('button').style.cssText = 'width:100%;min-height:44px;border:0;border-radius:22px;background:#ffb81c;color:#0d0d0d;font:700 16px sans-serif';
+      }
+      o.classList.add('visible');
+      try { if (namen) logAppError('Bestand laadt niet: ' + namen, 'laden'); } catch (e) { }
+    }
+    if (!window.ttMis.length || !onthoudt || keer >= 2) { scherm(); return; }
+    function haal(u) {
+      return Promise.race([
+        fetch(u, { cache: 'reload' }).then(function (r) { if (!r.ok) throw r; return r.arrayBuffer(); }),
+        new Promise(function (_, mis) { setTimeout(mis, 8000); })
+      ]);
+    }
+    (function poging(wacht) {
+      setTimeout(function () {
+        Promise.all(window.ttMis.map(haal)).then(function () {
+          try { sessionStorage.setItem('tt_herstel', keer + 1); sessionStorage.setItem('tt_herstel_wat', namen); } catch (e) { scherm(); return; }
+          location.reload();
+        }, function () { if (wacht.length) poging(wacht); else scherm(); });
+      }, wacht.shift());
+    })([300, 1000, 2500]);
+  }
+</script>
 <title>Drummer gezocht in Delft, Den Haag en Rijswijk — TalentTent</title>
 
 
@@ -138,7 +187,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261227a">
+<link rel="stylesheet" href="styles.css?v=20261229a">
 </head>
 <body class="landing-op-foto">
 
@@ -469,8 +518,7 @@
     <div class="step-dot active" id="dot0"></div>
     <div class="step-dot" id="dot1"></div>
     <div class="step-dot" id="dot2"></div>
-    <div class="step-dot" id="dot3"></div>
-    <span class="step-label" id="stepLabel">Stap 1 van 4</span>
+    <span class="step-label" id="stepLabel">Stap 1 van 3</span>
   </div>
 
 
@@ -480,19 +528,10 @@
 
 
 
-
-
-    <div class="wiz-hoes" id="wizHoes" aria-hidden="true"></div>
-    <h2 class="hoofdstuk-kop">Over jou</h2>
-
     <div class="field-group">
       <div class="field">
         <label>Voornaam <span class="req">*</span></label>
         <input type="text" id="fname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
-      </div>
-      <div class="field">
-        <label>Achternaam</label>
-        <input type="text" id="lname" placeholder="Bijv. de Vries" maxlength="40" autocomplete="family-name">
       </div>
     </div>
 
@@ -505,24 +544,13 @@
       </div>
     </div>
 
-    <div class="field-group">
+
+
+    <div class="field-group" id="gebruikersnaamVeld" style="display:none;">
       <div class="field">
         <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="usernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="username" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck()">
       </div>
-    </div>
-
-
-
-    <div class="field-group" id="naamKeuze">
-    <div class="field">
-      <label>Naam op je profiel</label>
-      <div class="segmented-control" id="naamTonenControl">
-        <div class="segmented-btn" data-mode="echt" onclick="zetNaamTonen('echt')">Echte naam</div>
-        <div class="segmented-btn" data-mode="gebruikersnaam" onclick="zetNaamTonen('gebruikersnaam')">Gebruikersnaam</div>
-      </div>
-      <p class="field-hint" id="naamVoorbeeld"></p>
-    </div>
     </div>
 
 
@@ -543,19 +571,6 @@
       <div id="postcodeStatus" class="field-status"></div>
     </div>
 
-    <div class="field-group">
-      <div class="field">
-
-        <div class="label-rij zoek-label-rij"><label for="bio">Korte bio</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('bio','muzikant')" aria-label="Voorbeelden bij Korte bio">Voorbeelden</button></div>
-        <textarea id="bio" class="bio-vak" rows="3" maxlength="1000" oninput="updateCharCounter('bio','bioTeller',1000)"></textarea>
-        <div id="bioTeller" class="teken-teller" hidden></div>
-      </div>
-    </div>
-
-
-
-
-
 
 
 
@@ -563,8 +578,6 @@
 
 
     <form id="regAuthSection" novalidate onsubmit="event.preventDefault(); nextStep(0);">
-      <h2 class="hoofdstuk-kop">Je inloggegevens</h2>
-
       <div class="field-group" id="regAuthFieldGroup">
         <div class="field">
           <label>E-mailadres <span class="req" id="regEmailReq">*</span></label>
@@ -632,7 +645,7 @@
     <div class="panel-title scherm-titel">Je setlist</div>
 
 
-    <div class="panel-sub">Kies drie nummers en ontdek andere muzikanten.</div>
+    <div class="panel-sub setlist-zin">Voeg hier de nummers toe die je speelt (min. 3).</div>
 
 
 
@@ -659,67 +672,20 @@
     </div>
     <div class="setlist-lijst" id="songsList"></div>
 
+
+
+
+    <label class="akkoord-regel">
+      <input type="checkbox" id="consentCheckbox" onchange="updateSubmitProfileState()">
+      <span>Ik ga akkoord met de
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('terms')">Gebruiksvoorwaarden</button>,
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('privacy')">Privacyverklaring</button> en
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('gedragscode')">Gedragscode</button>.</span>
+    </label>
+
     <div class="wizard-action-bar">
       <div class="wizard-action-bar-inner btn-row">
         <button class="btn btn-ghost" onclick="prevStep(2)">Terug</button>
-        <button class="btn btn-primary" onclick="nextStep(2)">Verder</button>
-      </div>
-    </div>
-  </div>
-
-
-  <div class="panel" id="step3">
-    <div class="panel-title scherm-titel">Je mediahoek</div>
-
-    <h2 class="hoofdstuk-kop">Profielfoto</h2>
-    <div class="field">
-      <div class="avatar-upload-area">
-        <div class="avatar-preview-wrap">
-          <div class="avatar-preview" id="avatarPreview" onclick="avatarTik()"></div>
-          <div class="avatar-edit-btn" onclick="document.getElementById('avatarInput').click()">Wijzig</div>
-          <button type="button" class="avatar-remove-btn" id="avatarRemoveBtn" onclick="askRemoveAvatar()" aria-label="Profielfoto verwijderen">✕</button>
-        </div>
-
-        <div class="avatar-info">
-          <strong><span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span></strong>
-          <p class="kop-met-foto">Tik op je foto om hem te verschuiven.</p>
-        </div>
-      </div>
-      <input type="file" accept="image/*" class="avatar-upload-input" id="avatarInput" autocomplete="off" onchange="handleAvatarUpload(this.files[0]); this.value=''">
-    </div>
-
-    <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
-
-
-
-
-
-
-    <p class="banner-teller" id="wizardBannerTeller"></p>
-    <div class="media-raster" id="mediaGrid"></div>
-    <input type="file" id="mediaInvoer" class="media-invoer" multiple autocomplete="off" onchange="handleFileSelect(this.files); this.value=''">
-
-
-
-
-
-
-
-
-    <div class="laatste-stap">
-      <h2 class="hoofdstuk-kop">De laatste stap</h2>
-      <label class="akkoord-regel">
-        <input type="checkbox" id="consentCheckbox" onchange="updateSubmitProfileState()">
-        <span>Ik ga akkoord met de
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('terms')">Gebruiksvoorwaarden</button>,
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('privacy')">Privacyverklaring</button> en
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('gedragscode')">Gedragscode</button>.</span>
-      </label>
-    </div>
-
-    <div class="wizard-action-bar">
-      <div class="wizard-action-bar-inner btn-row">
-        <button class="btn btn-ghost" onclick="prevStep(3)">Terug</button>
         <button class="btn btn-primary" id="submitProfileBtn" onclick="submitProfile()" disabled>Profiel aanmaken</button>
       </div>
     </div>
@@ -735,7 +701,7 @@
 
   <div class="panel-ouder" id="ouderStap">
     <div class="panel-title scherm-titel">Toestemming</div>
-    <div class="panel-sub">Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.</div>
+    <div class="panel-sub" id="ouderStapUitleg">Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.</div>
 
     <div class="ouder-kaart">
       <p class="ouder-kaart-kop">Dit kun je ze laten lezen:</p>
@@ -754,7 +720,7 @@
       <div class="lokveld" aria-hidden="true"><input type="text" id="ouderLokveld" name="ouderLokveld" tabindex="-1" autocomplete="off"></div>
     </div>
 
-    <p class="ouder-melding">Geen haast. Vul het e-mailadres in wanneer je het gevraagd hebt; je profiel blijft bewaard.</p>
+    <p class="ouder-melding">Weet je het e-mailadres nog niet? Tik op Later en ga verder met je profiel.</p>
 
     <div class="wizard-action-bar">
       <div class="wizard-action-bar-inner btn-row">
@@ -882,7 +848,7 @@
 
     <div class="field-group">
       <div class="field">
-        <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <div class="label-rij"><label>Gebruikersnaam <span class="req" id="wbjUsernameReq">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="wbjUsername" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="onWbjUsernameInput()">
       </div>
     </div>
@@ -978,7 +944,6 @@
 
 
 
-
     <div class="field-group">
       <div class="field">
         <label for="jstArtistSearch">Nummer of artiest <span class="req">*</span></label>
@@ -1023,7 +988,7 @@
           <p class="kop-met-foto">Tik op je foto om hem te verschuiven.</p>
         </div>
       </div>
-      <input type="file" accept="image/*" class="avatar-upload-input" id="mhAvatarInput" autocomplete="off" onchange="mhHandleAvatarUpload(this.files[0]); this.value=''">
+      <input type="file" accept="image/jpeg,image/png,image/webp" class="avatar-upload-input" id="mhAvatarInput" autocomplete="off" onchange="mhHandleAvatarUpload(this.files[0]); this.value=''">
     </div>
 
     <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
@@ -1244,7 +1209,7 @@
           <p class="kop-met-foto">Tik op de foto om hem te verschuiven.</p>
         </div>
       </div>
-      <input type="file" accept="image/*" class="avatar-upload-input" id="bmFotoInput" autocomplete="off" onchange="bmFotoKiezen(this.files[0]); this.value=''">
+      <input type="file" accept="image/jpeg,image/png,image/webp" class="avatar-upload-input" id="bmFotoInput" autocomplete="off" onchange="bmFotoKiezen(this.files[0]); this.value=''">
     </div>
 
     <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
@@ -1666,6 +1631,8 @@
     <div id="emailBevestigBanner"></div>
 
     <div id="bandInvitesBanner"></div>
+
+    <div id="profielAfBanner"></div>
     <div id="myProfileContent" class="profiel-pagina"></div>
   </div>
 </div>
@@ -1812,7 +1779,7 @@
   <div class="search-wrap">
     <div class="search-filters doc-view">
       <div class="panel-title scherm-titel">Privacyverklaring</div>
-      <div class="doc-updated">Laatst bijgewerkt: 6 december 2026</div>
+      <div class="doc-updated">Laatst bijgewerkt: 28 december 2026</div>
 
       <h2>1. Wie zijn wij</h2>
       <p>TalentTent (talenttent.org) is een platform dat muzikanten met elkaar in contact brengt voor jams, repetities en optredens. TalentTent wordt beheerd door Ronald, als privépersoon.</p>
@@ -1833,13 +1800,14 @@
         <li>Wanneer je voor het laatst actief was in de app</li>
         <li>Blokkeringen en meldingen die je zelf doet</li>
         <li>Technische foutmeldingen, zodat we fouten in de app kunnen herstellen</li>
+        <li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>
         <li>Als je meldingen op je toestel aanzet: de gegevens die nodig zijn om die melding naar je toestel te sturen</li>
         <li>Je soort toestel, of je de app vanaf je beginscherm opent en of je meldingen toestaat. Zo zien we of meldingen aankomen.</li>
       </ul>
       <p>Ben je jonger dan 16 jaar? Dan bewaren we ook je voornaam en het e-mailadres van je ouder of verzorger, om hem of haar om toestemming te vragen. Die mail bevat een persoonlijke link. De link is 14 dagen geldig en werkt één keer.</p>
       <p>Als je een band aanmaakt, verzamelen we vergelijkbare gegevens over die band.</p>
       <p>Stuur je ons een bericht via Contact, dan komen je bericht en, als je dat invult, je e&#8209;mailadres als mail bij ons binnen. We gebruiken ze alleen om je te antwoorden en halen ze na 30 dagen uit de app.</p>
-      <p>We plaatsen zelf geen cookies en volgen je niet. De app bewaart alleen technisch noodzakelijke gegevens in je browser (bijvoorbeeld of je een lijst- of kaartweergave wilt, of je voortgang bij het aanmelden). Die blijven op je eigen apparaat en worden niet naar ons verstuurd. Gebruik je een onderdeel dat van een andere partij komt, dan maakt je browser contact met die partij en ziet die partij je IP-adres. Zie hoofdstuk 7.</p>
+      <p>We plaatsen zelf geen cookies en volgen je niet. De app bewaart alleen technisch noodzakelijke gegevens in je browser (bijvoorbeeld of je een lijst- of kaartweergave wilt, of je voortgang bij het aanmelden). Die blijven op je eigen apparaat. Gebruik je een onderdeel dat van een andere partij komt, dan maakt je browser contact met die partij en ziet die partij je IP-adres. Zie hoofdstuk 7.</p>
 
       <h2>3. Waarom we deze gegevens gebruiken</h2>
       <p>We gebruiken je gegevens om je een profiel te geven dat andere muzikanten kunnen vinden, om muzikanten en bands die bij elkaar passen te kunnen tonen in de zoekfunctie, om berichten tussen gebruikers mogelijk te maken, en om je account veilig te houden en misbruik tegen te gaan.</p>
@@ -1861,8 +1829,8 @@
         <li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>
         <li>Je postcode wordt nooit aan andere gebruikers getoond. Je achternaam staat alleen op je profiel als je zelf kiest voor je echte naam.</li>
         <li>Berichten die je stuurt, zijn alleen zichtbaar voor jou en de ontvanger.</li>
-        <li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>
-        <li>Ben je jonger dan 16 jaar? Dan kan iemand van 19 of ouder je pas een bericht sturen nadat jij die persoon eerst een bericht stuurde. Met alle anderen kun je vrij berichten.</li>
+        <li>Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet. Je reactie ziet alleen wie de oproep plaatste.</li>
+        <li>Ben je jonger dan 16 jaar? Dan kan iemand van 19 of ouder je pas een bericht sturen of uitnodigen voor een band nadat jij die persoon eerst een bericht stuurde. Met alle anderen kun je vrij berichten.</li>
         <li>Een melding die je doet, gaat alleen naar ons (<button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>). Wie je meldt, ziet niet dat jij het was.</li>
       </ul>
 
@@ -2214,6 +2182,22 @@
 
 
 
+
+<div class="modal-overlay venster-scherm" id="fotoVraagModal" data-close="fotoVraagSluiten">
+  <div class="modal-box foto-vraag">
+    <h2 class="scherm-titel">Maak je profiel af</h2>
+    <h2 class="hoofdstuk-kop" id="fotoVraagKop"></h2>
+    <p class="panel-sub">Laat muzikanten in je buurt zien wie je bent.</p>
+    <div class="af-hoes" id="fotoVraagHoes"></div>
+    <div class="af-lijst" id="fotoVraagRijen"></div>
+    <input type="file" accept="image/jpeg,image/png,image/webp" class="avatar-upload-input" id="fotoVraagInvoer" autocomplete="off" onchange="fotoVraagKies(this.files[0]); this.value=''">
+    <p class="panel-sub foto-vraag-mail" id="fotoVraagMail" hidden>Klik ook op de knop in onze mail. Dan staat je profiel online.</p>
+    <button type="button" class="btn btn-ghost foto-vraag-knop" onclick="fotoVraagSluiten()">Naar mijn profiel</button>
+  </div>
+</div>
+
+
+
 <div class="modal-overlay" id="mediaLightbox" data-close="closeMediaLightbox" onclick="if(event.target===this)closeMediaLightbox()">
   <div class="modal-box" style="padding:12px;display:flex;align-items:center;justify-content:center;">
     <button class="modal-close" onclick="closeMediaLightbox()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -2512,12 +2496,13 @@
 
 
 
+
 <div class="backend-error-overlay" id="backendErrorOverlay">
   <div class="backend-error-box">
     <div class="backend-error-title">De app kan nu niet starten</div>
     <p>Een onderdeel van TalentTent is niet geladen. Daardoor werkt inloggen en zoeken op dit moment niet.</p>
     <p class="sub">Dit komt meestal door een tijdelijke storing of door je internetverbinding. Probeer het opnieuw. Blijft de melding staan? Mail dan naar contact@talenttent.org.</p>
-    <button type="button" class="btn btn-primary" onclick="location.reload()">Opnieuw proberen</button>
+    <button type="button" class="btn btn-primary" onclick="try { sessionStorage.removeItem('tt_herstel') } catch (e) {} location.reload()">Opnieuw proberen</button>
   </div>
 </div>
 
@@ -2537,20 +2522,20 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261227c" as="script">
-<link rel="preload" href="utils.js?v=20261227b" as="script">
+<link rel="preload" href="core.js?v=20261228f" as="script">
+<link rel="preload" href="utils.js?v=20261229a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261227a" as="script">
-<link rel="preload" href="auth.js?v=20261227a" as="script">
-<link rel="preload" href="postcode.js?v=20261222a" as="script">
-<link rel="preload" href="wizard.js?v=20261227b" as="script">
-<link rel="preload" href="ouder.js?v=20261226a" as="script">
+<link rel="preload" href="auth.js?v=20261228f" as="script">
+<link rel="preload" href="postcode.js?v=20261229a" as="script">
+<link rel="preload" href="wizard.js?v=20261229a" as="script">
+<link rel="preload" href="ouder.js?v=20261229a" as="script">
 <link rel="preload" href="search.js?v=20261225a" as="script">
-<link rel="preload" href="musicians.js?v=20261227b" as="script">
-<link rel="preload" href="bands.js?v=20261227b" as="script">
+<link rel="preload" href="musicians.js?v=20261229a" as="script">
+<link rel="preload" href="bands.js?v=20261228a" as="script">
 <link rel="preload" href="messages.js?v=20261227a" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
-<link rel="preload" href="prikbord.js?v=20261227a" as="script">
+<link rel="preload" href="prikbord.js?v=20261228e" as="script">
 <script src="supabase.js?v=2.118.0"></script>
 <script>
 
@@ -2563,25 +2548,20 @@
 
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
-<script>
-  if (window.ttBackendMissing) {
-    document.getElementById('backendErrorOverlay').classList.add('visible');
-  }
-</script>
-<script src="core.js?v=20261227c"></script>
-<script src="utils.js?v=20261227b"></script>
+<script src="core.js?v=20261228f"></script>
+<script src="utils.js?v=20261229a"></script>
 <script src="veiligheid.js?v=20261227a"></script>
-<script src="auth.js?v=20261227a"></script>
-<script src="postcode.js?v=20261222a"></script>
-<script src="wizard.js?v=20261227b"></script>
-<script src="ouder.js?v=20261226a"></script>
+<script src="auth.js?v=20261228f"></script>
+<script src="postcode.js?v=20261229a"></script>
+<script src="wizard.js?v=20261229a"></script>
+<script src="ouder.js?v=20261229a"></script>
 <script src="search.js?v=20261225a"></script>
-<script src="musicians.js?v=20261227b"></script>
-<script src="bands.js?v=20261227b"></script>
+<script src="musicians.js?v=20261229a"></script>
+<script src="bands.js?v=20261228a"></script>
 <script src="messages.js?v=20261227a"></script>
 <script src="push.js?v=20261227a"></script>
 <script src="modals-shared.js?v=20261116a"></script>
-<script src="prikbord.js?v=20261227a"></script>
+<script src="prikbord.js?v=20261228e"></script>
 <script>
 
 
@@ -2590,9 +2570,9 @@
 
 
 
-
-window.ttAppKlaar = true;
-if (!window.ttBackendMissing) {
+if (window.ttMis.length || window.ttBackendMissing) ttHerstel();
+else {
+  window.ttAppKlaar = true;
   init();
   initSearchFilters();
   Promise.resolve(appInit()).then(() => {
@@ -2602,10 +2582,10 @@ if (!window.ttBackendMissing) {
     window.ttVroegeTik = null;
     if (knop && knop.isConnected && knop.getClientRects().length) knop.click();
   });
+
+  landingBijwerken();
+  ttHerstelMelden();
 }
-
-
-landingBijwerken();
 </script>
 </body>
 </html>

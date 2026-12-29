@@ -24,6 +24,9 @@ const OUDER_MAX_VERSTUURD    = 3;
 const OUDER_POGINGEN_KEY     = 'tt_ouder_pogingen_v1';
 const OUDER_PAUZE_MS         = 60 * 60 * 1000;
 
+const OUDER_TEKST_UITLEG      = 'Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.';
+const OUDER_TEKST_ANDER_EMAIL = 'Je hebt je e-mailadres veranderd. Vraag je ouder of verzorger opnieuw om toestemming. Alleen de nieuwste mail telt.';
+
 let ouderStandTimer = null;
 
 
@@ -57,6 +60,8 @@ function ouderLeeftijdsregel() {
   const nodig = ouderToestemmingNodig(ouderLeeftijdUitVeld());
   regel.style.display = nodig ? '' : 'none';
 
+  document.getElementById('gebruikersnaamVeld').style.display = nodig ? '' : 'none';
+
 
 
 
@@ -75,8 +80,18 @@ function ouderAanvraagLezen() {
 }
 
 function ouderAanvraagBewaren(gegevens) {
+  if (aanmeldingGewist) return;
   try { localStorage.setItem(OUDER_OPSLAG_KEY, JSON.stringify(gegevens)); }
   catch (e) { console.error('Kon de aanvraag niet bewaren:', e); }
+}
+
+
+
+
+
+function ouderAanvraagKlopt(aanvraag) {
+  if (currentUser || !aanvraag.kindEmail) return true;
+  return aanvraag.kindEmail.toLowerCase() === (state.regEmail || '').toLowerCase();
 }
 
 function ouderAanvraagWissen() {
@@ -125,6 +140,12 @@ function ouderStapTonen() {
   const veld = document.getElementById('ouderEmail');
   const bewaard = ouderAanvraagLezen();
   if (veld && bewaard?.ouderEmail) veld.value = bewaard.ouderEmail;
+  const uitleg = document.getElementById('ouderStapUitleg');
+  const anderEmail = !!bewaard && !ouderAanvraagKlopt(bewaard);
+  if (uitleg) uitleg.textContent = anderEmail ? OUDER_TEKST_ANDER_EMAIL : OUDER_TEKST_UITLEG;
+
+  const later = document.querySelector('#ouderStap .ouder-melding');
+  if (later) later.style.display = anderEmail ? 'none' : '';
   ouderStopLinkZetten();
   ouderPaneelTonen('ouderStap');
 }
@@ -186,6 +207,7 @@ async function ouderVerzoekVersturen() {
     const mailGelukt = gegevens.mail_verstuurd !== false;
     ouderAanvraagBewaren({
       aanvraagId:      gegevens.aanvraag_id,
+      kindEmail:       state.regEmail,
       ouderEmail:      adres,
       stand:           'open',
       vervaltOp:       gegevens.vervalt_op,
@@ -371,6 +393,7 @@ function ouderStoppenEnWissen() {
     tekst,
     () => {
       clearInterval(ouderStandTimer);
+      aanmeldingGewist = true;
       ouderAanvraagWissen();
       clearOnboardingProgress();
       ouderPaneelSluiten();

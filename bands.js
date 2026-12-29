@@ -32,8 +32,8 @@ async function loadBandInvites(musicianId) {
       } catch (e) { logCaught('loadBandInvites/expire', e); }
     })();
     const [{ data, error }] = await Promise.all([db.from('band_members')
-      .select('band_id, bands(name, city)')
-      .eq('musician_id', musicianId).eq('status', 'aangevraagd'), verval]);
+      .select('band_id, bands(name, city, founder_id)')
+      .eq('musician_id', musicianId).eq('status', 'aangevraagd'), verval, laadBlokkadesIndienNodig()]);
 
 
 
@@ -41,9 +41,12 @@ async function loadBandInvites(musicianId) {
     const verzoeken = await founderOffersVoorMij(musicianId);
     if (!verzoeken) return;
     if (volgnr !== bandInvitesVolgnr || el.dataset.mid !== String(musicianId)) return;
-    if (!(data && data.length) && !verzoeken.length) { el.innerHTML = ''; return; }
 
-    el.innerHTML = (data || []).map(inv => {
+
+    const uitnodigingen = (data || []).filter(inv => !isGeblokkeerd(inv.bands?.founder_id));
+    if (!uitnodigingen.length && !verzoeken.length) { el.innerHTML = ''; return; }
+
+    el.innerHTML = uitnodigingen.map(inv => {
       const naam = inv.bands?.name || 'Een band';
       const plaats = inv.bands?.city || '';
       return `
@@ -495,6 +498,7 @@ async function addBandMember(band, musicianId, note, rollen) {
     if (bewerkBandId === band.id) bbLaadLeden();
     return true;
   } catch (e) {
+    if (e && e.hint === 'TT-789') { showToast('Deze muzikant is niet beschikbaar.'); return false; }
     logCaught('addBandMember', e);
     showToast(friendlyErrorMessage(e, 'het lid uitnodigen'));
     return false;
@@ -600,6 +604,7 @@ async function saveBand() {
 async function saveBandRun() {
   const name = document.getElementById('bandName').value.trim();
   const zip  = document.getElementById('bandZip').value.trim();
+  const plaatsFout = await zelfGetyptePlaatsFout('bandZip', 'bandCity', 'acBandCityManualList');
   const city = document.getElementById('bandCity').value.trim();
 
 
@@ -611,7 +616,9 @@ async function saveBandRun() {
   const fouten = [];
   if (!name) fouten.push(['bandName', 'Vul een bandnaam in']);
   else if (naamLijktOpBeheer(name, 'band')) fouten.push(['bandName', TEKST_NAAM_KAN_NIET]);
-  if (!zip || !bandPostcodeResolved || !city) {
+  if (plaatsFout) {
+    fouten.push(plaatsFout);
+  } else if (!/^[1-9][0-9]{3}$/.test(zip) || !bandPostcodeResolved || !city) {
     fouten.push(['bandZip', 'Vul een geldige postcode in. De plaats wordt dan automatisch ingevuld']);
   }
   if (!bandState.genres.length) fouten.push(['bandGenreField', 'Kies minimaal één genre']);
@@ -1264,12 +1271,6 @@ function bandVoortgang(b) {
 }
 
 
-function opsommingNL(lijst) {
-  if (lijst.length < 2) return lijst.join('');
-  return lijst.slice(0, -1).join(', ') + ' en ' + lijst[lijst.length - 1];
-}
-
-
 
 
 
@@ -1765,11 +1766,14 @@ async function saveBandWie() {
 
   const naam = waardeVan('bwNaam');
   const zip = waardeVan('bwZip');
+  const plaatsFout = await zelfGetyptePlaatsFout('bwZip', 'bwCity', 'bwCityAc');
   const city = waardeVan('bwCity');
   const fouten = [];
   if (!naam) fouten.push(['bwNaam', 'Vul een bandnaam in']);
   else if (naamLijktOpBeheer(naam, 'band')) fouten.push(['bwNaam', TEKST_NAAM_KAN_NIET]);
-  if (!zip || !bandPostcodeResolved || !city) {
+  if (plaatsFout) {
+    fouten.push(plaatsFout);
+  } else if (!/^[1-9][0-9]{3}$/.test(zip) || !bandPostcodeResolved || !city) {
     fouten.push(['bwZip', 'Vul een geldige postcode in. De plaats wordt dan automatisch ingevuld']);
   }
   const bioFout = bioVoorbeeldFout('bwBio', 'band');
@@ -2698,12 +2702,19 @@ async function rolUitnodigKnopPlaatsen(musicianId, naam) {
 
 
 
-  const [leden, wil] = await Promise.all([
+
+
+
+
+  const [leden, wil, mag] = await Promise.all([
     db.from('band_members').select('status').eq('band_id', band.id).eq('musician_id', musicianId),
-    db.from('musicians').select('stand').eq('id', musicianId).maybeSingle()
+    db.from('musicians').select('stand').eq('id', musicianId).maybeSingle(),
+    db.rpc('tt_mag_bericht', { p_ander: musicianId })
   ]);
   if (leden.error) { logCaught('rolUitnodigKnopPlaatsen', leden.error); return; }
   if (wil.error) { logCaught('rolUitnodigKnopPlaatsen', wil.error); return; }
+  if (mag.error) logCaught('rolUitnodigKnopPlaatsen', mag.error);
+  if (mag.data === false) return;
   if (zoekRolBand !== band || (leden.data || []).length || (wil.data && wil.data.stand && wil.data.stand !== 'actief')) return;
   if (voet.querySelector('.rol-uitnodig-knop')) return;
   voet.insertAdjacentHTML('afterbegin',

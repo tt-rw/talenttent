@@ -3321,15 +3321,15 @@ def blok_browser():
               and leeftijd["zestien"]["ww"] and leeftijd["twintig"]["ww"],
               json.dumps(leeftijd))
 
-        # De koppeling in goTo() loopt op volgorde over `.panel`. Een vijfde
+        # De koppeling in goTo() loopt op volgorde over `.panel`. Een vierde
         # `.panel` zou elke wizardstap één plek opschuiven. TT-543 (06-11-2026,
-        # besluit Ronald): vier stappen, "Wat wil je nu?" is weg.
+        # besluit Ronald): "Wat wil je nu?" is weg; TT-801: drie stappen.
         panelen = page.evaluate("""() => ({
           panel: [...document.querySelectorAll('.panel')].map(p => p.id),
           ouder: [...document.querySelectorAll('.panel-ouder')].map(p => p.id)
         })""")
-        check("er zijn precies vier .panel-elementen, de vier wizardstappen (TT-543)",
-              panelen["panel"] == ["step0", "step1", "step2", "step3"],
+        check("er zijn precies drie .panel-elementen, de drie wizardstappen (TT-543, TT-801)",
+              panelen["panel"] == ["step0", "step1", "step2"],
               json.dumps(panelen))
         check("de drie ouder-schermen dragen panel-ouder",
               panelen["ouder"] == ["ouderStap", "ouderWacht", "ouderWachtwoord"],
@@ -3761,12 +3761,12 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         page.evaluate("showView('register')"); page.wait_for_timeout(50)
         page.evaluate("goTo(1)")
         label = page.evaluate("document.getElementById('stepLabel').textContent")
-        check("de wizard toont 'Stap 2 van 4' (TT-250, TT-543)", label == "Stap 2 van 4", label)
+        check("de wizard toont 'Stap 2 van 3' (TT-250, TT-801)", label == "Stap 2 van 3", label)
         doorzicht = page.evaluate("getComputedStyle(document.querySelector('.step-dot.done')).opacity")
         check("een afgeronde stap is vol goud", doorzicht == "1", doorzicht)
         page.evaluate("goTo(0)")
-        check("en begint op 'Stap 1 van 4'",
-              page.evaluate("document.getElementById('stepLabel').textContent") == "Stap 1 van 4", "")
+        check("en begint op 'Stap 1 van 3'",
+              page.evaluate("document.getElementById('stepLabel').textContent") == "Stap 1 van 3", "")
 
         check("geen paginafouten in blok 30", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
@@ -3865,8 +3865,8 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         check("K6: geen bio-voorzet en geen gestippelde uitnodiging meer, ook niet in de stijl (dode code weg, B2-10)",
               stip == ["undefined", 0, False], json.dumps(stip))
 
-        wb = page.evaluate("""() => { const v = document.getElementById('bio'); return [v.placeholder, [...v.closest('.field').querySelectorAll('button')].map(b => b.textContent)]; }""")
-        check("TT-696: de bio in de wizard heeft geen grijze voorbeeldtekst maar de knop Voorbeelden, zoals de tegels (besluit Ronald 24-11-2026, sessie 205: \"ja, de grijze tekst vervalt. dit wil ik ook bij de bio doen.\")",
+        wb = page.evaluate("""() => { const v = document.getElementById('wbjBio'); return [v.placeholder, [...v.closest('.field').querySelectorAll('button')].map(b => b.textContent)]; }""")
+        check("TT-696: de bio in Wie ben je (TT-801: niet meer in de wizard) heeft geen grijze voorbeeldtekst maar de knop Voorbeelden, zoals de tegels (besluit Ronald 24-11-2026, sessie 205: \"ja, de grijze tekst vervalt. dit wil ik ook bij de bio doen.\")",
               wb == ["", ["Voorbeelden"]], json.dumps(wb))
 
         # K7/K8/K12 — vier keuzesoorten, één stand voor gekozen en niet-gekozen
@@ -4967,6 +4967,7 @@ window.TT_STUB.fnAntwoord = {};
           const maak = db.from.bind(db);
           db.from = (t) => { const q = maak(t); if (t === 'musicians') { const u = q.update.bind(q);
             q.update = (v) => { if (v && v.profile_complete === true) { v = Object.assign({}, v, { profile_complete: false, wacht_op_bevestiging: true }); } return u(v); }; } return q; };
+          Object.assign(state, { fname: 'Sanne', instruments: ['Drums'], genres: ['Rock'] }); state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
           state.onboarding = true; pendingMessageRecipient = { id: 'm2', displayName: 'Dylan' };
           document.getElementById('consentCheckbox').checked = true;
           await submitProfile();
@@ -5023,6 +5024,7 @@ window.TT_STUB.fnAntwoord = {};
         c, pg, f = bevestig_pagina("", INGELOGD + ONAF)
         uit = pg.evaluate("""async () => {
           localStorage.setItem('tt_onboarding_v1', JSON.stringify({ userId: 'u1', step: 3 }));
+          state.fname = 'Sanne'; state.instruments = ['Drums']; state.genres = ['Rock']; state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
           state.onboarding = true;
           document.getElementById('consentCheckbox').checked = true;
           await submitProfile();
@@ -5187,15 +5189,14 @@ window.TT_STUB.fnAntwoord = {};
         uit = pg.evaluate("""async () => {
           showView('register');
           const zet = (id, w) => { document.getElementById(id).value = w; };
-          zet('fname', 'Uke'); zet('lname', 'Proef'); zet('birth_date', '01-01-2000');
-          zet('zip', '2497AB'); zet('city', 'Den Haag'); zet('bio', 'Ik speel ukelele.');
+          zet('fname', 'Uke'); zet('birth_date', '01-01-2000');
+          zet('zip', '2497AB'); zet('city', 'Den Haag');
           zet('username', 'uke'); zet('regEmail', 'uke@proton.me'); zet('regPassword', 'geheim123');
           zet('artistSearch', 'Queen Bohemian');
           document.getElementById('consentCheckbox').checked = true;
           Object.assign(state, { fname: 'Uke', regEmail: 'uke@proton.me', regPassword: 'geheim123',
-            instruments: ['Ukelele'], genres: ['Pop'], naamTonen: 'gebruikersnaam',
-            songs: [{ title: 'Bohemian Rhapsody', artist: 'Queen', level: 2 }],
-            mediaLinks: [{ url: 'https://youtu.be/x' }] });
+            instruments: ['Ukelele'], genres: ['Pop'],
+            songs: [{ title: 'Bohemian Rhapsody', artist: 'Queen', level: 2 }] });
           populateWizardFieldsFromState();
           setFieldError(document.getElementById('zip'), 'Proef');
           goTo(2);
@@ -5209,8 +5210,8 @@ window.TT_STUB.fnAntwoord = {};
           const panelen = [...v.querySelectorAll('.panel')];
           return {
             gevuld,
-            stateGevuld: ['fname', 'regEmail', 'regPassword'].filter(k => state[k]).concat(state.naamTonen === 'echt' ? [] : ['naamTonen']),
-            lijsten: ['instruments', 'genres', 'songs', 'mediaLinks', 'mediaFiles'].filter(k => state[k].length),
+            stateGevuld: ['fname', 'regEmail', 'regPassword'].filter(k => state[k]),
+            lijsten: ['instruments', 'genres', 'songs'].filter(k => state[k].length),
             stap: panelen.findIndex(p => p.classList.contains('active')),
             veldfouten: v.querySelectorAll('.field-error').length,
             songs: document.getElementById('songsList').children.length,
@@ -5983,14 +5984,14 @@ window.TT_STUB.fnAntwoord = {};
         # de foto; de tekst in Wijzig wordt zwart. Besluiten Ronald: op alle drie de
         # plekken, en het kruisje vraagt eerst.
         # TT-385 fase 4: de bandfoto staat niet meer in Band aanmaken, maar in de tegel Onze media.
-        PLEKKEN50 = [("avatarRemoveBtn", "avatarPreview"), ("mhAvatarRemoveBtn", "mhAvatarPreview"),
+        PLEKKEN50 = [("mhAvatarRemoveBtn", "mhAvatarPreview"),
                      ("bmFotoRemoveBtn", "bmFotoPreview")]
         bouw50 = page.evaluate("""(plekken) => plekken.map(([id, voorbeeld]) => {
           const b = document.getElementById(id); if (!b) return 'ontbreekt';
           const wrap = b.closest('.avatar-preview-wrap');
           return [b.tagName, b.textContent.trim(), b.className, !!wrap && wrap.contains(document.getElementById(voorbeeld)),
                   b.getAttribute('aria-label') || '', b.getAttribute('type')]; })""", PLEKKEN50)
-        check("op alle drie de plekken is Foto verwijderen een kruisje bij de foto, geen knop met tekst",
+        check("op beide plekken is Foto verwijderen een kruisje bij de foto, geen knop met tekst",
               all(x != 'ontbreekt' and x[0] == "BUTTON" and x[1] == "✕" and x[2] == "avatar-remove-btn" and x[3]
                   and x[4].endswith("verwijderen") and x[5] == "button" for x in bouw50), json.dumps(bouw50))
         check("er staat nergens meer een knop met de tekst Foto verwijderen",
@@ -6000,14 +6001,13 @@ window.TT_STUB.fnAntwoord = {};
                         document.getElementById('appRoot').appendChild(d); return d.firstChild; })();
           const w = e => { const c = getComputedStyle(e), a = getComputedStyle(e, '::after');
             return [c.backgroundColor, c.color, c.width, c.height, c.borderRadius, c.fontSize, a.top, a.left]; };
-          const r = [w(b), w(t)]; if (!t.closest('#mhMediaGrid, #mediaGrid')) t.parentElement.remove(); return r; }""")
+          const r = [w(b), w(t)]; if (!t.closest('#mhMediaGrid')) t.parentElement.remove(); return r; }""")
         check("het kruisje ziet er precies zo uit als het kruisje op een mediategel, met een tikvlak van 44px",
               stijl50[0] == stijl50[1] and stijl50[0][2] == "22px" and stijl50[0][6] == "-11px", json.dumps(stijl50))
-        page.evaluate("showView('register')"); page.wait_for_timeout(300)
-        page.evaluate("goTo(3)"); page.wait_for_timeout(450)
-        plek50 = page.evaluate("""() => { const b = document.getElementById('avatarRemoveBtn'); b.classList.add('visible');
-          const k = b.getBoundingClientRect(), f = document.getElementById('avatarPreview').getBoundingClientRect(),
-                w = document.querySelector('#step3 .avatar-edit-btn').getBoundingClientRect();
+        page.evaluate("() => { currentUser = { id: 'u1', email: 'test@talenttent.org' }; myMusicianId = 'm1'; showView('profieltegels'); openTegelScreen('mediahoek'); }"); page.wait_for_timeout(800)
+        plek50 = page.evaluate("""() => { const b = document.getElementById('mhAvatarRemoveBtn'); b.classList.add('visible');
+          const k = b.getBoundingClientRect(), f = document.getElementById('mhAvatarPreview').getBoundingClientRect(),
+                w = document.querySelector('#mediahoekScreen .avatar-edit-btn').getBoundingClientRect();
           const raak = document.elementFromPoint(k.left + k.width / 2, k.top - 9) === b;
           b.classList.remove('visible'); const weg = getComputedStyle(b).display;
           return { rechts: Math.round(f.right - k.right), boven: Math.round(k.top - f.top), raak,
@@ -6020,9 +6020,9 @@ window.TT_STUB.fnAntwoord = {};
             const c = getComputedStyle(e); return [c.color, c.backgroundColor]; });
           const donker = m(); document.documentElement.dataset.theme = 'licht'; const licht = m();
           delete document.documentElement.dataset.theme; return { donker, licht }; }""")
-        # TT-385 fase 4: drie plekken — registratie, mediahoek en de tegel Wie zijn we van een band.
-        check("Wijzig: zwarte tekst op geel, op alle drie de plekken (donker thema)",
-              len(wijzig50["donker"]) == 3 and all(x == ["rgb(0, 0, 0)", "rgb(255, 184, 28)"] for x in wijzig50["donker"]), json.dumps(wijzig50))
+        # TT-385 fase 4: drie plekken — mediahoek en Onze media (TT-801: de registratie heeft geen foto meer).
+        check("Wijzig: zwarte tekst op geel, op beide plekken (donker thema)",
+              len(wijzig50["donker"]) == 2 and all(x == ["rgb(0, 0, 0)", "rgb(255, 184, 28)"] for x in wijzig50["donker"]), json.dumps(wijzig50))
         check("Wijzig in het lichte thema: de donkere merktekst op hetzelfde geel",
               all(x == ["rgb(30, 30, 30)", "rgb(255, 184, 28)"] for x in wijzig50["licht"]), json.dumps(wijzig50))
         vraag50 = page.evaluate("""async () => {
@@ -6036,16 +6036,13 @@ window.TT_STUB.fnAntwoord = {};
             ja.click(); await new Promise(r => setTimeout(r, 50));
             uit.push({ voor, open, msg, rood, nogErVoorJa, naJa: zichtbaar(), knopWeg: !document.getElementById(id).classList.contains('visible') });
           };
-          await ronde(() => { state.avatarUrl = 'https://x.test/a.jpg'; const p = document.getElementById('avatarPreview');
-                              p.innerHTML = '<img src="https://x.test/a.jpg">'; document.getElementById('avatarRemoveBtn').classList.add('visible'); },
-                      askRemoveAvatar, () => !!state.avatarUrl, 'avatarRemoveBtn');
           await ronde(() => { mhAvatarUrl = 'https://x.test/b.jpg'; mhRenderAvatar(); }, mhAskRemoveAvatar, () => !!mhAvatarUrl, 'mhAvatarRemoveBtn');
           await ronde(() => { bmFotoUrl = 'https://x.test/c.jpg'; bmRenderFoto(); }, bmVraagFotoWeg,
                       () => !!bmFotoUrl, 'bmFotoRemoveBtn');
           return uit; }""")
-        check("het kruisje vraagt eerst, zonder rood (rood is alleen voor het account); pas na Ja is de foto weg (registratie, mediahoek, band)",
-              len(vraag50) == 3 and all(x["voor"] and x["open"] and not x["rood"] and x["nogErVoorJa"] and not x["naJa"] and x["knopWeg"] for x in vraag50)
-              and [x["msg"] for x in vraag50] == ["Profielfoto verwijderen?", "Profielfoto verwijderen?", "Bandfoto verwijderen?"],
+        check("het kruisje vraagt eerst, zonder rood (rood is alleen voor het account); pas na Ja is de foto weg (mediahoek, band)",
+              len(vraag50) == 2 and all(x["voor"] and x["open"] and not x["rood"] and x["nogErVoorJa"] and not x["naJa"] and x["knopWeg"] for x in vraag50)
+              and [x["msg"] for x in vraag50] == ["Profielfoto verwijderen?", "Bandfoto verwijderen?"],
               json.dumps(vraag50))
         css50 = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
         check("geen dode regels meer voor de oude knop (btn-cancel-armed en hover op .avatar-remove-btn)",
@@ -7470,7 +7467,7 @@ window.TT_STUB.fnAntwoord = {};
               d64["boven"] == {"onderOpen": True, "bovenOpen": False} and d64["daarna"]["onderOpen"] is False, json.dumps(d64))
         check("TT-408 C: het verplichte gebruikersnaamscherm sluit niet met de terugknop", d64["verplicht"], json.dumps(d64))
         check("TT-408 A: geen grote Terug-knop meer buiten de wizardstappen", d64["terugOverig"] == [], json.dumps(d64))
-        check("TT-408: de wizard houdt zijn vier Terug-knoppen, één per stap (TT-543: 4 stappen)", d64["wizardStappen"] == 4, json.dumps(d64))
+        check("TT-408: de wizard houdt zijn drie Terug-knoppen, één per stap (TT-801: 3 stappen)", d64["wizardStappen"] == 3, json.dumps(d64))
         check("TT-408: in een keuzevraag heet de knop Annuleren", d64["keuzeknoppen"] == ["Annuleren"], json.dumps(d64))
         # TT-408 stap 3 (06-10-2026, besluit Ronald: "alle velden waar het kruisje
         # overbodig is kan je het kruisje weghalen"): het kruisje blijft alleen
@@ -8412,7 +8409,7 @@ window.TT_STUB.fnAntwoord = {};
           const el = $('mhBannerTeller'); el.innerHTML = bannerTellerHTML(3);
           const cs = getComputedStyle(el), r = el.getBoundingClientRect();
           u.banner = { fs: cs.fontSize, regels: Math.round(r.height / parseFloat(cs.lineHeight)), breed: Math.round(r.width) };
-          u.alleTellers = ['wizardBannerTeller', 'mhBannerTeller', 'bmBannerTeller'].map(id => !!$(id) && $(id).classList.contains('banner-teller'));
+          u.alleTellers = ['mhBannerTeller', 'bmBannerTeller'].map(id => !!$(id) && $(id).classList.contains('banner-teller'));
           window.getMyMusicianId = keep.wie; myMusicianId = keep.myMusicianId; currentUser = keep.currentUser;
           hasOwnProfile = keep.hasOwnProfile; filterInstruments = keep.filt;
           return u;
@@ -8423,8 +8420,8 @@ window.TT_STUB.fnAntwoord = {};
         check("Zoek muzikanten via een setlist: je eigen profiel staat er niet bij, de anderen wel",
               d75["setlist"] == ["m2", "m3"], j75)
         check("zonder eigen profiel valt niemand weg", d75["zonderProfiel"] == 3, j75)
-        check("de uitleg bij de banner is 12px (TT-517) en past op 375px op één regel, voor alle drie de schermen",
-              d75["banner"]["fs"] == "12px" and d75["banner"]["regels"] == 1 and d75["alleTellers"] == [True] * 3, j75)
+        check("de uitleg bij de banner is 12px (TT-517) en past op 375px op één regel, voor beide schermen",
+              d75["banner"]["fs"] == "12px" and d75["banner"]["regels"] == 1 and d75["alleTellers"] == [True] * 2, j75)
         check("geen paginafouten in blok 75", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
         page.set_viewport_size({"width": 390, "height": 844})
@@ -8845,12 +8842,13 @@ window.TT_STUB.fnAntwoord = {};
         check("opruimen: een bandmap ruimt alleen zijn eigen oude foto's op",
               d103["band"] == ["avatars:bands/b1/6_b.jpg", "avatars:u9/7_c.jpg"] and d103["legeMap"] == d103["band"], j103)
         bron103 = {x: open(os.path.join(ROOT, x), encoding="utf-8").read() for x in ["wizard.js", "musicians.js", "bands.js", "search.js", "messages.js"]}
-        # TT-570: de wizard slaat op één plek op (persistEditedProfile), was drie.
-        check("opruimen: alle drie plekken waar een profiel- of bandfoto wordt opgeslagen, ruimen op",
-              bron103["wizard.js"].count("opslagOpruimen('avatars'") == 1 and bron103["musicians.js"].count("opslagOpruimen('avatars'") == 1
+        # TT-801: de wizard slaat geen foto of media meer op. De eerste profielfoto na het aanmelden
+        # heeft geen voorganger; opruimen gebeurt bij de volgende keer Opslaan in Je mediahoek.
+        check("opruimen: beide plekken waar een profiel- of bandfoto wordt vervangen, ruimen op",
+              bron103["wizard.js"].count("opslagOpruimen('avatars'") == 0 and bron103["musicians.js"].count("opslagOpruimen('avatars'") == 1
               and bron103["bands.js"].count("opslagOpruimen('avatars'") == 1, "")
-        check("opruimen: de drie plekken waar de mediahoek wordt opgeslagen, ruimen op",
-              bron103["wizard.js"].count("opslagOpruimen('media'") == 1 and bron103["musicians.js"].count("opslagOpruimen('media'") == 1
+        check("opruimen: beide plekken waar de mediahoek wordt opgeslagen, ruimen op",
+              bron103["wizard.js"].count("opslagOpruimen('media'") == 0 and bron103["musicians.js"].count("opslagOpruimen('media'") == 1
               and bron103["bands.js"].count("opslagOpruimen('media'") == 1, "")
         check("media: een foto krijgt een fotootje, een video en een GIF niet",
               d103["media"] == ["X.gif", "X.mp4", "X.png", "X_klein.jpg"], j103)
@@ -8861,7 +8859,7 @@ window.TT_STUB.fnAntwoord = {};
               d103["mediaNa"] == ["X.png", "X_klein.jpg"], j103)
         _x103 = "".join(bron103[x] for x in ["wizard.js", "musicians.js", "bands.js"])
         check("media: een net geüpload bestand dat weer weg gaat, neemt zijn fotootje mee",
-              _x103.count("remove([entry.path, fotoKleinPad(entry.path)])") == 3 and "remove([entry.path])" not in _x103, "")
+              _x103.count("remove([entry.path, fotoKleinPad(entry.path)])") == 2 and "remove([entry.path])" not in _x103, "")
         _kaal103 = re.findall(r'<img[^>]*src="\$\{(?:avatarSrc|foto|veilig|url)\}"', "".join(bron103.values()))
         check("fotootje: geen profiel- of bandfoto meer zonder fotootje in de schermen", not _kaal103, str(_kaal103)[:300])
         check("geen paginafouten in blok 103", not page_errors, "; ".join(page_errors)[:300])
@@ -9265,12 +9263,13 @@ window.TT_STUB.fnAntwoord = {};
           // 1. Bestaand e-mailadres, ander wachtwoord
           showView('register'); await w(60);
           currentUser = null;
-          Object.assign(state, { regEmail: 'bestaat@talenttent.org', regPassword: 'fout-wachtwoord', fname: 'Test', username: 'testje', city: 'Den Haag', zip: '2497AA' });
+          Object.assign(state, { regEmail: 'bestaat@talenttent.org', regPassword: 'fout-wachtwoord', fname: 'Test', username: 'testje', city: 'Den Haag', zip: '2497AA', instruments: ['Drums'], genres: ['Rock'] });
           TT_STUB.signUpError = { message: 'User already registered' };
           TT_STUB.authError = { message: 'Invalid login credentials' };
           $('appToast').textContent = ''; $('appToast').classList.remove('visible');
           // TT-570: het account ontstaat bij de laatste knop; de fout brengt je terug naar stap 1.
-          $('consentCheckbox').checked = true; goTo(3);
+          $('consentCheckbox').checked = true; goTo(2);
+          state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null }));
           await submitProfile();
           u.bestaand = { stap: state.currentStep, veld: $('regEmail').classList.contains('field-error'), tekst: regel('regEmail'),
             toast: $('appToast').textContent, overlay: $('saveOverlay').classList.contains('visible') };
@@ -9808,7 +9807,8 @@ window.TT_STUB.fnAntwoord = {};
           const knop = document.querySelector('#mijnBandsKop .btn').getBoundingClientRect();
           u.sub = { weg: !document.querySelector('.mijn-bands-sub'), knopRechts: Math.round(390 - knop.right) };
           S.data.band_members = leden83; S.data.bands = banden83; await loadMyBands(); u.zonderBand = getComputedStyle(document.querySelector('#mijnBandsKop .btn')).display === 'none' || document.querySelector('#mijnBandsKop .btn').getBoundingClientRect().height === 0;
-          showView('myprofile'); await w(800); u.profiel = top('#myProfileContent .hoes-beeld');
+          showView('myprofile'); await w(800); const melding = [...document.querySelectorAll('#profielAfBanner .melding')].find(e => e.offsetHeight);
+          u.profiel = top('#myProfileContent .hoes-beeld') - (melding ? melding.offsetHeight + 16 : 0); // TT-801: de melding staat erboven
           currentUser = keep.currentUser; myMusicianId = keep.myMusicianId; hasOwnProfile = keep.hasOwnProfile; S.data.musicians = keep.musicians;
           return u;
         }""")
@@ -9823,8 +9823,8 @@ window.TT_STUB.fnAntwoord = {};
         css83 = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
         # TT-517 fase 3: elk scherm 20px onder de kop; vier regels: Zoeken, elk
         # scherm met .search-wrap of main, Mijn Profiel, Inloggen en Nieuw wachtwoord.
-        check("--kop-ruimte (16px) staat in :root en de zes regels (Zoeken, schermen met .search-wrap of main, Mijn Profiel, Inloggen, de hoes, een venster; TT-410a) gebruiken hem (TT-543 laag 3, besluit Ronald 13-11-2026, 3-6b)",
-              "--kop-ruimte: 16px" in css83 and css83.count("var(--kop-ruimte)") == 6, str(css83.count("var(--kop-ruimte)")))
+        check("--kop-ruimte (16px) staat in :root en de zeven regels (Zoeken, schermen met .search-wrap of main, Mijn Profiel, Mijn Profiel met een melding (TT-801), Inloggen, de hoes, een venster; TT-410a) gebruiken hem (TT-543 laag 3, besluit Ronald 13-11-2026, 3-6b)",
+              "--kop-ruimte: 16px" in css83 and css83.count("var(--kop-ruimte)") == 7, str(css83.count("var(--kop-ruimte)")))
         check("geen paginafouten in blok 83", not page_errors, "; ".join(page_errors)[:300])
         page_errors.clear()
 
@@ -10278,8 +10278,8 @@ window.TT_STUB.fnAntwoord = {};
                 d87 = page.evaluate(JS87, [soort87])
                 naam87 = f"{soort87} {breedte87}px"
                 ok87 = d87.get("rijen") == 8
-                check(f"{naam87}: acht rijen als vlak zonder zichtbare rand, kop met \"8 nummers\", de i binnen het vak",
-                      ok87 and d87["omlijnd"] and d87["kopZichtbaar"] and d87["kopTeller"] == "8 nummers" and d87["kopBinnen"], json.dumps(d87))
+                check(f"{naam87}: acht rijen als vlak zonder zichtbare rand, kop met \"8 nummers. Speel je er meer?\", de i binnen het vak",
+                      ok87 and d87["omlijnd"] and d87["kopZichtbaar"] and d87["kopTeller"] == "8 nummers. Speel je er meer?" and d87["kopBinnen"], json.dumps(d87))
                 check(f"{naam87}: in elke rij staat het woord van de keuze 4px voor het pijltje (TT-519, besluit Ronald 25-10-2026)",
                       ok87 and d87["keuzeX"] == [4], json.dumps(d87))
                 check(f"{naam87}: artiest, nummer en voorproef beginnen op één x en staan elk op één regel",
@@ -10452,7 +10452,7 @@ window.TT_STUB.fnAntwoord = {};
           u.licht = await meet('licht'); u.donker = await meet('donker'); delete html.dataset.theme;
           // Elk scherm dat een paneel had: geen vlak, geen rand, geen opvulling, geen hoek. Ook de verborgen schermen geven hun stijl.
           const sel = ['#wieBenJeScreen','#watSpeelJeScreen','#jeSetlistScreen','#mediahoekScreen','#bandWieScreen','#bandBezettingScreen',
-            '#bandMuziekScreen','#bandMediaScreen','#step0','#step1','#step2','#step3','#ouderStap','#ouderWacht','#ouderWachtwoord',
+            '#bandMuziekScreen','#bandMediaScreen','#step0','#step1','#step2','#ouderStap','#ouderWacht','#ouderWachtwoord',
             '#view-auth .auth-panel','#view-reset .auth-panel','#view-about .search-filters','#view-privacy .search-filters','#view-terms .search-filters',
             '#view-gedragscode .search-filters','#view-instellingen .search-filters','#view-search .search-filters'];
           u.alleSchermen = {};
@@ -10660,13 +10660,15 @@ window.TT_STUB.fnAntwoord = {};
             keuze: r.querySelector('.setlist-keuze').textContent.trim(), gekozen: r.querySelector('.setlist-keuze').classList.contains('gekozen'), el: r }));
           const rijVan = t => rijen().find(r => r.titel === t) || { spelers: 'GEEN RIJ', keuze: 'GEEN RIJ' };
           showView('register'); await w(60);
-          state.songs = []; goTo(2); renderSongs(); await w(60);
+          state.instruments = ['Drums']; state.genres = ['Rock']; state.songs = []; goTo(2); renderSongs(); await w(60);
           u.sub = document.querySelector('#step2 .panel-sub').textContent.trim();
+          u.subMaat = [document.querySelector('#step1 .hoofdstuk-kop') ? 1 : 0, getComputedStyle(document.querySelector('#step2 .panel-sub')).fontWeight, ...[...document.querySelectorAll('p, div')].filter(e => { let v = e.nextElementSibling; while (v?.matches('div:empty')) v = v.nextElementSibling; return v?.matches('.field, .field-group'); }).filter(e => (e.textContent.trim().length > 20 || e.matches('.voorkeur-intro, .panel-sub')) && !e.querySelector('input, button, div, p, label') && !e.matches('.field, .field-group') && !e.previousElementSibling?.matches('.hoofdstuk-kop')).map(e => (e.closest('[id]') || e).id + ':' + getComputedStyle(e).marginBottom)].join(' ');
           u.kop = document.querySelector('#step2 .panel-title').textContent.trim();
           u.ster = !!document.querySelector('#step2 label .req');
           u.kopLeeg = $('songsKop').hidden && $('songsKop').getBoundingClientRect().height === 0;
-          // Nul nummers: Verder blokkeert, fout bij het zoekveld
-          await nextStep(2); await w(400);
+          // TT-801: Je setlist is de laatste stap. Nul nummers: Profiel aanmaken blokkeert, fout bij het zoekveld
+          $('consentCheckbox').checked = true;
+          await submitProfile(); await w(400);
           u.nul = { stap: state.currentStep, rood: $('artistSearch').classList.contains('field-error'), tekst: regel('artistSearch'),
             afstand: (() => { const v = $('artistSearch'), m = veldFoutAnker(v).nextElementSibling; return m && m.classList.contains('field-msg') ? Math.round(m.getBoundingClientRect().top - v.getBoundingClientRect().bottom) : null; })(),
             inField: (() => { const m = veldFoutAnker($('artistSearch')).nextElementSibling; return !!(m && m.parentElement.classList.contains('field')); })(),
@@ -10678,12 +10680,12 @@ window.TT_STUB.fnAntwoord = {};
           u.direct = { rijen: rijen().length, spelers: rijVan('One').spelers, teller: $('songsTeller').textContent, kop: !$('songsKop').hidden };
           await w(120);
           u.een = { spelers: rijVan('One').spelers, keuze: rijVan('One').keuze };
-          await nextStep(2); await w(50);
+          await submitProfile(); await w(50);
           u.eenVerder = { stap: state.currentStep, tekst: regel('artistSearch') };
           clearFieldErrors(document);
           addSong('Jump', 'Van Halen'); await w(120);
           u.twee = { spelers: rijVan('Jump').spelers, teller: $('songsTeller').textContent };
-          await nextStep(2); await w(50);
+          await submitProfile(); await w(50);
           u.tweeVerder = { stap: state.currentStep, tekst: regel('artistSearch') };
           clearFieldErrors(document);
           addSong('Niemand Speelt Dit', 'Onbekend'); await w(120);
@@ -10718,9 +10720,8 @@ window.TT_STUB.fnAntwoord = {};
           u.zeker = $('songsList').querySelectorAll('.setlist-zeker').length;
           document.querySelector('#step2 .panel-title').click(); await w(30);
           u.zekerTerug = $('songsList').querySelectorAll('.setlist-zeker').length;
-          // Drie nummers: Verder gaat door
-          await nextStep(2); await w(50);
-          u.verder = { stap: state.currentStep, rood: $('artistSearch').classList.contains('field-error') };
+          // Drie nummers: geen fout meer, Profiel aanmaken mag (het aanmaken zelf: blok 132)
+          u.verder = { fouten: nummersTekortFouten().length }; $('consentCheckbox').checked = false;
           // Een fout van de database: niets tonen, geen toast, volgende keer opnieuw vragen
           goTo(2);
           $('appToast').textContent = ''; $('appToast').classList.remove('visible');
@@ -10761,10 +10762,11 @@ window.TT_STUB.fnAntwoord = {};
           state.songs = []; renderSongs(); clearFieldErrors(document); goTo(0); showView('about');
           return u;
         }""")
-        check("stap Nummers: kop \"Je setlist\", regel \"Kies drie nummers en ontdek andere muzikanten.\", rood sterretje",
-              d93["kop"] == "Je setlist" and d93["sub"] == "Kies drie nummers en ontdek andere muzikanten." and d93["ster"], json.dumps(d93))
+        check("stap Nummers: kop \"Je setlist\", regel \"Voeg hier de nummers toe die je speelt (min. 3).\" (Ronald 28-12-2026), rood sterretje",
+              d93["kop"] == "Je setlist" and d93["sub"] == "Voeg hier de nummers toe die je speelt (min. 3)." and d93["ster"], json.dumps(d93))
+        check("een zin direct boven een veld staat er 24 boven, op elk scherm; bij Je setlist vet (Ronald 28-12-2026)", d93["subMaat"].startswith("1 700 ") and d93["subMaat"].count(":24px") == len(d93["subMaat"].split()) - 2 >= 6, str(d93.get("subMaat")))
         check("zonder nummers: geen kop boven de lijst", d93["kopLeeg"], json.dumps(d93))
-        check("nul nummers: Verder blijft op de stap, fout \"Voeg nog 3 nummers toe\" bij het zoekveld",
+        check("nul nummers: Profiel aanmaken blijft op de stap, fout \"Voeg nog 3 nummers toe\" bij het zoekveld",
               d93["nul"]["stap"] == 2 and d93["nul"]["rood"] and d93["nul"]["tekst"] == "Voeg nog 3 nummers toe" and d93["nul"]["aria"] == "true", json.dumps(d93))
         check("foutregel 8px onder het zoekveld, in de .field (huisstijl §3)",
               d93["nul"]["afstand"] == 8 and d93["nul"]["inField"], json.dumps(d93))
@@ -10773,14 +10775,14 @@ window.TT_STUB.fnAntwoord = {};
               d93["direct"]["rijen"] == 1 and d93["direct"]["spelers"] == "" and d93["direct"]["teller"] == "Voeg nog 2 nummers toe" and d93["direct"]["kop"], json.dumps(d93))
         check("na het antwoord: \"4 anderen spelen dit ook\" (eigen profiel telt niet mee); keuze toont \"Beheersing\"",
               d93["een"]["spelers"] == "4 anderen spelen dit ook" and d93["een"]["keuze"] == "Beheersing", json.dumps(d93))
-        check("één nummer: Verder blokkeert met \"Voeg nog 2 nummers toe\"", d93["eenVerder"]["stap"] == 2 and d93["eenVerder"]["tekst"] == "Voeg nog 2 nummers toe", json.dumps(d93))
+        check("één nummer: Profiel aanmaken blokkeert met \"Voeg nog 2 nummers toe\"", d93["eenVerder"]["stap"] == 2 and d93["eenVerder"]["tekst"] == "Voeg nog 2 nummers toe", json.dumps(d93))
         check("enkelvoud: \"1 ander speelt dit ook\"; teller \"Voeg nog 1 nummer toe\"",
               d93["twee"]["spelers"] == "1 ander speelt dit ook" and d93["twee"]["teller"] == "Voeg nog 1 nummer toe", json.dumps(d93))
-        check("twee nummers: Verder blokkeert met \"Voeg nog 1 nummer toe\"", d93["tweeVerder"]["stap"] == 2 and d93["tweeVerder"]["tekst"] == "Voeg nog 1 nummer toe", json.dumps(d93))
+        check("twee nummers: Profiel aanmaken blokkeert met \"Voeg nog 1 nummer toe\"", d93["tweeVerder"]["stap"] == 2 and d93["tweeVerder"]["tekst"] == "Voeg nog 1 nummer toe", json.dumps(d93))
         check("nul spelers: geen voorproef; bij drie nummers wordt de teller \"3 nummers\"",
-              d93["drie"]["spelers"] == "" and d93["drie"]["teller"] == "3 nummers", json.dumps(d93))
+              d93["drie"]["spelers"] == "" and d93["drie"]["teller"] == "3 nummers. Speel je er meer?", json.dumps(d93))
         check("teller: \"Voeg nog 3 nummers toe\", \"Voeg nog 1 nummer toe\", \"3 nummers\", \"12 nummers\"",
-              d93["teksten"] == ["Voeg nog 3 nummers toe", "Voeg nog 1 nummer toe", "3 nummers", "12 nummers"], json.dumps(d93))
+              d93["teksten"] == ["Voeg nog 3 nummers toe", "Voeg nog 1 nummer toe", "3 nummers. Speel je er meer?", "12 nummers"], json.dumps(d93))
         o93 = d93["opmaak"]
         check("voorproef: 12px, gedempt, het aantal vet in tekstkleur, het icoon in --steun",
               o93["maat"] == "12px" and o93["tekst"] == o93["muted"] and o93["vet"] == o93["text"] and o93["icoon"] == o93["steun"], json.dumps(d93))
@@ -10794,7 +10796,7 @@ window.TT_STUB.fnAntwoord = {};
               d93["cache"]["vragenOne"] == 1 and d93["cache"]["spelers"] == "4 anderen spelen dit ook", json.dumps(d93))
         check("\"Zeker?\" verschijnt bij de eerste tik op ✕ en gaat terug bij een klik ernaast (TT-226)",
               d93["zeker"] == 1 and d93["zekerTerug"] == 0, json.dumps(d93))
-        check("drie nummers: Verder gaat naar stap 4, de mediahoek, geen fout (TT-543)", d93["verder"]["stap"] == 3 and not d93["verder"]["rood"], json.dumps(d93))
+        check("drie nummers: genoeg voor Profiel aanmaken, geen fout (TT-801)", d93["verder"] == {"fouten": 0}, json.dumps(d93))
         check("fout van de database: geen voorproef, geen toast, volgende keer opnieuw vragen",
               d93["fout"]["spelers"] == "" and d93["fout"]["toast"] == "" and not d93["fout"]["inCache"], json.dumps(d93))
         check("voorproef ontsmet: alleen een geheel getal boven nul geeft tekst",
@@ -11666,7 +11668,6 @@ XSS_STAPPEN = [
     ("mediaspeler met javascript-link", "openMediaSpeler(window.__U('speler'), 'link', null, 'Link');"),
     ("artiestenlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); nzTonen('wiz', ac, { id: window.__P('artistId'), naam: window.__P('artiest'), genre: window.__P('genre') }, []);"),
     ("nummerlijst (iTunes)", "const ac = document.createElement('div'); document.body.appendChild(ac); const t = window.__P('titel'); nzTonen('wiz', ac, null, [{ title: t, artist: window.__P('artiest2'), artistId: 1, genre: '' }]);"),
-    ("wizard: media en links", "state.mediaFiles = [{ type: 'foto', url: 'https://example.org/a.jpg', name: window.__P('bestandsnaam') }, { type: 'video', url: 'https://example.org/a.mp4', name: window.__P('bestandsnaam2') }]; state.mediaLinks = [{ url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(window.__Q('yt2')), inBanner: false }, { url: window.__P('linkadres'), inBanner: false }]; renderMediaGrid();"),
     ("lightbox", "openMediaLightbox('https://example.org/a.jpg?x=' + encodeURIComponent(window.__P('lightbox')));"),
     # TT-396 cluster 2 (sessie 208): het prikbord, een oproep, Mijn Oproepen met een kandidaat open, Mijn Reacties, Verwijderen.
     ("prikbord", "showView('search'); openPrikbord(); await new Promise(r => setTimeout(r, 600));"),
@@ -12385,7 +12386,8 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instrumen
       const vlak = ho.querySelector('.hoes-vlak'); const stip = ho.querySelector('.hoes-stip');
       const binnen = r => r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom;
       const wrap = v.querySelector('.my-profile-wrap'), ws = getComputedStyle(wrap), wr = wrap.getBoundingClientRect();
-      return { gat: Math.round(b.top - h.bottom), links: Math.round(b.left - wr.left - parseFloat(ws.paddingLeft)),
+      const melding = [...document.querySelectorAll('#profielAfBanner .melding')].find(e => e.offsetHeight); // TT-801: de melding staat erboven, dan 16 eronder
+      return { gat: Math.round(b.top - (melding ? melding.getBoundingClientRect().bottom : h.bottom)), links: Math.round(b.left - wr.left - parseFloat(ws.paddingLeft)),
         breed: b.width, hoog: b.height, verhouding: Math.round(b.width / b.height * 1000) / 1000,
         rechts: Math.round(wr.right - parseFloat(ws.paddingRight) - b.right), marge: ws.paddingLeft,
         hoek: cs.borderTopLeftRadius + ' ' + cs.borderBottomRightRadius, rand: cs.borderTopWidth, schaduw: cs.boxShadow,
@@ -12557,12 +12559,12 @@ def blok_tt517_fase5():
     check("elke plek die bannerbeelden leest, leest ook het kader (uitsnede): muzikant drie, band drie",
           not zonder and sum("uitsnede" in x for x in selects) == 4
           and "beeldOphalen([id], [], true)" in mus and "beeldOphalen([], [id], true)" in bnd, str(zonder or selects))
-    check("één functie voor het bannerteken op een foto, in de wizard, Je mediahoek en Onze media",
-          all(f"return bannerTekenTik({a}" in t for a, t in (("state.mediaFiles[i]", wiz), ("mhMediaFiles[i]", mus), ("bmMediaFiles[i]", bnd)))
+    check("één functie voor het bannerteken op een foto, in Je mediahoek en Onze media (TT-801: de wizard heeft geen media meer)",
+          all(f"return bannerTekenTik({a}" in t for a, t in (("mhMediaFiles[i]", mus), ("bmMediaFiles[i]", bnd)))
           and utl.count("async function bannerTekenTik(") == 1)
     # TT-570: de wizard heeft nog één opslagweg (persistEditedProfile), was twee.
-    check("opslaan stuurt het kader mee op elke plek (wizard, mediahoek, band)",
-          wiz.count("bannerKader(m)") == 1 and mus.count("bannerKader(m)") == 1 and bnd.count("bannerKader(m)") == 1)
+    check("opslaan stuurt het kader mee op elke plek (mediahoek, band; TT-801: niet meer bij aanmelden)",
+          wiz.count("bannerKader(m)") == 0 and mus.count("bannerKader(m)") == 1 and bnd.count("bannerKader(m)") == 1)
 
     stub_js = open(STUB, encoding="utf-8").read()
     ingelogd = stub_js + """
@@ -12723,7 +12725,7 @@ def blok_tt517_fase6():
           and rol("silhouet-band").count("<circle") == 3 and rol("silhouet-muzikant").count("<circle") == 1)
     check("de regel \"3× meer reacties\" is weg, op beide plekken (huisstijl §2)", "meer reacties" not in html)
     check("de teksten naast de foto: zonder foto de kop, met foto \"Je profielfoto\" of \"Jullie bandfoto\"",
-          html.count('<span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span>') == 2
+          html.count('<span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span>') == 1  # TT-801: niet meer bij aanmelden
           and html.count('<span class="kop-zonder-foto">Upload een foto van de band</span><span class="kop-met-foto">Jullie bandfoto</span>') == 1
           # TT-543 (besluit Ronald 06-11-2026, voorstel 12; wijzigt 31-10-2026):
           # de regel staat niet meer bij de profielfoto; sinds onderdeel 6 (F3)
@@ -12846,11 +12848,11 @@ window.TT_STUB.data.bands[0].founder_id = 'm1';
             return { leeg: e.children.length === 0, laag: getComputedStyle(e).backgroundImage.split('url("data:').length - 1,
               silhouet: (getComputedStyle(e).backgroundImage.match(/<circle/g) || []).length, kop: zicht('.kop-zonder-foto') && !zicht('.kop-met-foto'),
               wijzig: area.querySelector('.avatar-edit-btn').textContent.trim() }; };
-          ['step3', 'tegelScreens', 'mediahoekScreen', 'bandMediaScreen'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.display = 'block'; e.classList.add('active'); } });
+          ['tegelScreens', 'mediahoekScreen', 'bandMediaScreen'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.display = 'block'; e.classList.add('active'); } });
           document.querySelectorAll('.app-view').forEach(v => v.classList.add('active'));
-          const zonder = ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].map(meet);
-          ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].forEach(id => { document.getElementById(id).innerHTML = '<img src="icon-192-v3.png" alt="">'; });
-          const met = ['avatarPreview', 'mhAvatarPreview', 'bmFotoPreview'].map(id => { const area = document.getElementById(id).closest('.avatar-upload-area');
+          const zonder = ['mhAvatarPreview', 'bmFotoPreview'].map(meet);
+          ['mhAvatarPreview', 'bmFotoPreview'].forEach(id => { document.getElementById(id).innerHTML = '<img src="icon-192-v3.png" alt="">'; });
+          const met = ['mhAvatarPreview', 'bmFotoPreview'].map(id => { const area = document.getElementById(id).closest('.avatar-upload-area');
             const zicht = s => area.querySelector(s).getClientRects().length > 0;
             return zicht('.kop-met-foto') && !zicht('.kop-zonder-foto') ? area.querySelector('.kop-met-foto').textContent : null; });
           return { zonder, met }; }""")
@@ -12888,10 +12890,10 @@ window.TT_STUB.data.bands[0].founder_id = 'm1';
           len(klein["uit"]) == 7 and not f, json.dumps(klein))
     check("het gesprek met The Talent Tent houdt het logo: een zwarte T op geel", klein["logo"] == ["rgb(255, 184, 28)", "rgb(30, 30, 30)"], json.dumps(klein["logo"]))
     z = voorbeeld["zonder"]
-    check("de voorbeeldfoto bij het uploaden: de schijnwerper met silhouet, één persoon (wizard, Je mediahoek), drie (Onze media), geen T",
-          [x["silhouet"] for x in z] == [1, 1, 3] and all(x["leeg"] and x["laag"] == 2 for x in z), json.dumps(z))
+    check("de voorbeeldfoto bij het uploaden: de schijnwerper met silhouet, één persoon (Je mediahoek), drie (Onze media), geen T",
+          [x["silhouet"] for x in z] == [1, 3] and all(x["leeg"] and x["laag"] == 2 for x in z), json.dumps(z))
     check("zonder foto de kop \"Upload een foto …\", met foto \"Je profielfoto\" of \"Jullie bandfoto\"; het knopje heet altijd \"Wijzig\"",
-          all(x["kop"] and x["wijzig"] == "Wijzig" for x in z) and voorbeeld["met"] == ["Je profielfoto", "Je profielfoto", "Jullie bandfoto"], json.dumps(voorbeeld))
+          all(x["kop"] and x["wijzig"] == "Wijzig" for x in z) and voorbeeld["met"] == ["Je profielfoto", "Jullie bandfoto"], json.dumps(voorbeeld))
     check("geen paginafouten in blok 113", not fouten, "; ".join(fouten)[:400])
 
 
@@ -13690,7 +13692,7 @@ def blok_tt517_fase10():
 def blok_tt517_fase11():
     # TT-517 fase 11 (01-11-2026), eindcontrole: (1) elke knop is precies 44px
     # (huisstijl §6), ook een knop met rand; met Inter waren ze 45 en 47px.
-    # (2) "Stap 1 van 4" in de registratie op één regel, ook op 320px (TT-543: 4 stappen).
+    # (2) "Stap 1 van 3" in de registratie op één regel, ook op 320px (TT-801: 3 stappen).
     # (3) de dode .result-card is weg. De rij van een gesprek staat in blok 109.
     # (4) 8D 02-11-2026: de knop voor een bezoeker zonder profiel op één regel.
     print("\nBlok 118 — TT-517 fase 11: eindcontrole")
@@ -13831,7 +13833,7 @@ def blok_tt517_fase11():
                       u["gast"] == [["Stuur een bericht", 44], ["Stuur een bericht aan de band", 44]], json.dumps(u["gast"], ensure_ascii=False))
                 check(f"{thema} {breed}px: geen vlak achter het icoon op de zoektegels",
                       len(u["icoon"]) == 3 and all(k == "rgba(0, 0, 0, 0)" for k in u["icoon"]), json.dumps(u["icoon"]))
-                check(f"{thema} {breed}px: \"Stap 1 van 4\" op één regel en binnen de marge",
+                check(f"{thema} {breed}px: \"Stap 1 van 3\" op één regel en binnen de marge",
                       u["stapHoog"] < 2 * 15 and u["stapPast"], json.dumps([u["stapHoog"], u["stapPast"]]))
         check("geen JS-fout in blok 118", not fouten, "; ".join(fouten)[:300])
         browser.close()
@@ -14636,7 +14638,6 @@ def blok_tt556():
             lijst.length = 0;
             return { bij19, bij20 };
           };
-          u.linksWizard = linksRaster(state.mediaLinks, mediaToevoegenKeuze);
           u.linksProfiel = linksRaster(mhMediaLinks, mhMediaToevoegenKeuze);
           // TT-543 onderdeel 6 (10): Onze media is ook het raster; dezelfde vorm.
           u.linksBand = linksRaster(bmMediaLinks, bmMediaToevoegenKeuze);
@@ -14660,11 +14661,10 @@ def blok_tt556():
           // Foto's en video's: het 11e bestand komt er niet bij, op alle drie de plekken (besluit Ronald 05-11-2026; 10 sinds TT-669)
           const bestand = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
           const acht = () => Array.from({ length: 10 }, (_, i) => ({ id: 'f' + i }));
-          const bewaard = { w: state.mediaFiles, m: mhMediaFiles, b: bmMediaFiles };
-          state.mediaFiles = acht(); schoon(); handleFileSelect([bestand]); u.bestandWizard = { aantal: state.mediaFiles.length, toast: toast() };
+          const bewaard = { m: mhMediaFiles, b: bmMediaFiles };
           mhMediaFiles = acht(); schoon(); mhHandleFileSelect([bestand]); u.bestandProfiel = { aantal: mhMediaFiles.length, toast: toast() };
           bmMediaFiles = acht(); schoon(); bmHandleFileSelect([bestand]); u.bestandBand = { aantal: bmMediaFiles.length, toast: toast() };
-          state.mediaFiles = bewaard.w; mhMediaFiles = bewaard.m; bmMediaFiles = bewaard.b;
+          mhMediaFiles = bewaard.m; bmMediaFiles = bewaard.b;
           // De banner: het 11e item mag niet aan (TT-669)
           schoon(); u.banner7 = { mag: bannerKeuzeMag(MEDIA_BANNER_MAX, true), toast: toast() };
           schoon(); u.banner6 = bannerKeuzeMag(MEDIA_BANNER_MAX - 1, true);
@@ -14733,7 +14733,7 @@ def blok_tt556():
     check("TT-556: het 301e nummer komt er niet bij, met 'Maximum van 300 nummers bereikt.'; het 300e wel",
           r["nummers"] == {"aantal": 300, "toast": "Maximum van 300 nummers bereikt."}
           and r["nummer200"]["aantal"] == 300 and r["nummer200"]["toast"] != "Maximum van 300 nummers bereikt.", j)
-    for naam, sleutel in (("wizard", "linksWizard"), ("profiel bewerken", "linksProfiel"), ("bandprofiel bewerken", "linksBand")):
+    for naam, sleutel in (("profiel bewerken", "linksProfiel"), ("bandprofiel bewerken", "linksBand")):
         l = r[sleutel]
         check(f"TT-556 en TT-543 blok 3 en onderdeel 6: links in {naam}: bij 19 opent Link het venster; bij 20 niet, met 'Maximum van 20 links bereikt.'",
               l["bij19"] == {"venster": True, "toast": None}
@@ -14744,7 +14744,7 @@ def blok_tt556():
           r["eigen"] == {"aantal": 200, "toast": "Maximum van 200 eigen nummers bereikt."}, j)
     check("TT-556: de 21e invaller komt er niet bij, met 'Maximum van 20 invallers bereikt.'; de 20e wel",
           r["invallers"] == {"aantal": 20, "toast": "Maximum van 20 invallers bereikt."} and r["invaller20"]["aantal"] == 20, j)
-    for naam, sleutel in (("de wizard", "bestandWizard"), ("profiel bewerken", "bestandProfiel"), ("bandprofiel bewerken", "bestandBand")):
+    for naam, sleutel in (("profiel bewerken", "bestandProfiel"), ("bandprofiel bewerken", "bestandBand")):
         check(f"grensmelding (besluit Ronald 05-11-2026; 10 sinds TT-669): het 11e bestand in {naam} komt er niet bij, met 'Maximum van 10 bestanden bereikt.'",
               r[sleutel] == {"aantal": 10, "toast": "Maximum van 10 bestanden bereikt."}, j)
     check("grensmelding (besluit Ronald 05-11-2026; 10 sinds TT-669): het 11e item in de banner mag niet aan, met 'Maximum van 10 items bereikt.'; het 10e wel",
@@ -14941,9 +14941,9 @@ def blok_onderhoud_0611():
           myMusicianId = 'm1'; hasOwnProfile = true;
           showView('profieltegels'); await w(200); await openTegelScreen('mediahoek'); await w(300);
           u.tipWeg = { tegel: !document.getElementById('mhTipText') && !document.querySelector('#mediahoekScreen .media-tip'),
-            wizard: !document.getElementById('wizardMhTipText') && !document.querySelector('#step3 .media-tip'),
+            wizard: !document.getElementById('wizardMhTipText') && !document.querySelector('#view-register .media-tip'),
             functies: ['mhStartTipCycle', 'wizardMhStartTipCycle'].filter(f => typeof window[f] === 'function'),
-            zin: !document.querySelector('#mediahoekScreen .panel-sub') && !document.querySelector('#step3 .panel-sub') };
+            zin: !document.querySelector('#mediahoekScreen .panel-sub') };
           document.getElementById('bottomNavSearch').click(); await w(200);
           // TT-561 D7: een profiel dat niet bestaat is geen storing
           showView('profiel', undefined, { id: 'bestaat-niet' }); await w(800);
@@ -14960,7 +14960,7 @@ def blok_onderhoud_0611():
         check("TT-561: een storing toont op Mijn Bands de foutstaat, niet 'Nog geen bands'",
               "Laden lukt nu niet" in uit["bands"] and "Nog geen bands" not in uit["bands"], uit["bands"][:160])
         check("TT-561: zonder profiel (geen rij) blijft het 'Nog geen profiel'", "Nog geen profiel" in uit["geenProfiel"], uit["geenProfiel"][:160])
-        check("TT-543 blok 3 en 4: de wisselende tip is weg in Je mediahoek en wizardstap 4, en ook de uitleg onder de kop (TT-583, besluit Ronald 22-12-2026)",
+        check("TT-543 blok 3 en 4: de wisselende tip is weg in Je mediahoek, en ook de uitleg onder de kop (TT-583, besluit Ronald 22-12-2026)",
               uit["tipWeg"] == {"tegel": True, "wizard": True, "functies": [], "zin": True}, json.dumps(uit["tipWeg"]))
         # TT-510: tikvlak van "Wachtwoord vergeten?" 44px, zonder het veld of Inloggen te raken.
         page.evaluate("currentUser = null; showView('auth')"); page.wait_for_timeout(300)
@@ -14985,7 +14985,7 @@ def blok_onderhoud_0611():
 # aanmaken telt 4 stappen; de database wijzigt niet.
 # --------------------------------------------------------------------------
 def blok_tt543():
-    print("\nBlok 131 — TT-543: Profiel aanmaken in 4 stappen, zonder Wat zoek je")
+    print("\nBlok 131 — TT-543: Profiel aanmaken in 3 stappen (TT-801), zonder Wat zoek je")
     js_bron = "".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in JS_FILES)
     kolommen = [k for k in ("goal", "rehearsal_frequency", "musical_ambition", "rehearsalFrequency", "musicalAmbition")
                 if re.search(r"(?<![\w-])" + k + r"(?![\w-])", js_bron)]
@@ -15024,9 +15024,13 @@ def blok_tt543():
                             document.getElementById('stepLabel').textContent];
           await prevStep(2); await w(50);
           u.terug = state.currentStep;
-          // Drie nummers: Verder gaat naar Je mediahoek, de laatste stap.
+          // TT-801: Je setlist is de laatste stap. Te weinig nummers: de fout bij het zoekveld, geen account.
+          goTo(2); await w(50); document.getElementById('consentCheckbox').checked = true; state.songs = [];
+          await submitProfile(); await w(50);
+          u.tekort = [state.currentStep, document.querySelector('#step2 .field-msg')?.textContent.trim(), window.TT_STUB.calls.filter(c => c.kind === 'auth' && c.name === 'signUp').length];
+          clearFieldErrors(document); document.getElementById('consentCheckbox').checked = false;
           state.songs = [{ title: 'A', artist: 'X', level: null }, { title: 'B', artist: 'X', level: null }, { title: 'C', artist: 'X', level: null }];
-          goTo(2); await nextStep(2); await w(50);
+          goTo(2); await w(50);
           u.naSetlist = [state.currentStep, document.querySelector('#view-register .panel.active .panel-title').textContent.trim(),
                          document.getElementById('stepLabel').textContent, !!document.querySelector('#view-register .panel.active #submitProfileBtn')];
           // Opslag: de nieuwe opname schrijft "stap"; een oude opname wordt omgezet.
@@ -15041,25 +15045,25 @@ def blok_tt543():
           return u; }""")
         browser.close()
     httpd.shutdown()
-    check("Profiel aanmaken heeft 4 stappen: Wie ben je, Wat speel je, Je setlist, Je mediahoek",
-          u["stippen"] == 4 and u["titels"] == ["Wie ben je", "Wat speel je", "Je setlist", "Je mediahoek"], json.dumps(u))
+    check("Profiel aanmaken heeft 3 stappen: Wie ben je, Wat speel je, Je setlist (TT-801, besluit Ronald 27-12-2026)",
+          u["stippen"] == 3 and u["titels"] == ["Wie ben je", "Wat speel je", "Je setlist"], json.dumps(u))
     check("de doelkaarten, de twee vragen en het scherm Wat zoek je bestaan niet meer, ook hun functies niet",
           not u["weg"] and not u["functies"], json.dumps([u["weg"], u["functies"]]))
     check("Profiel bewerken heeft 4 tegels: Wie ben je, Wat speel je, Je setlist, Je mediahoek",
           u["tegels"] == ["wieBenJe", "watSpeelJe", "jeSetlist", "mediahoek"] and not u["tegelSchermen"], json.dumps(u["tegels"]))
-    check("Verder op Wat speel je gaat naar Je setlist (Stap 3 van 4); Terug gaat terug",
-          u["naWatSpeelJe"] == [2, "Je setlist", "Stap 3 van 4"] and u["terug"] == 1, json.dumps([u["naWatSpeelJe"], u["terug"]]))
-    check("Verder op Je setlist gaat naar Je mediahoek (Stap 4 van 4), met de knop Profiel aanmaken",
-          u["naSetlist"] == [3, "Je mediahoek", "Stap 4 van 4", True], json.dumps(u["naSetlist"]))
+    check("Verder op Wat speel je gaat naar Je setlist (Stap 3 van 3); Terug gaat terug",
+          u["naWatSpeelJe"] == [2, "Je setlist", "Stap 3 van 3"] and u["terug"] == 1, json.dumps([u["naWatSpeelJe"], u["terug"]]))
+    check("TT-801: op Je setlist, de laatste stap, staat Profiel aanmaken; met te weinig nummers de fout bij het zoekveld en geen account",
+          u["naSetlist"] == [2, "Je setlist", "Stap 3 van 3", True] and u["tekort"] == [2, "Voeg nog 3 nummers toe", 0], json.dumps([u["naSetlist"], u["tekort"]]))
     check("de voortgang bewaart 'stap' in de nieuwe telling, zonder doel",
           u["opname"] == {"stap": 2, "step": None, "doel": False} or u["opname"] == {"stap": 2, "doel": False}, json.dumps(u["opname"]))
-    check("een opname van vóór TT-543 komt op dezelfde stap terug: oud 3 (setlist) wordt 2, oud 4 (media) wordt 3, oud 2 (doel) wordt de setlist",
-          u["omzetting"] == [0, 1, 2, 2, 3, 0, 3, 0], json.dumps(u["omzetting"]))
+    check("een opname van vóór TT-543 komt op dezelfde stap terug; de oude mediastap opent op Je setlist (TT-801)",
+          u["omzetting"] == [0, 1, 2, 2, 2, 0, 2, 0], json.dumps(u["omzetting"]))
     privacy = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
-    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 6 december 2026 (TT-736; daarvoor 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
+    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 28 december 2026 (TT-801, het IP-adres; daarvoor 27 december, TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -15101,29 +15105,21 @@ def blok_tt543_blok1():
           showView('register'); goTo(0); await w(100);
           const p0 = $('step0');
           u.stap1 = { sub: !!p0.querySelector('.panel-sub'), datum: $('birth_date').placeholder,
-            plaatsDoorzichtig: getComputedStyle($('city')).opacity, bioZin: p0.querySelector('#bio').closest('.field').querySelector('.field-hint')?.textContent };
-          // Voorstel 2: de naamkeuze, met het voorbeeld; onder de 16 verborgen.
+            plaatsDoorzichtig: getComputedStyle($('city')).opacity,
+            weg: ['lname', 'naamKeuze', 'bio', 'wizHoes', 'avatarPreview', 'mediaGrid', 'step3'].filter(id => $(id)), koppen: p0.querySelectorAll('.hoofdstuk-kop').length };
+          // TT-801: de gebruikersnaam alleen bij 13, 14 en 15; achternaam, naam op je profiel en bio later, op Mijn profiel.
           const zet = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
-          zet('fname', 'Sander'); zet('lname', 'de Vries'); zet('username', 'rockdrummer'); zet('birth_date', '01-02-2000');
-          u.naam16 = [getComputedStyle($('naamKeuze')).display, $('naamVoorbeeld').textContent,
-                      p0.querySelector('#naamTonenControl .selected')?.dataset.mode];
-          zetNaamTonen('gebruikersnaam');
-          u.naamGebruiker = [$('naamVoorbeeld').textContent, state.naamTonen];
-          state.onboarding = true; saveOnboardingProgress();
-          u.bewaard = JSON.parse(localStorage.getItem('tt_onboarding_v1') || '{}').naamTonen;
-          state.naamTonen = 'echt'; vulStateUitVoortgang(JSON.parse(localStorage.getItem('tt_onboarding_v1')));
-          u.terug = state.naamTonen;
-          state.onboarding = false; clearOnboardingProgress();
-          const jaar = new Date().getFullYear() - 14;
-          zet('birth_date', '01-02-' + jaar);
-          u.naam14 = getComputedStyle($('naamKeuze')).display;
-          // persistEditedProfile schrijft de keuze mee (TT-420: de database maakt er de naam van).
+          zet('fname', 'Sander'); zet('birth_date', '01-02-2000');
+          u.veld16 = [getComputedStyle($('gebruikersnaamVeld')).display, getComputedStyle($('regPassword').closest('.field')).display !== 'none'];
+          zet('birth_date', '01-02-' + (new Date().getFullYear() - 14));
+          u.veld14 = getComputedStyle($('gebruikersnaamVeld')).display;
+          zet('birth_date', '01-02-2000');
           const echteFrom = db.from.bind(db); let geschreven = null;
           db.from = t => { const q = echteFrom(t); if (t === 'musicians') { const up = q.update.bind(q); q.update = v => { geschreven = v; return up(v); }; } return q; };
-          state.naamTonen = 'gebruikersnaam'; state.mediaLinks = []; state.mediaFiles = []; state.songs = [];
+          state.songs = [];
           try { await persistEditedProfile('m1'); } catch (e) {}
           db.from = echteFrom;
-          u.schrijft = !!geschreven && geschreven.naam_tonen === 'gebruikersnaam' && !('repertoire_type' in geschreven);
+          u.schrijft = !!geschreven && !['repertoire_type', 'naam_tonen', 'lname', 'bio', 'avatar_url'].some(k => k in geschreven);
           u.f1 = {};
           for (let i = 0; i < 3; i++) { goTo(i); await w(80); u.f1['stap' + (i + 1)] = NORMAAL('#step' + i); }
           // Voorstel 8: Instrumenten en Genres; "Niveau" met de i op de rechterrand van het veld.
@@ -15141,7 +15137,7 @@ def blok_tt543_blok1():
           showView('profieltegels'); await w(150);
           u.f1.overzicht = NORMAAL('#tegelOverviewScreen');
           openTegelScreen('wieBenJe'); await w(250);
-          const paren = [['fname', 'wbjFname'], ['lname', 'wbjLname'], ['birth_date', 'wbjBirthDate'], ['username', 'wbjUsername'], ['zip', 'wbjZip'], ['city', 'wbjCity']];
+          const paren = [['fname', 'wbjFname'], ['birth_date', 'wbjBirthDate'], ['username', 'wbjUsername'], ['zip', 'wbjZip'], ['city', 'wbjCity']];
           u.voorbeelden = paren.filter(([a, b]) => $(a).placeholder !== $(b).placeholder || !$(a).placeholder).map(p => p.join('/'));
           u.tegelPlaats = getComputedStyle($('wbjCity')).opacity;
           u.bioZinTegel = $('wbjBio').closest('.field').querySelector('.field-hint')?.textContent;
@@ -15155,28 +15151,23 @@ def blok_tt543_blok1():
           u.tegel3Zin = $('jeSetlistScreen').querySelector('.panel-sub')?.textContent.trim() || null;
           u.f1.jeSetlist = NORMAAL('#jeSetlistScreen');
           // Voorstel 12: geen "JPG of PNG, maximaal 5 MB." bij de profielfoto (stap 4 en de tegel).
-          u.fotoRegel = [...document.querySelectorAll('#step3 .avatar-info p, #jeMediahoekScreen .avatar-info p, #mediahoekScreen .avatar-info p')].map(e => e.textContent).filter(t => /JPG|PNG|MB/.test(t));
+          u.fotoRegel = [...document.querySelectorAll('#jeMediahoekScreen .avatar-info p, #mediahoekScreen .avatar-info p')].map(e => e.textContent).filter(t => /JPG|PNG|MB/.test(t));
           showView('about');
           return u; }""")
         browser.close()
     httpd.shutdown()
-    check("stap 1: geen uitleg bovenaan, geboortedatum \"dd-mm-jjjj\", Plaats niet doorschijnend, geen uitleg onder de bio (voorstellen 1, 2 en 4; TT-583, besluit Ronald 22-12-2026)",
-          u["stap1"] == {"sub": False, "datum": "dd-mm-jjjj", "plaatsDoorzichtig": "1", "bioZin": None}, json.dumps(u["stap1"]))
-    check("stap 1: vanaf 16 de keuze Naam op je profiel, standaard Echte naam, met \"Zo zien anderen je: Sander de Vries\" (voorstel 2)",
-          u["naam16"][0] != "none" and u["naam16"][1:] == ["Zo zien anderen je: Sander de Vries", "echt"], json.dumps(u["naam16"]))
-    check("stap 1: Gebruikersnaam kiezen toont de gebruikersnaam en zit in de bewaarde voortgang",
-          u["naamGebruiker"] == ["Zo zien anderen je: rockdrummer", "gebruikersnaam"] and u["bewaard"] == "gebruikersnaam" and u["terug"] == "gebruikersnaam",
-          json.dumps([u["naamGebruiker"], u["bewaard"], u["terug"]]))
-    check("stap 1: onder de 16 is de keuze verborgen, zoals in de tegel", u["naam14"] == "none", u["naam14"])
-    check("Profiel aanmaken schrijft de keuze mee (naam_tonen) en geen repertoire_type", u["schrijft"] is True, str(u["schrijft"]))
-    check("stap 1 en de tegel Wie ben je: dezelfde voorbeeldtekst in alle zes velden, Plaats niet doorschijnend, dezelfde zin onder de bio (voorstellen 1, 4, 5)",
-          not u["voorbeelden"] and u["tegelPlaats"] == "1" and u["bioZinTegel"] == u["stap1"]["bioZin"], json.dumps([u["voorbeelden"], u["tegelPlaats"], u["bioZinTegel"]]))
+    check("TT-801 stap 1: geen uitleg, geen kop en geen hoes; geboortedatum \"dd-mm-jjjj\", Plaats niet doorschijnend; achternaam, naam op je profiel, bio en media zijn weg",
+          u["stap1"] == {"sub": False, "datum": "dd-mm-jjjj", "plaatsDoorzichtig": "1", "weg": [], "koppen": 0}, json.dumps(u["stap1"]))
+    check("TT-801 stap 1: de gebruikersnaam staat er alleen bij 13, 14 en 15 jaar", u["veld16"] == ["none", True] and u["veld14"] != "none", json.dumps([u["veld16"], u["veld14"]]))
+    check("Profiel aanmaken schrijft geen achternaam, bio, foto, naam_tonen of repertoire_type (TT-801: een tweede poging wist niets)", u["schrijft"] is True, str(u["schrijft"]))
+    check("stap 1 en de tegel Wie ben je: dezelfde voorbeeldtekst in alle vijf velden, Plaats niet doorschijnend, geen zin onder de bio in de tegel (voorstellen 1, 4, 5; TT-801)",
+          not u["voorbeelden"] and u["tegelPlaats"] == "1" and u["bioZinTegel"] is None, json.dumps([u["voorbeelden"], u["tegelPlaats"], u["bioZinTegel"]]))
     for naam, d in (("stap 2", u["stap2"]), ("tegel Wat speel je", u["tegel2"])):
         check(f"{naam}: labels \"Instrumenten *\" en \"Genres *\", rechts \"Niveau\" met de i op de rechterrand van het veld, geen uitleg en geen opmaak in de regel (voorstellen 6, 7, 8; F2)",
               d["labels"] == ["Instrumenten *", "Genres *"] and d["uitleg"] == "Niveaui" and d["iRand"] == 0 and not d["sub"] and not d["opmaakInRegel"], json.dumps(d))
     # TT-543 blok 4, voorstel 23 (besluit Ronald 07-11-2026): de zin alleen in de wizard (herziet voorstel 9).
-    check("Je setlist: de zin \"Kies drie nummers en ontdek andere muzikanten.\" alleen in stap 3, niet in de tegel; geen streep onder de lijst in stap 3 (voorstellen 23, 10)",
-          u["stap3Zin"] == "Kies drie nummers en ontdek andere muzikanten." and u["tegel3Zin"] is None and not u["stap3Streep"], json.dumps([u["stap3Zin"], u["tegel3Zin"], u["stap3Streep"]]))
+    check("Je setlist: de zin \"Voeg hier de nummers toe die je speelt (min. 3).\" alleen in stap 3, niet in de tegel; geen streep onder de lijst in stap 3 (voorstellen 23, 10)",
+          u["stap3Zin"] == "Voeg hier de nummers toe die je speelt (min. 3)." and u["tegel3Zin"] is None and not u["stap3Streep"], json.dumps([u["stap3Zin"], u["tegel3Zin"], u["stap3Streep"]]))
     check("geen regel \"JPG of PNG, maximaal 5 MB.\" bij de profielfoto (voorstel 12)", not u["fotoRegel"], json.dumps(u["fotoRegel"]))
     f1 = {k: v for k, v in u["f1"].items() if v}
     check("F1: elke zichtbare tekst in stap 1, 2, 3, het tegeloverzicht en de tegels Wie ben je, Wat speel je en Je setlist heeft een vaste regelhoogte (huisstijl §2)",
@@ -15238,23 +15229,20 @@ def blok_tt543_blok2():
                 d.eersteBoven = Math.round(R(onder(ks[0])).top - R(document.querySelector(sel)).top);
                 return d; };
               showView('register'); goTo(0);
-              u.stap1 = await scherm('#step0');
-              u.stap1.zinOnderKop = (() => { const k = document.querySelector('#regAuthSection .hoofdstuk-kop'); const n = k.nextElementSibling; return n.id; })();
+              u.stap1 = { koppen: koppen('#step0').length, eersteBoven: Math.round(R(document.querySelector('#step0 label')).top - R($('step0')).top) }; // TT-801: één onderwerp, geen kop
               u.stap1.zinnen = [...document.querySelectorAll('#regAuthSection p')].filter(e => e.offsetParent).length;
               Object.assign(state, { instruments: ['Elektrische gitaar', 'Zang'], instrumentLevels: { 'Elektrische gitaar': 3, 'Zang': 2 }, genres: ['Rock', 'Indie'] });
               goTo(1); renderInstrumentBadges('wizard'); renderPickerBadges(PICKERS.genre);
               u.stap2 = await scherm('#step1');
               u.stap2.iRand = Math.round(R(document.querySelector('#step1 .hoofdstuk-kop-rij .niveau-info-btn')).right - R($('instrumentPickerField')).right);
-              goTo(3);
-              u.stap4 = await scherm('#step3');
               window.TT_STUB.session = { user: { id: 'u1', email: 't@t.nl' } }; currentUser = { id: 'u1', email: 't@t.nl' }; myMusicianId = 'm1';
               showView('profieltegels'); await w(150);
               openTegelScreen('watSpeelJe');
               u.tegel2 = await scherm('#watSpeelJeScreen');
               openTegelScreen('mediahoek');
               u.tegel4 = await scherm('#mediahoekScreen');
-              u.f2 = [...document.querySelectorAll('#mediahoekScreen [style], #step3 .avatar-edit-btn[style]')].filter(e => e.id !== 'mediahoekScreen').map(e => e.className || e.tagName);
-              u.wijzig = [...document.querySelectorAll('#mediahoekScreen .avatar-edit-btn, #step3 .avatar-edit-btn')].map(e => getComputedStyle(e).fontSize + ' ' + getComputedStyle(e).fontWeight);
+              u.f2 = [...document.querySelectorAll('#mediahoekScreen [style]')].filter(e => e.id !== 'mediahoekScreen').map(e => e.className || e.tagName);
+              u.wijzig = [...document.querySelectorAll('#mediahoekScreen .avatar-edit-btn')].map(e => getComputedStyle(e).fontSize + ' ' + getComputedStyle(e).fontWeight);
               // TT-570: ingelogd zonder profiel: het e-mailadres is niet te wijzigen, met de reden eronder.
               myMusicianId = null; showView('register'); await w(200);
               u.ingelogd = { zinnen: [...document.querySelectorAll('#regAuthSection p')].filter(e => e.offsetParent).length, alleenLezen: $('regEmail').readOnly };
@@ -15278,26 +15266,20 @@ def blok_tt543_blok2():
     for breed in (390, 360):
         u = uit[breed]
         s1 = u["stap1"]
-        check(f"{breed}px stap 1: koppen \"Over jou\" (bovenaan, 32px onder de hoes van 200px, TT-508) en \"Je inloggegevens\" (22px vet, 28px, één regel), 32px onder de bio, 12px tot het label (TT-543 laag 3, 3-5 A), geen streep en geen zin (voorstel 18; B, besluit Ronald 07-11-2026)",
-              s1["koppen"] == ["Over jou", "Je inloggegevens"] and s1["maat"] == MAAT and s1["erboven"] == [32, 32] and [e[1] for e in s1["eronder"]] == [12, 12]
-              and s1["eersteBoven"] == 232 and s1["lijnen"] == 0 and s1["zinOnderKop"] == "regAuthFieldGroup" and s1["zinnen"] == 0, json.dumps(s1))
+        check(f"{breed}px TT-801 stap 1: geen kop, het eerste veld bovenaan, geen zin bij de inloggegevens", s1 == {"koppen": 0, "eersteBoven": 0, "zinnen": 0}, json.dumps(s1))
         for naam, d, kn in (("stap 2", u["stap2"], ["Instrumenten *", "Genres *"]), ("tegel Wat speel je", u["tegel2"], ["Instrumenten *", "Genres *"]),
-                            # TT-543 blok 3 (besluiten Ronald 07-11-2026): stap 4 eindigt met "De laatste stap",
-                            # los onder een streep (blok 135); het vinkje staat er 12px onder, zoals een veld (TT-543 laag 3, 3-5 A).
-                            ("stap 4", u["stap4"], ["Profielfoto", "Foto's, video's en links", "De laatste stap"]), ("tegel Je mediahoek", u["tegel4"], ["Profielfoto", "Foto's, video's en links"])):
+                            ("tegel Je mediahoek", u["tegel4"], ["Profielfoto", "Foto's, video's en links"])):
             sub = next((e[1] for k, e in zip(kn, d["eronder"]) if k.startswith("Foto")), None)
-            if kn[-1] == "De laatste stap" and d["eronder"][-1] != ["akkoord-regel", 12]:
-                sub = -1
             check(f"{breed}px {naam}: koppen {kn}, 22px vet op één regel, op de linkerlijn van de velden; 32px tussen twee onderwerpen; 12px tot het veld (TT-543 laag 3, 3-5 A)" + ("; geen uitleg onder de kop (TT-583)" if sub is not None else ""),
                   d["koppen"] == kn and d["maat"] == MAAT and d["links"] == [d["veldLinks"]] and d["erboven"][-1] == 32
                   and d["eronder"][0][1] == 12 and (sub is None or sub == 12) and (kn[0] != "Instrumenten *" or d["eronder"][1][1] == 12) and d["lijnen"] == 0, json.dumps(d))
         check(f"{breed}px stap 2: de i van Niveau op de rechterrand van het veld", u["stap2"]["iRand"] == 0, str(u["stap2"]["iRand"]))
-        eerste = [u[k]["eersteBoven"] for k in ("stap2", "stap4", "tegel2", "tegel4")]
+        eerste = [u[k]["eersteBoven"] for k in ("stap2", "tegel2", "tegel4")]
         check(f"{breed}px de eerste kop van een scherm staat bovenaan, waar het eerste label stond: geen 32px boven het eerste onderwerp",
-              eerste == [0, 0, 0, 0], json.dumps(eerste))
+              eerste == [0, 0, 0], json.dumps(eerste))
     u = uit[390]
-    check("F2: geen opmaak in de regel in de tegel Je mediahoek en bij Wijzig in stap 4; Wijzig blijft 11px vet",
-          not u["f2"] and u["wijzig"] == ["11px 700", "11px 700"], json.dumps([u["f2"], u["wijzig"]]))
+    check("F2: geen opmaak in de regel in de tegel Je mediahoek; Wijzig blijft 11px vet",
+          not u["f2"] and u["wijzig"] == ["11px 700"], json.dumps([u["f2"], u["wijzig"]]))
     check("TT-570: ingelogd zonder profiel is het e-mailadres alleen-lezen, zonder zin erbij (besluit Ronald 07-11-2026)",
           u["ingelogd"]["zinnen"] == 0 and u["ingelogd"]["alleenLezen"], json.dumps(u["ingelogd"]))
     check("Instellingen: tegel \"Je inloggegevens\" met \"e-mailadres en wachtwoord\"; het venster heet ook \"Je inloggegevens\", zonder zin eronder, 16px tot de inhoud (besluit Ronald 07-11-2026; TT-595, 14-11-2026: was 20px)",
@@ -15330,11 +15312,9 @@ def blok_tt570():
           const S = window.TT_STUB, $ = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms)), u = {};
           localStorage.removeItem('tt_onboarding_v1');
           showView('register'); await w(80);
-          $('fname').value = 'Kevin'; $('lname').value = ''; $('birth_date').value = '01-01-2000';
-          $('username').value = 'kevin_gitaar'; $('bio').value = 'Ik speel gitaar';
+          $('fname').value = 'Kevin'; $('birth_date').value = '01-01-2000';
           $('regEmail').value = 'kevin@talenttent.org'; $('regPassword').value = 'geheim123';
-          Object.assign(state, { zip: '2497AA', city: 'Den Haag' }); postcodeResolved = true;
-          usernameCheckedValue = 'kevin_gitaar'; usernameAvailable = true;
+          Object.assign(state, { zip: '2497', city: 'Den Haag' }); postcodeResolved = true;
           const voor = S.calls.length;
           await nextStep(0); await w(50);
           const opname = localStorage.getItem('tt_onboarding_v1') || '';
@@ -15344,7 +15324,7 @@ def blok_tt570():
             opname: !!opname, mid: opname.includes('"mid"'), wachtwoord: opname.includes('geheim123'), user: currentUser };
           Object.assign(state, { instruments: ['Gitaar'], instrumentLevels: { Gitaar: 3 }, genres: ['Rock'],
             songs: [{ title: 'A', artist: 'X', level: null }, { title: 'B', artist: 'X', level: null }, { title: 'C', artist: 'X', level: null }] });
-          goTo(3); await w(50);
+          goTo(2); await w(50);
           return u; }""")
         check("stap 1 vanaf 16: geen account en geen profielregel, wel door naar stap 2",
               a["stap1"]["stap"] == 1 and a["stap1"]["auth"] == [] and a["stap1"]["rij"] == 0 and a["stap1"]["user"] is None,
@@ -15367,7 +15347,7 @@ def blok_tt570():
           await submitProfile(); await w(50);
           u.geenWw = { stap: state.currentStep, tekst: regel('regPassword'), signUp: S.calls.slice(v0).filter(c => c.name === 'signUp').length, ...blijft() };
           // Wachtwoord invullen en weer naar het eind.
-          $('regPassword').value = 'wachtwoord'; await nextStep(0); goTo(3); await w(50);
+          $('regPassword').value = 'wachtwoord'; await nextStep(0); goTo(2); await w(50);
           // Te makkelijk wachtwoord: terug naar stap 1, alles blijft staan.
           S.signUpError = { code: 'weak_password', status: 422, message: 'Password is known to be weak and easy to guess, please choose a different one.' };
           await submitProfile(); await w(900);
@@ -15375,7 +15355,7 @@ def blok_tt570():
           u.zwak = { stap: state.currentStep, tekst: regel('regPassword'), overlay: $('saveOverlay').classList.contains('visible'),
             inBeeld: vak.top >= 56 && vak.bottom <= innerHeight - 64, ...blijft() };
           // Bestaand e-mailadres met een ander wachtwoord: bij het e-mailadres.
-          $('regPassword').value = 'goedgekozen99'; await nextStep(0); goTo(3);
+          $('regPassword').value = 'goedgekozen99'; await nextStep(0); goTo(2);
           S.signUpError = { message: 'User already registered' }; S.authError = { message: 'Invalid login credentials' };
           await submitProfile(); await w(50);
           u.bestaat = { stap: state.currentStep, tekst: regel('regEmail'), overlay: $('saveOverlay').classList.contains('visible'), ...blijft() };
@@ -15385,20 +15365,22 @@ def blok_tt570():
           const maak = db.from.bind(db);
           db.from = (t) => { const q = maak(t); if (t === 'musicians') { const i = q.insert.bind(q);
             q.insert = (v) => i(Object.assign({ id: 'mNieuw' }, v)); } return q; };
-          goTo(3);
+          goTo(2);
           const v1 = S.calls.length;
           await submitProfile(); await w(50);
           const na = S.calls.slice(v1);
           const rij = S.data.musicians.find(m => m.id === 'mNieuw') || {};
           u.klaar = { auth: na.filter(c => c.kind === 'auth').map(c => c.name),
             inserts: na.filter(c => c.table === 'musicians' && c.op === 'insert').length,
-            rij: { user: rij.user_id, af: rij.profile_complete, naam: rij.fname },
+            rij: { user: rij.user_id, af: rij.profile_complete, naam: rij.fname }, gebruiker: rij.username,
+            fotoVraag: localStorage.getItem('tt_foto_vraag'), velden: ['lname', 'bio', 'avatar_url', 'naam_tonen'].filter(k => k in rij),
             koppel: na.filter(c => c.kind === 'rpc' && c.name === 'tt_save_musician_koppelingen').map(c => c.params.p_musician_id),
             instr: (na.find(c => c.name === 'tt_save_musician_koppelingen') || { params: {} }).params.p_instruments,
             opname: localStorage.getItem('tt_onboarding_v1'), titel: $('saveTitle').textContent, state: [state.onboarding, state.ouderRoute] };
           // Mijn Profiel leest de koppelingen mee; de stub kent geen ingebedde select.
           Object.assign(S.data.musicians.find(m => m.id === 'mNieuw') || {}, { musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] });
-          // Tweede poging na een halve eerste: de rij bestaat al, geen tweede rij.
+          // Tweede poging na een halve eerste: de rij bestaat al, geen tweede rij. Half = nog geen instrument (blok 215: een af profiel blijft).
+          window.TT_STUB.data.musician_instruments = [];
           await w(2200);
           state.onboarding = true; $('consentCheckbox').checked = true;
           const v2 = S.calls.length;
@@ -15414,7 +15396,7 @@ def blok_tt570():
           return u; }""")
         jb = json.dumps(b, ensure_ascii=False)
         check("in dezelfde browser gaat de wizard verder op de bewaarde stap, met de antwoorden ingevuld",
-              b["hervat"]["stap"] == 3 and b["hervat"]["paneel"] == "step3" and b["hervat"]["fname"] == "Kevin"
+              b["hervat"]["stap"] == 2 and b["hervat"]["paneel"] == "step2" and b["hervat"]["fname"] == "Kevin"
               and b["hervat"]["email"] == "kevin@talenttent.org" and b["hervat"]["instr"] == "Gitaar" and b["hervat"]["songs"] == 3
               and b["hervat"]["ww"] == "", jb)
         check("na verversen ontbreekt alleen het wachtwoord: terug naar stap 1 met \"Vul je wachtwoord opnieuw in\" bij het veld, geen account (besluit Ronald)",
@@ -15432,6 +15414,8 @@ def blok_tt570():
               b["klaar"]["auth"] == ["signUp", "signInWithPassword"] and b["klaar"]["inserts"] == 1
               and b["klaar"]["rij"] == {"user": "u1", "af": True, "naam": "Kevin"} and b["klaar"]["koppel"] == ["mNieuw"]
               and b["klaar"]["instr"] == [{"instrument": "Gitaar", "niveau": 3}], jb)
+        check("TT-801: vanaf 16 maakt de app een gebruikersnaam van voornaam en vier cijfers; achternaam, bio, foto en naamkeuze gaan niet mee; het scherm na het aanmelden staat klaar",
+              not b["klaar"]["gebruiker"] and b["klaar"]["velden"] == [] and b["klaar"]["fotoVraag"] == "u1", jb)
         check("na Profiel aanmaken: de voortgang is gewist en 'Profiel aangemaakt!' staat in beeld",
               b["klaar"]["opname"] is None and b["klaar"]["titel"] == "Profiel aangemaakt!" and b["klaar"]["state"] == [False, False], jb)
         check("een tweede poging gebruikt de bestaande profielregel: geen tweede rij, geen tweede account",
@@ -15479,7 +15463,7 @@ def blok_tt543_blok3():
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     js = "".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in JS_FILES)
     css = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
-    check("geen tabbladen, sleepvak of tip meer in wizardstap 4 en Je mediahoek; hun code is weg",
+    check("geen tabbladen, sleepvak of tip meer in Je mediahoek; hun code is weg",
           all(x not in html for x in ("switchMediaTab", "switchMhMediaTab", 'id="dropZone"', 'id="mhDropZone"', "pane-upload", "mhPaneUpload",
                                       'id="linksList"', 'id="mhLinksList"', "wizardMhTipText", "mhTipText", "media-tip"))
           and all(x not in js for x in ("function switchMediaTab", "function switchMhMediaTab", "function handleDrop", "function mhHandleDrop",
@@ -15511,51 +15495,55 @@ def blok_tt543_blok3():
               const R = e => e.getBoundingClientRect();
               const toast = () => $('appToast').classList.contains('visible') ? $('appToast').textContent : null;
               const schoon = () => { $('appToast').textContent = ''; $('appToast').classList.remove('visible'); };
-              showView('register'); await w(200); goTo(3); await w(800);
-              // 8D 07-11-2026: een nieuwe bezoeker ziet zonder iets te doen "+ Toevoegen" in stap 4.
-              u.nieuw = { kinderen: $('mediaGrid').children.length, toevoegen: !!$('wizMediaToevoegen') };
-              state.mediaFiles = [{ type: 'foto', url: 'https://x/a.jpg', name: 'a' }, { type: 'foto', url: 'https://x/b.jpg', name: 'b' },
+              // TT-801: aanmelden heeft geen mediastap meer; het raster toetsen we in Je mediahoek.
+              // 8D 07-11-2026: wie nog niets heeft, ziet zonder iets te doen "+ Toevoegen".
+              currentUser = { id: 'u1', email: 't@t.nl' }; window.TT_STUB.session = { user: currentUser };
+              Object.assign(window.TT_STUB.data.musicians[0], { musician_media: [], avatar_url: null });
+              myMusicianId = 'm1'; hasOwnProfile = true;
+              showView('profieltegels'); await w(200); openTegelScreen('mediahoek'); await w(800);
+              u.nieuw = { kinderen: $('mhMediaGrid').children.length, toevoegen: !!$('mhMediaToevoegen') };
+              mhMediaFiles = [{ type: 'foto', url: 'https://x/a.jpg', name: 'a' }, { type: 'foto', url: 'https://x/b.jpg', name: 'b' },
                                   { type: 'video', url: 'https://x/c.mp4', name: 'c' }];
-              state.mediaLinks = [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', inBanner: false }, { url: 'https://soundcloud.com/a/b', inBanner: false }];
-              renderMediaGrid(); await w(100);
-              const raster = $('mediaGrid'), kinderen = [...raster.children].map(R);
-              const teller = R($('wizardBannerTeller'));
+              mhMediaLinks = [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', inBanner: false }, { url: 'https://soundcloud.com/a/b', inBanner: false }];
+              mhRenderMediaGrid(); await w(100);
+              const raster = $('mhMediaGrid'), kinderen = [...raster.children].map(R);
+              const teller = R($('mhBannerTeller'));
               u.raster = { kolommen: getComputedStyle(raster).gridTemplateColumns.split(' ').length,
                 kolomGat: Math.round(kinderen[1].left - kinderen[0].right), rijGat: Math.round(kinderen[3].top - kinderen[0].bottom),
                 vierkant: kinderen.every(k => Math.abs(k.width - k.height) < 1), gelijk: kinderen.every(k => Math.abs(k.width - kinderen[0].width) < 1),
                 tellerTotRaster: Math.round(kinderen[0].top - teller.bottom),
                 hoek: getComputedStyle(raster.querySelector('.media-thumb')).borderTopLeftRadius,
-                toevoegenHoek: getComputedStyle($('wizMediaToevoegen')).borderTopLeftRadius,
-                toevoegenRand: getComputedStyle($('wizMediaToevoegen')).borderTopStyle,
-                toevoegenTekst: $('wizMediaToevoegen').textContent.trim(),
-                plusteken: !!$('wizMediaToevoegen').querySelector('svg.media-toevoegen-plus'),
-                toevoegenRegel: getComputedStyle($('wizMediaToevoegen')).lineHeight,
-                teller: $('wizardBannerTeller').innerText.trim() };
+                toevoegenHoek: getComputedStyle($('mhMediaToevoegen')).borderTopLeftRadius,
+                toevoegenRand: getComputedStyle($('mhMediaToevoegen')).borderTopStyle,
+                toevoegenTekst: $('mhMediaToevoegen').textContent.trim(),
+                plusteken: !!$('mhMediaToevoegen').querySelector('svg.media-toevoegen-plus'),
+                toevoegenRegel: getComputedStyle($('mhMediaToevoegen')).lineHeight,
+                teller: $('mhBannerTeller').innerText.trim() };
               // Het menu (TT-609, besluiten Ronald 14-11-2026): direct onder de tegel, even breed, in elke kolom.
-              $('wizMediaToevoegen').click(); await w(300);
-              const menu = $('wizMediaToevoegenMenu'), m = R(menu), t = R($('wizMediaToevoegen'));
+              $('mhMediaToevoegen').click(); await w(300);
+              const menu = $('mhMediaToevoegenMenu'), m = R(menu), t = R($('mhMediaToevoegen'));
               u.menuLinks = { open: menu.classList.contains('open'), labels: [...menu.querySelectorAll('.choice-option')].map(o => o.textContent.trim()),
                 tekens: menu.querySelectorAll('.choice-option svg.keuze-teken').length, vorm: !menu.classList.contains('beheersing-menu'),
                 breed: Math.round(m.width - t.width), links: Math.round(m.left - t.left), onder: Math.round(m.top - t.bottom),
-                laag: !!document.querySelector('.menu-laag'), tegelLicht: getComputedStyle($('wizMediaToevoegen')).zIndex };
+                laag: !!document.querySelector('.menu-laag'), tegelLicht: getComputedStyle($('mhMediaToevoegen')).zIndex };
               sluitAlleMenus(); await w(250);
-              state.mediaLinks = []; state.mediaFiles = state.mediaFiles.slice(0, 2).concat([state.mediaFiles[2]]); renderMediaGrid(); await w(100);
-              $('wizMediaToevoegen').click(); await w(300);
-              const m2 = R($('wizMediaToevoegenMenu')), t2 = R($('wizMediaToevoegen'));
+              mhMediaLinks = []; mhMediaFiles = mhMediaFiles.slice(0, 2).concat([mhMediaFiles[2]]); mhRenderMediaGrid(); await w(100);
+              $('mhMediaToevoegen').click(); await w(300);
+              const m2 = R($('mhMediaToevoegenMenu')), t2 = R($('mhMediaToevoegen'));
               u.menuRechts = { breed: Math.round(m2.width - t2.width), links: Math.round(m2.left - t2.left), onder: Math.round(m2.top - t2.bottom) };
               // Foto en Video openen de kiezer met het juiste soort bestand.
-              const invoer = $('mediaInvoer'); let geklikt = [];
+              const invoer = $('mhMediaInvoer'); let geklikt = [];
               invoer.click = () => geklikt.push(invoer.accept);
-              $('wizMediaToevoegenMenu').querySelectorAll('.choice-option')[0].click(); await w(250);
-              $('wizMediaToevoegen').click(); await w(300); $('wizMediaToevoegenMenu').querySelectorAll('.choice-option')[1].click(); await w(250);
+              $('mhMediaToevoegenMenu').querySelectorAll('.choice-option')[0].click(); await w(250);
+              $('mhMediaToevoegen').click(); await w(300); $('mhMediaToevoegenMenu').querySelectorAll('.choice-option')[1].click(); await w(250);
               u.kiezer = geklikt;
               // Bij 10 bestanden (TT-669): eerst de melding, de kiezer opent niet.
-              state.mediaFiles = Array.from({ length: 10 }, (_, i) => ({ type: 'foto', url: 'https://x/' + i + '.jpg', name: '' })); renderMediaGrid();
-              geklikt = []; schoon(); mediaToevoegenKeuze({ value: 'foto' });
+              mhMediaFiles = Array.from({ length: 10 }, (_, i) => ({ type: 'foto', url: 'https://x/' + i + '.jpg', name: '' })); mhRenderMediaGrid();
+              geklikt = []; schoon(); mhMediaToevoegenKeuze({ value: 'foto' });
               u.grensBeeld = { kiezer: geklikt.length, toast: toast() };
-              state.mediaFiles = []; renderMediaGrid();
+              mhMediaFiles = []; mhRenderMediaGrid();
               // Het venster Link toevoegen
-              $('wizMediaToevoegen').click(); await w(300); $('wizMediaToevoegenMenu').querySelectorAll('.choice-option')[2].click(); await w(400);
+              $('mhMediaToevoegen').click(); await w(300); $('mhMediaToevoegenMenu').querySelectorAll('.choice-option')[2].click(); await w(400);
               const box = document.querySelector('#linkToevoegenModal .modal-box'), veld = $('linkToevoegenVeld'), knop = $('linkToevoegenKnop');
               const label = document.querySelector('#linkToevoegenModal label'), plat = $('linkToevoegenPlatform');
               u.venster = { open: $('linkToevoegenModal').classList.contains('visible'), titel: document.querySelector('#linkToevoegenModal .scherm-titel').textContent.trim(),
@@ -15570,37 +15558,36 @@ def blok_tt543_blok3():
                 grootte: getComputedStyle(plat).fontSize, grijs: getComputedStyle(plat).color === getComputedStyle(document.querySelector('.field-hint') || document.body).color || getComputedStyle(plat).color,
                 knopOnderVeld: Math.round(kr.top - vr.bottom), knopBreed: Math.round(kr.width) === Math.round(vr.width) };
               knop.click(); await w(300);
-              u.toegevoegd = { links: state.mediaLinks.map(l => l.url), dicht: !$('linkToevoegenModal').classList.contains('visible'),
-                tegel: !!document.querySelector('#mediaGrid .media-thumb-link .pb-speel') };
+              u.toegevoegd = { links: mhMediaLinks.map(l => l.url), dicht: !$('linkToevoegenModal').classList.contains('visible'),
+                tegel: !!document.querySelector('#mhMediaGrid .media-thumb-link .pb-speel') };
               // Een link die niet te openen is, komt er niet in.
-              openLinkToevoegen(url => state.mediaLinks.push({ url, inBanner: false })); await w(100);
+              openLinkToevoegen(url => mhMediaLinks.push({ url, inBanner: false })); await w(100);
               veld.value = 'geen link'; veld.dispatchEvent(new Event('input')); schoon(); knop.click(); await w(100);
-              u.ongeldig = { aantal: state.mediaLinks.length, toast: toast(), open: $('linkToevoegenModal').classList.contains('visible') };
+              u.ongeldig = { aantal: mhMediaLinks.length, toast: toast(), open: $('linkToevoegenModal').classList.contains('visible') };
               sluitLinkToevoegen();
               // Banner op een link-tegel: alleen dat teken wisselt.
-              renderMediaGrid(); const voor = document.querySelector('#mediaGrid .media-thumb-link');
-              toggleLinkBanner(0);
-              u.linkBanner = { zelfde: voor === document.querySelector('#mediaGrid .media-thumb-link'), stand: voor.querySelector('.banner-btn').getAttribute('aria-pressed'),
-                teller: $('wizardBannerTeller').innerText.includes('1 van 10') };
-              removeLink(0); u.naWeg = state.mediaLinks.length;
-              // De laatste stap (besluiten Ronald 07-11-2026, op beeld): los van de media.
-              { const blok = document.querySelector('#step3 .laatste-stap'), b = R(blok), st = getComputedStyle(blok, '::before');
-                const kop = blok.querySelector('.hoofdstuk-kop'), regel = blok.querySelector('.akkoord-regel'), vink = $('consentCheckbox');
-                const main = R(document.querySelector('#view-register main')), raster = R($('mediaGrid'));
+              mhRenderMediaGrid(); const voor = document.querySelector('#mhMediaGrid .media-thumb-link');
+              mhToggleLinkBanner(0);
+              u.linkBanner = { zelfde: voor === document.querySelector('#mhMediaGrid .media-thumb-link'), stand: voor.querySelector('.banner-btn').getAttribute('aria-pressed'),
+                teller: $('mhBannerTeller').innerText.includes('1 van 10') };
+              mhRemoveLink(0); u.naWeg = mhMediaLinks.length;
+              // TT-801 (besluit Ronald 27-12-2026): het akkoord staat onder de setlist, de laatste stap.
+              currentUser = null; window.TT_STUB.session = null; myMusicianId = null; showView('register'); await w(200); goTo(2); await w(400);
+              { const regel = document.querySelector('#step2 .akkoord-regel'), vink = $('consentCheckbox'), veld = $('artistSearch');
+                const leeg = Math.round(R(regel).top - R(veld).bottom);
+                state.songs = [{ title: 'A', artist: 'X', level: null }]; renderSongs(); await w(50);
+                const gevuld = Math.round(R(regel).top - R($('songsList')).bottom);
                 const opent = [];
                 for (const k of regel.querySelectorAll('.tekst-knop')) { k.click(); await w(150); const m = document.querySelector('.modal-overlay.visible'); opent.push(m ? m.id : null); if (m) m.classList.remove('visible'); }
                 vink.checked = false; updateSubmitProfileState(); const uit = $('submitProfileBtn').disabled;
                 vink.checked = true; updateSubmitProfileState(); const aan = !$('submitProfileBtn').disabled;
                 vink.checked = false; updateSubmitProfileState();
-                u.laatste = { naMedia: blok.previousElementSibling === $('mediaInvoer'), mediaTotStreep: Math.round(b.top - raster.bottom),
-                  streepBreed: Math.round(b.left + parseFloat(st.marginLeft) - main.left) === 0 && Math.round(main.right - (b.right - parseFloat(st.marginRight))) === 0,
-                  streep: st.borderTopWidth + ' ' + st.borderTopStyle + ' ' + (st.borderTopColor === getComputedStyle(document.body).getPropertyValue('--muted').trim() || st.borderTopColor),
-                  streepTotKop: Math.round(R(kop).top - b.top - parseFloat(st.borderTopWidth)), kop: kop.textContent.trim(),
-                  kopTotRegel: Math.round(R(regel).top - R(kop).bottom), vinkOpLijn: Math.round(R(vink).left - R(kop).left),
-                  maat: getComputedStyle(regel).fontSize + '/' + getComputedStyle(regel).lineHeight,
+                u.laatste = { ruimte: [leeg, gevuld], vinkOpLijn: Math.round(R(vink).left - R(veld).left), maat: getComputedStyle(regel).fontSize + '/' + getComputedStyle(regel).lineHeight,
                   tekst: regel.textContent.replace(/\\s+/g, ' ').trim(), vensters: opent.length === 3 && opent.every(Boolean), stap: state.currentStep,
-                  knopUitAan: [uit, aan], nietInTegel: !document.querySelector('#mediahoekScreen .laatste-stap, #mediahoekScreen #consentCheckbox') };
+                  knopUitAan: [uit, aan], nietInTegel: !document.querySelector('#mediahoekScreen #consentCheckbox'), laatsteStapWeg: !document.querySelector('.laatste-stap') };
+                state.songs = []; renderSongs();
               }
+              currentUser = { id: 'u1', email: 't@t.nl' }; window.TT_STUB.session = { user: currentUser };
               // Je mediahoek: hetzelfde raster
               myMusicianId = 'm1'; hasOwnProfile = true;
               showView('profieltegels'); await w(200); await openTegelScreen('mediahoek'); await w(400);
@@ -15613,19 +15600,12 @@ def blok_tt543_blok3():
               u.tegel.na = mhMediaLinks.map(l => l.url); u.tegel.gewijzigd = mhFieldSnapshot() !== mhSnapshot;
               return u;
             }""")
-            if breed == 390:
-                page.evaluate("showView('register'); goTo(3)"); page.wait_for_timeout(800)
-                page.evaluate("""() => { state.mediaFiles = [{ type: 'foto', url: 'icon-512-v3.png', name: '' }, { type: 'video', url: 'https://x/c.mp4', name: '' }];
-                  state.mediaLinks = [{ url: 'https://soundcloud.com/a/b', inBanner: true }]; renderMediaGrid();
-                  document.querySelectorAll('#step3 h2.hoofdstuk-kop')[1].scrollIntoView(); window.scrollBy(0, -80); }""")
-                page.wait_for_timeout(300)
-                page.screenshot(path="/tmp/tt543_blok3_raster.png")
             ctx.close()
         browser.close()
     httpd.shutdown()
     for breed in (390, 360):
         u = uit[breed]; j = json.dumps(u, ensure_ascii=False)[:600]
-        check(f"{breed}px: een nieuwe bezoeker ziet in stap 4 meteen '+ Toevoegen', zonder voorbereiding (8D 07-11-2026)",
+        check(f"{breed}px: wie nog geen media heeft, ziet in Je mediahoek meteen '+ Toevoegen', zonder voorbereiding (8D 07-11-2026)",
               u["nieuw"] == {"kinderen": 1, "toevoegen": True}, j)
         check(f"{breed}px: één raster van drie kolommen, 8px ertussen, vierkante tegels van gelijke maat",
               u["raster"]["kolommen"] == 3 and u["raster"]["kolomGat"] == 8 and u["raster"]["rijGat"] == 8
@@ -15643,7 +15623,7 @@ def blok_tt543_blok3():
         check(f"{breed}px: Toevoegen in kolom 1: dezelfde plek en breedte",
               u["menuRechts"] == {"breed": 0, "links": 0, "onder": 6}, j)
         check(f"{breed}px: Foto opent de kiezer voor beelden, Video die voor video's",
-              u["kiezer"] == ["image/*", "video/*"], j)
+              u["kiezer"] == ["image/jpeg,image/png,image/gif,image/webp", "video/mp4,video/quicktime"], j)  # JPG voorop: een iPhone zet HEIC zelf om (Ronald 28-12-2026)
         check(f"{breed}px: bij 10 bestanden (TT-669) zegt de app 'Maximum van 10 bestanden bereikt.' en opent de kiezer niet",
               u["grensBeeld"] == {"kiezer": 0, "toast": "Maximum van 10 bestanden bereikt."}, j)
         check(f"{breed}px: Link opent het venster 'Link toevoegen', schermvullend, veld leeg met de cursor erin, 'Link' rechts, Toevoegen uit",
@@ -15661,14 +15641,11 @@ def blok_tt543_blok3():
         check(f"{breed}px: het bannerteken op een link-tegel wisselt zonder hertekenen; de teller telt mee; ✕ haalt de link weg",
               u["linkBanner"] == {"zelfde": True, "stand": "true", "teller": True} and u["naWeg"] == 0, j)
         l = u["laatste"]
-        check(f"{breed}px: 'De laatste stap' staat los onder de media: 80px tot een streep van 4px over de hele breedte, 32px tot de kop (TT-607, besluit Ronald 14-11-2026: \"F\")",
-              l["naMedia"] and l["mediaTotStreep"] == 80 and l["streepBreed"] and l["streep"].startswith("4px solid") and l["streepTotKop"] == 32
-              and l["kop"] == "De laatste stap", j)
-        check(f"{breed}px: het akkoord met vinkje onder de kop (12px, TT-543 laag 3, besluit Ronald 13-11-2026, 3-5 A), vinkje op de lijn van de kop, 12/16px; Profiel aanmaken pas aan na het vinkje (besluit Ronald 07-11-2026: B)",
-              l["kopTotRegel"] == 12 and l["vinkOpLijn"] == 0 and l["maat"] == "12px/16px" and l["knopUitAan"] == [True, True]
+        check(f"{breed}px: TT-801: het akkoord staat 32px onder het zoekveld of onder de setlist, vinkje op de linkerlijn, 12/16px; Profiel aanmaken pas aan na het vinkje; \"De laatste stap\" is weg",
+              l["ruimte"] == [32, 32] and l["vinkOpLijn"] == 0 and l["maat"] == "12px/16px" and l["knopUitAan"] == [True, True] and l["laatsteStapWeg"]
               and l["tekst"] == "Ik ga akkoord met de Gebruiksvoorwaarden, Privacyverklaring en Gedragscode.", j)
-        check(f"{breed}px: de drie namen openen hun venster, de wizard blijft op stap 4; de tegel Je mediahoek heeft geen laatste stap",
-              l["vensters"] and l["stap"] == 3 and l["nietInTegel"], j)
+        check(f"{breed}px: de drie namen openen hun venster, de wizard blijft op stap 3; de tegel Je mediahoek heeft geen akkoord",
+              l["vensters"] and l["stap"] == 2 and l["nietInTegel"], j)
         check(f"{breed}px: Je mediahoek heeft hetzelfde raster, met Toevoegen als laatste tegel en 12px onder de bannerzin",
               u["tegel"]["raster"] and u["tegel"]["kinderen"] == 3 and u["tegel"]["laatste"] and u["tegel"]["tellerTotRaster"] == 12, j)
         check(f"{breed}px: een link toevoegen in Je mediahoek zet hem in de lijst en telt als wijziging voor Opslaan",
@@ -15878,8 +15855,6 @@ def blok_tt543_blok4():
                 normaal: NORMAAL('#step1') };
               goTo(2); state.songs = [{ title: 'a', artist: 'A', level: 'podium' }, { title: 'b', artist: 'B', level: null }]; if (typeof renderSongs === 'function') renderSongs(); await w(100);
               u.wizard.normaalStap3 = NORMAAL('#step2');
-              goTo(3); await w(300); u.wizard.normaalStap4 = NORMAAL('#step3');
-              let wk = 0; $('avatarInput').click = () => wk++; document.querySelector('#step3 .avatar-info').click(); u.wizard.tekstKiest = wk;
               showView('about');
               return u; }""")
             ctx.close()
@@ -15893,8 +15868,8 @@ def blok_tt543_blok4():
                   d["balk"] == u["wiz"]["balk"] and d["vast"] == "fixed" and d["tekst"] == "Opslaan" and d["knopH"] == u["wiz"]["knopH"]
                   and d["inBeeld"] and d["actieRij"] == 0 and d["pad"] == u["wiz"]["pad"], json.dumps([d, u["wiz"]]))
         # TT-543 laag 3, besluit Ronald 13-11-2026, 3-10: het bioveld groeit mee; is de pagina korter dan het scherm, dan blijft de rest van het scherm leeg.
-        check(f"{breed}px Wie ben je: onderaan dezelfde ruimte voor de balk als in stap 1, en minstens dezelfde ruimte tussen de inhoud en de balk",
-              u["tegels"]["wieBenJe"]["pad"] == u["wiz"]["pad"] and u["tegels"]["wieBenJe"]["inhoudTotBalk"] >= u["wiz"]["inhoudTotBalk"], json.dumps([u["tegels"]["wieBenJe"], u["wiz"]]))
+        check(f"{breed}px Wie ben je: onderaan dezelfde ruimte voor de balk als in stap 1, en minstens 16 tussen de inhoud en de balk",
+              u["tegels"]["wieBenJe"]["pad"] == u["wiz"]["pad"] and u["tegels"]["wieBenJe"]["inhoudTotBalk"] >= 16, json.dumps([u["tegels"]["wieBenJe"], u["wiz"]]))
         check(f"{breed}px Opslaan in de balk slaat op (Wie ben je)", u["opgeslagen"] == "Een langere bio voor de test.", j)
         check(f"{breed}px tegeloverzicht: per tegel wat je invulde, in één vraag; geen extra ruimte onderaan",
               u["vol"]["subs"] == ["Ronald Wever · Den Haag", "Drums, Zang · Rock, Indie", "3 nummers", "Profielfoto · 2 foto's · 1 video · 1 link"]
@@ -15902,7 +15877,7 @@ def blok_tt543_blok4():
         check(f"{breed}px tegeloverzicht: terug na Opslaan toont de nieuwe gegevens",
               u["ververst"]["subs"][0] == "Ronald Wever · Delft" and u["ververst"]["subs"][2] == "1 nummer" and u["ververst"]["pad"] == u["vol"]["pad"], j)
         check(f"{breed}px leeg profiel: \"Nog leeg\" met wat je kunt doen, vet in de signaalkleur; elke tegel even hoog",
-              u["leeg"]["subs"][1:] == ["Nog leeg · kies een instrument", "Nog leeg · kies drie nummers", "Nog leeg · voeg een foto toe"]
+              u["leeg"]["subs"][1:] == ["Nog leeg · kies een instrument", "Nog leeg · voeg je nummers toe", "Nog leeg · voeg een foto toe"]
               and u["leeg"]["aantal"] == 3 and u["leeg"]["dik"] == "700" and len(set(u["leeg"]["hoog"] + u["vol"]["hoog"])) == 1, j)
         check(f"{breed}px een lange regel blijft op één regel (16px) en eindigt op \"…\" binnen de tegel",
               u["lang"]["regel"] == 16 and u["lang"]["afgekapt"] and u["lang"]["eind"] == "ellipsis" and u["lang"]["binnen"], j)
@@ -15929,10 +15904,10 @@ def blok_tt543_blok4():
               b["a"]["plek"] == {"naGetikte": True, "afstand": 8, "voorTweede": True, "toevoegenLaatst": "wspInstrumentField"}, jb)
         check(f"{breed}px 22: een tik op \"+ Genre\" opent het keuzemenu (geen venster); zonder instrument staat de foutregel onder het raster",
               t["lijst"] and t["fout"] == ["Kies minimaal één instrument", "wspInstrumentBadgeRow"], jb)
-        check(f"{breed}px F4 (8D): met gevulde schermen geen regelhoogte \"normal\" in Wat speel je, Je setlist en Je mediahoek, en in stap 2, 3 en 4; de bannerregel 16px",
-              not any(b["f4"].values()) and not b["wizard"]["normaal"] and not b["wizard"]["normaalStap3"] and not b["wizard"]["normaalStap4"] and b["bannerRegel"] == "16px", jb)
-        check(f"{breed}px blok 4b (besluit Ronald 08-11-2026, vervangt 26): een tik op de tekst naast de profielfoto doet niets, in de tegel en in stap 4",
-              b["tekstKiest"] == 0 and b["wizard"]["tekstKiest"] == 0, jb)
+        check(f"{breed}px F4 (8D): met gevulde schermen geen regelhoogte \"normal\" in Wat speel je, Je setlist en Je mediahoek, en in stap 2 en 3; de bannerregel 16px",
+              not any(b["f4"].values()) and not b["wizard"]["normaal"] and not b["wizard"]["normaalStap3"] and b["bannerRegel"] == "16px", jb)
+        check(f"{breed}px blok 4b (besluit Ronald 08-11-2026, vervangt 26): een tik op de tekst naast de profielfoto doet niets, in de tegel",
+              b["tekstKiest"] == 0, jb)
         check(f"{breed}px 21 C en 22 (stap 2): dezelfde vorm als de tegel",
               b["wizard"]["instr"] == ["instrumentPickerField", "Instrument"] and b["wizard"]["genre"] == ["genrePickerField", "Genre"]
               and b["wizard"]["kolom"] == 1 and b["wizard"]["maat"] == "15px", jb)
@@ -15945,13 +15920,13 @@ def blok_tt543_blok4():
 def blok_tt543_blok4b():
     print("\nBlok 137 — TT-543 blok 4b: een foto later verschuiven (profielfoto, bandfoto, bannerfoto)")
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    check("blok 4b: een tik op de foto gaat via avatarTik, mhAvatarTik en bmFotoTik; Wijzig kiest nog steeds een foto",
-          'id="avatarPreview" onclick="avatarTik()"' in html and 'id="mhAvatarPreview" onclick="mhAvatarTik()"' in html
+    check("blok 4b: een tik op de foto gaat via mhAvatarTik en bmFotoTik (TT-801: niet meer bij aanmelden); Wijzig kiest nog steeds een foto",
+          'id="avatarPreview"' not in html and 'id="mhAvatarPreview" onclick="mhAvatarTik()"' in html
           and 'id="bmFotoPreview" onclick="bmFotoTik()"' in html
-          and html.count("class=\"avatar-edit-btn\" onclick=\"document.getElementById('avatarInput').click()\"") == 1
+          and html.count("class=\"avatar-edit-btn\" onclick=\"document.getElementById('avatarInput').click()\"") == 0
           and html.count("class=\"avatar-edit-btn\" onclick=\"document.getElementById('mhAvatarInput').click()\"") == 1
           and "class=\"avatar-edit-btn\" onclick=\"document.getElementById('bmFotoInput').click()\"" in html, "")
-    check("blok 4b (besluit Ronald 08-11-2026): de tekst naast de foto doet niets, op alle drie de schermen",
+    check("blok 4b (besluit Ronald 08-11-2026): de tekst naast de foto doet niets, op beide schermen",
           'class="avatar-info" onclick' not in html, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
@@ -16043,16 +16018,6 @@ def blok_tt543_blok4b():
               u.banner.opslaanAan = !document.querySelector('#mediahoekScreen .wizard-action-bar .btn-primary').disabled;
               mhSpeelMedia(1); await w(200);
               u.groot = { lightbox: $('mediaLightbox').classList.contains('visible'), venster: open() }; closeMediaLightbox();
-              // 4. Stap 4 van de aanmelding, nog zonder account.
-              S.session = null; currentUser = null; showView('register'); await w(200); goTo(3); await w(300);
-              removeAvatar(); let wk = 0; $('avatarInput').click = () => wk++; await avatarTik();
-              u.wiz = { kiesZonderFoto: wk };
-              const tw = handleAvatarUpload(bestand); await w(400); uitsnedeGebruiken(); await tw; await w(100);
-              u.wiz.bewaard = { file: state.avatarFile instanceof File, bron: state.avatarBron === bestand, kader: !!uitsnedeGeldig(state.avatarKader), url: state.avatarUrl };
-              u.wiz.regel = zichtbaar(document.querySelector('#step3 .avatar-info p.kop-met-foto'));
-              const k1 = state.avatarKader; const tw2 = avatarTik(); await w(400);
-              u.wiz.opPlek = open(); uitsnedeGebruiken(); await tw2; u.wiz.zelfdeBron = state.avatarBron === bestand && dicht(state.avatarKader, k1);
-              u.wiz.velden = fotoBronVelden();
               // 5. Onze media: de bandfoto.
               currentUser = { id: 'u1', email: 't@t.nl' }; showView('profieltegels'); await w(200);
               Object.values(TEGEL_SCREENS).forEach(id => $(id).style.display = 'none'); $('bandMediaScreen').style.display = '';
@@ -16100,11 +16065,6 @@ def blok_tt543_blok4b():
               u["banner"]["venster"] and u["banner"]["titel"] == "Bannerfoto" and u["banner"]["anders"] and u["banner"]["opslaanAan"], ju)
         check(f"{breed}px een tik op een andere foto opent hem groot, zonder venster",
               u["groot"] == {"lightbox": True, "venster": False}, ju)
-        wz = u["wiz"]
-        check(f"{breed}px stap 4 zonder account: zonder foto kiest een tik een foto; met foto bewaart de app bestand, hele foto en plek",
-              wz["kiesZonderFoto"] == 1 and wz["bewaard"] == {"file": True, "bron": True, "kader": True, "url": None} and wz["regel"], ju)
-        check(f"{breed}px stap 4: een tik verschuift dezelfde hele foto; zonder link gaan er geen bron en plek naar de database",
-              wz["opPlek"] and wz["zelfdeBron"] and wz["velden"] == {"avatar_bron": None, "avatar_kader": None}, ju)
         bd = u["band"]
         check(f"{breed}px Onze media: zonder bandfoto kiest een tik een foto; met foto de regel \"Tik op de foto om hem te verschuiven.\" en het venster Bandfoto",
               bd["kies"] == 1 and not bd["regelLeeg"] and bd["titel"] == "Bandfoto" and bd["regel"] == "Tik op de foto om hem te verschuiven.", ju)
@@ -17184,7 +17144,8 @@ def blok_tt582_bundel():
     # L>H 34 = 4 + 22 + 8, was 12 zonder sterren); Onze muziek heeft het gekozen genre als rij (V>V 72, dan V>H 64).
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
     # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",72],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4]],"wizard4":[],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    # TT-801 (besluit Ronald 27-12-2026): stap 1 heeft vijf veldrijen en geen koppen; onder de setlist 32 tot het akkoord; de mediastap is weg (17 schermen).
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4],["V>L",32]],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -17205,7 +17166,6 @@ window.TT_STUB.data.bands.push({ id: 'b9', name: '', city: '', zip: '', city_sou
      ("wizard1", 0, ["showView('register')"]),
      ("wizard2", 0, ["showView('register')", "goTo(1)"]),
      ("wizard3", 0, ["showView('register')", "goTo(2)"]),
-     ("wizard4", 0, ["showView('register')", "goTo(3)"]),
      ("toestemming", 0, ["showView('register')", "ouderStapTonen()"]),
      ("muzikanten", 0, ["showView('search')", "openZoekScherm('muzikanten',{geenZoek:true})", "if(document.getElementById('zoekFilterVak').hidden) toggleZoekFilters()"]),
      ("mixmatch", 0, ["showView('search')", "openZoekScherm('mixmatch',{geenZoek:true})"]),
@@ -17268,7 +17228,7 @@ window.TT_STUB.data.bands.push({ id: 'b9', name: '', city: '', zip: '', city_sou
                     afwijk.append([sid, m["gaps"], m["leeg"]])
                 ctx.close()
             n = "licht" if thema == "light" else "donker"
-            check(f"TT-582 {n}: op alle 18 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, regel onder een veld 8px; geen lege uitlegregel)",
+            check(f"TT-582 {n}: op alle 17 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, regel onder een veld 8px; geen lege uitlegregel)",
                   not afwijk, json.dumps(afwijk)[:600])
         for thema in ("dark", "light"):
             n = "licht" if thema == "light" else "donker"
@@ -18246,7 +18206,7 @@ def blok_bundel_133():
 
 
 def blok_bundel_135():
-    print("\nBlok 158 — sessie 135, eerste indruk: hoes op stap 1 (TT-508), terug in de aanmelding (TT-302), geel in de balk (TT-611), kop in een menu (TT-599, TT-605), Beheerder in Bezetting (TT-600), geen knop bij geblokkeerden (TT-606)")
+    print("\nBlok 158 — sessie 135, eerste indruk (de hoes op stap 1 is weg, TT-801): terug in de aanmelding (TT-302), geel in de balk (TT-611), kop in een menu (TT-599, TT-605), Beheerder in Bezetting (TT-600), geen knop bij geblokkeerden (TT-606)")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten = []
@@ -18266,37 +18226,6 @@ def blok_bundel_135():
             page.wait_for_timeout(500)
             return ctx, page
         INGELOGD = "() => { currentUser = { id: 'u1', email: 'test@talenttent.org' }; myMusicianId = 'm1'; hasOwnProfile = true; window.getMyMusicianId = async () => 'm1'; window.emailWachtOpBevestiging = async () => null; }"
-
-        # TT-508: de hoes bovenaan stap 1.
-        for breed in (360, 390):
-            ctx, page = nieuw(breed=breed)
-            page.evaluate("showView('landing')"); page.wait_for_timeout(200)
-            page.evaluate("showView('register')"); page.wait_for_timeout(500)
-            meet = r"""() => { const R = e => e.getBoundingClientRect(), v = document.getElementById('wizHoes'), h = v.querySelector('.hoes');
-              if (!h) return null;
-              const st = document.querySelector('#view-register .steps'), kop = document.querySelector('#step0 .hoofdstuk-kop');
-              return { naam: h.querySelector('.profile-name').textContent, regel: h.querySelector('.profile-meta').textContent,
-                hoog: Math.round(R(h).height), links: Math.round(R(h).left), rechts: Math.round(innerWidth - R(h).right),
-                boven: Math.round(R(h).top - R(st).bottom), totKop: Math.round(R(kop).top - R(h).bottom), schijnwerper: !!h.querySelector('.hoes-bundel'),
-                eersteBoven: v.nextElementSibling === kop, verborgen: v.getAttribute('aria-hidden') }; }"""
-            u = {"leeg": page.evaluate(meet)}
-            page.type('#fname', 'Sam'); page.type('#lname', 'de Vries'); page.type('#birth_date', '01012000'); page.wait_for_timeout(200)
-            page.evaluate("() => { document.getElementById('zip').value = '2595'; applyResolvedCity('Den Haag', '2595', document.getElementById('postcodeStatus')); }")
-            page.wait_for_timeout(300)
-            u["vol"] = page.evaluate(meet)
-            u["leeftijd"] = page.evaluate("calcAge('01-01-2000')")
-            page.click("#naamTonenControl [data-mode='gebruikersnaam']"); page.type('#username', 'samdrums'); page.wait_for_timeout(200)
-            u["gebruikersnaam"] = page.evaluate(meet)["naam"]
-            page.click("#naamTonenControl [data-mode='echt']"); page.fill('#birth_date', ''); page.type('#birth_date', '01012012'); page.wait_for_timeout(200)
-            u["onder16"] = page.evaluate(meet)["naam"]
-            page.evaluate("goTo(1)"); page.wait_for_timeout(200); page.evaluate("goTo(0)"); page.wait_for_timeout(300)
-            u["terug"] = page.evaluate(meet)["naam"]
-            # De tegel Wie ben je krijgt geen hoes (besluit Ronald 14-11-2026: "Nee, alleen links").
-            page.evaluate(BLOK155_DATA); page.evaluate(INGELOGD)
-            page.evaluate("showView('profieltegels')"); page.wait_for_timeout(400); page.evaluate("openTegelScreen('wieBenJe')"); page.wait_for_timeout(800)
-            u["tegel"] = page.evaluate("() => document.querySelectorAll('#wieBenJeScreen .hoes, #wieBenJeScreen .wiz-hoes').length")
-            uit[("508", breed)] = u
-            ctx.close()
 
         # TT-302: pijl en toestelknop doen wat Terug doet.
         ctx, page = nieuw()
@@ -18378,16 +18307,6 @@ def blok_bundel_135():
         browser.close()
     httpd.shutdown()
 
-    for breed in (360, 390):
-        u = uit[("508", breed)]
-        check(f"TT-508, {breed}px: bovenaan stap 1 de hoes met de schijnwerper, 200px hoog binnen de marge, 32px onder de stappenbalk en 32px boven 'Over jou'; leeg 'Jouw naam' en 'Je leeftijd · je plaats' (besluit Ronald 14-11-2026: \"ja\")",
-              u["leeg"] is not None and {k: u["leeg"][k] for k in ("naam", "regel", "hoog", "links", "rechts", "boven", "totKop", "schijnwerper", "eersteBoven", "verborgen")}
-              == {"naam": "Jouw naam", "regel": "Je leeftijd · je plaats", "hoog": 200, "links": 16, "rechts": 16, "boven": 32, "totKop": 32, "schijnwerper": True, "eersteBoven": True, "verborgen": "true"},
-              json.dumps(u["leeg"], ensure_ascii=False))
-        check(f"TT-508, {breed}px: tijdens het typen komen naam, leeftijd en plaats in de hoes; de naam volgt Naam op je profiel, onder de 16 de gebruikersnaam; terug naar stap 1 blijft het staan",
-              u["vol"]["naam"] == "Sam de Vries" and u["vol"]["regel"] == f"{u['leeftijd']} jaar · Den Haag" and u["gebruikersnaam"] == "samdrums"
-              and u["onder16"] == "samdrums" and u["terug"] == "samdrums", json.dumps(u, ensure_ascii=False))
-        check(f"TT-508, {breed}px: de tegel Wie ben je krijgt geen hoes (besluit Ronald 14-11-2026: \"Nee, alleen links\")", u["tegel"] == 0, json.dumps(u["tegel"]))
     t = uit["302"]
     check("TT-302: in de aanmelding gaat de pijl een stap terug, net als de knop Terug (besluit Ronald 14-11-2026: \"ja\")",
           t["pijl"] == {"view": "register", "stap": 1, "vraag": None}, json.dumps(t["pijl"]))
@@ -19001,7 +18920,7 @@ def blok_tt543_onderdeel9():
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
     check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 6 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+          "Laatst bijgewerkt: 28 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19430,8 +19349,8 @@ def blok_tt543_laag3():
                       tikHoog: hh, tikBreed: bb, laatsteRandTekst: Math.round(r(rij[rij.length - 1]).bottom - tn[tn.length - 1].bottom) }; }
                   if (naam === 'privacy') { const d = v.querySelector('.doc-view'); u.alinea = getComputedStyle(d.querySelector('p')).marginBottom; u.lijst = getComputedStyle(d.querySelector('li')).marginBottom; }
                   if (naam === 'wizard1' || naam === 'wizard2') { const st = v.querySelector('.steps'); const p = v.querySelector('.panel.active');
-                    const k = [...p.querySelectorAll('.wiz-hoes .hoes, .hoofdstuk-kop-rij, .hoofdstuk-kop')].find(e => r(e).height); u.stappenKop = Math.round(r(k).top - r(st).bottom); }  // TT-508: op stap 1 staat de hoes eerst
-                  if (naam === 'mijn-profiel') { const h = v.querySelector('.hoes'); u.hoesBoven = Math.round(r(h).top - L3.kop()); }
+                    const k = [...p.querySelectorAll('.hoofdstuk-kop-rij, .hoofdstuk-kop, label')].find(e => r(e).height); u.stappenKop = Math.round(r(k).top - r(st).bottom); }  // TT-801: stap 1 begint met de eerste veldnaam
+                  if (naam === 'mijn-profiel') { const h = v.querySelector('.hoes'); const mk = [...v.querySelectorAll('#profielAfBanner .melding')].find(e => r(e).height); u.hoesBoven = Math.round(r(h).top - (mk ? r(mk).bottom : L3.kop())); }
                   if (naam === 'gesprek') { const b = [...document.querySelectorAll('#messagesThreadList .message-bubble')].pop(); u.berichtVeld = Math.round(r($('messagesReplyInput')).top - r(b).bottom); }
                   // 3-9: de maten van de tekens.
                   u.tekens = {}; for (const [n, sel] of [['onderbalk', '.bottom-nav-btn svg'], ['inklap', '.nummers-inklap-regel svg'], ['overneem', '.nummer-overneem svg']]) {
@@ -19485,7 +19404,7 @@ def blok_tt543_laag3():
               json.dumps([uitslag[(b, n)].get(k) for n, k in (("berichten", "rijGap"), ("zoeken-start", "zoekGap"), ("bandpagina", "rijGapBand"), ("band-muziek", "mediaGap"))]))
         check(f"{b}px: een leespagina heeft 16px tussen twee alinea's en 8px tussen twee regels van een lijst (3-8 B)",
               uitslag[(b, "privacy")]["alinea"] == "16px" and uitslag[(b, "privacy")]["lijst"] == "8px", "")
-        check(f"{b}px: de stappenbalk staat 32px boven de eerste kop (stap 1: boven de hoes, TT-508); de profielfoto 16px onder de kop (3-6b)",
+        check(f"{b}px: de stappenbalk staat 32px boven de eerste kop (stap 1: boven de eerste veldnaam, TT-801); de hoes 16px onder de kop of de melding (3-6b)",
               uitslag[(b, "wizard1")]["stappenKop"] == 32 and uitslag[(b, "wizard2")]["stappenKop"] == 32 and uitslag[(b, "mijn-profiel")]["hoesBoven"] == 16,
               json.dumps([uitslag[(b, "wizard1")]["stappenKop"], uitslag[(b, "wizard2")]["stappenKop"], uitslag[(b, "mijn-profiel")]["hoesBoven"]]))
         t = {}
@@ -19898,7 +19817,7 @@ def blok_bundel1_media():
               const hint = () => document.querySelector('#uitsnedeModal .uitsnede-hint');
               const regels = e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
               // De echte routes: wizard (profielfoto), Je mediahoek (profielfoto), Onze media (bandfoto), een bannerfoto.
-              const routes = [['wizard', () => handleAvatarUpload(foto())], ['mediahoek', () => mhHandleAvatarUpload(foto())],
+              const routes = [['naAanmelden', () => fotoVraagKies(foto())], ['mediahoek', () => mhHandleAvatarUpload(foto())],
                               ['onzeMedia', () => bmFotoKiezen(foto())], ['banner', () => kiesUitsnede(foto(), 'banner')]];
               for (const [naam, start] of routes) {
                 start(); await w(400);
@@ -19910,14 +19829,14 @@ def blok_bundel1_media():
               window.showToast = (t, d) => { oproepen.push([t, d === undefined ? null : d]); return echt(t, d); };
               const video = new File([new Uint8Array(60 * 1024 * 1024)], 'optreden.mp4', { type: 'video/mp4' });
               const grotefoto = new File([new Uint8Array(40 * 1024 * 1024)], 'groot.jpg', { type: 'image/jpeg' });
-              for (const [naam, fn] of [['wizard', handleFileSelect], ['mediahoek', mhHandleFileSelect], ['onzeMedia', bmHandleFileSelect]]) {
+              for (const [naam, fn] of [['mediahoek', mhHandleFileSelect], ['onzeMedia', bmHandleFileSelect]]) {
                 oproepen.length = 0; fn([video]); u.toast[naam] = oproepen.slice();
                 oproepen.length = 0; fn([grotefoto]); u.toast[naam + 'Foto'] = oproepen.slice();
               }
               window.showToast = echt;
               // De echte duur: na 7,5 seconden staat hij er nog, na 8,5 niet meer.
               const t = document.getElementById('appToast');
-              handleFileSelect([video]); await w(400);
+              mhHandleFileSelect([video]); await w(400);
               u.regels.toast = Math.round((t.clientHeight - parseFloat(getComputedStyle(t).paddingTop) - parseFloat(getComputedStyle(t).paddingBottom)) / parseFloat(getComputedStyle(t).lineHeight));
               const r50 = document.createRange(); const tn = t.firstChild; const i = tn.textContent.indexOf('50');
               r50.setStart(tn, i); r50.setEnd(tn, i + 5); u.vijftigEenRegel = r50.getClientRects().length === 1;
@@ -19930,14 +19849,14 @@ def blok_bundel1_media():
     httpd.shutdown()
     for breed, u in uit.items():
         j = json.dumps(u, ensure_ascii=False)
-        check(f"TT-542 ({breed}): de zin in het fotovenster is bij een profielfoto (wizard, Je mediahoek) '{PROFIEL}', bij een bandfoto '{BAND}', bij een bannerfoto de oude zin",
-              u["zin"] == {"wizard": PROFIEL, "mediahoek": PROFIEL, "onzeMedia": BAND, "banner": BANNER}, j)
-        check(f"TT-542 ({breed}): de zin staat op één regel", all(u["regels"][k] == 1 for k in ("wizard", "mediahoek", "onzeMedia", "banner")), json.dumps(u["regels"]))
-        check(f"TT-571 ({breed}): een video boven 50 MB geeft op alle drie de plekken de tekst van Ronald, 8 seconden (besluiten Ronald 14-11-2026)",
-              all(u["toast"][k] == [[VIDEO, 8000]] for k in ("wizard", "mediahoek", "onzeMedia")), j)
+        check(f"TT-542 ({breed}): de zin in het fotovenster is bij een profielfoto (na het aanmelden, Je mediahoek) '{PROFIEL}', bij een bandfoto '{BAND}', bij een bannerfoto de oude zin",
+              u["zin"] == {"naAanmelden": PROFIEL, "mediahoek": PROFIEL, "onzeMedia": BAND, "banner": BANNER}, j)
+        check(f"TT-542 ({breed}): de zin staat op één regel", all(u["regels"][k] == 1 for k in ("naAanmelden", "mediahoek", "onzeMedia", "banner")), json.dumps(u["regels"]))
+        check(f"TT-571 ({breed}): een video boven 50 MB geeft op beide plekken de tekst van Ronald, 8 seconden (besluiten Ronald 14-11-2026)",
+              all(u["toast"][k] == [[VIDEO, 8000]] for k in ("mediahoek", "onzeMedia")), j)
         check(f"TT-571 ({breed}): een te grote foto houdt zijn eigen melding en de gewone duur",
               all(len(u["toast"][k + "Foto"]) == 1 and "30 MB" in u["toast"][k + "Foto"][0][0] and u["toast"][k + "Foto"][0][1] is None
-                  for k in ("wizard", "mediahoek", "onzeMedia")), j)
+                  for k in ("mediahoek", "onzeMedia")), j)
         check(f"TT-571 ({breed}): de melding staat na 7,5 seconden nog in beeld en is na 8,5 seconden weg", u["na75"] and not u["na85"], j)
         check(f"TT-571 ({breed}): '50 MB' breekt niet over twee regels (vaste spatie)", u["vijftigEenRegel"], j)
     check("geen paginafouten in blok 161", not fouten, "; ".join(fouten)[:300])
@@ -19950,23 +19869,23 @@ def blok_bundel_e():
     bands_js = open(os.path.join(ROOT, "bands.js"), encoding="utf-8").read()
     GROEP = "Met deze datum kom je in een andere leeftijdsgroep. Is dit echt je geboortedatum?"
     # TT-626: de grens staat op elk veld met vrije tekst van een profiel of band (besluit Ronald 15-11-2026: bio en Wie zijn we 1000).
-    grenzen = {"fname": 40, "lname": 40, "wbjFname": 40, "wbjLname": 40, "bio": 1000, "wbjBio": 1000, "bwBio": 1000, "linkToevoegenVeld": 500}
+    grenzen = {"fname": 40, "wbjFname": 40, "wbjLname": 40, "wbjBio": 1000, "bwBio": 1000, "linkToevoegenVeld": 500}
     gevonden = {}
     for vid in grenzen:
         m = re.search(r'<(?:input|textarea)\b[^>]*\bid="%s"[^>]*>' % vid, html)
         gevonden[vid] = int(re.search(r'maxlength="(\d+)"', m.group(0)).group(1)) if m and 'maxlength="' in m.group(0) else None
-    check("TT-626: maxlength op de acht velden: voor- en achternaam 40 (stap 1, Wie ben je), bio en Wie zijn we 1000, de link 500",
+    check("TT-626: maxlength op de zes velden: voornaam (stap 1) en voor- en achternaam (Wie ben je) 40, bio en Wie zijn we 1000, de link 500",
           gevonden == grenzen, json.dumps(gevonden))
     check("TT-626: de link van een eigen nummer van een band hoogstens 500, de titel 80 (zoals de database)",
           re.search(r'id="bmzUrl\$\{i\}"[^>]*maxlength="500"', bands_js) and re.search(r'id="bmzTitel\$\{i\}"[^>]*maxlength="80"', bands_js), "")
-    for vid, tel in (("bio", "bioTeller"), ("wbjBio", "wbjBioTeller"), ("bwBio", "bwBioTeller")):
+    for vid, tel in (("wbjBio", "wbjBioTeller"), ("bwBio", "bwBioTeller")):
         check(f"TT-626: onder {vid} staat een teller ({tel}) en het veld werkt hem bij",
               f'<div id="{tel}" class="teken-teller" hidden></div>' in html
               and re.search(r'id="%s"[^>]*oninput="updateCharCounter\(\'%s\',\'%s\',1000\)"' % (vid, vid, tel), html), "")
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
@@ -20057,8 +19976,8 @@ def blok_bundel_e():
           zet('bandName', 'Talent Tent'); await saveBandRun(); await w(); u.beheerBand = msg('bandName');
           zet('bandName', 'The Support Act'); await saveBandRun(); await w(); u.gewoneBand = msg('bandName') || '';
           zet('bandName', '');
-          zet('fname', 'Beheerder'); zet('lname', 'Jansen'); await nextStep(0); await w(); u.beheerStap1 = [msg('fname'), msg('lname') || ''];
-          zet('fname', ''); zet('lname', '');
+          zet('fname', 'Beheerder'); await nextStep(0); await w(); u.beheerStap1 = [msg('fname'), ''];
+          zet('fname', '');
           // Melden: zonder reden de fout onder de keuzes; een keuze haalt hem weg.
           toasts.length = 0;
           await openMeldModal('muzikant', 'm2', 'Rafaela'); await w();
@@ -20154,10 +20073,6 @@ def blok_bundel_d():
           // TT-660: geen leeftijd bij een datum die niet bestaat.
           u.leeftijd = [leeftijdUitVeld('31-02-2005'), leeftijdUitVeld('29-02-2005'), leeftijdUitVeld(''), leeftijdUitVeld('01-01-20'), typeof leeftijdUitVeld('01-01-2000')];
           showView('register'); await w();
-          zet('fname', 'Sanne'); zet('birth_date', '31-02-2005'); wizHoesBijwerken(); await w(200);
-          u.hoes31 = ($('wizHoes').textContent || '').replace(/\s+/g, ' ').trim();
-          zet('birth_date', '01-01-2000'); wizHoesBijwerken(); await w(200);
-          u.hoesGoed = ($('wizHoes').textContent || '').replace(/\s+/g, ' ').trim();
           zet('birth_date', '31-02-2012'); u.ouder31 = ouderLeeftijdUitVeld();
           zet('birth_date', ''); zet('fname', '');
           // TT-624: de plaats komt alleen uit de eigen lijst.
@@ -20346,8 +20261,8 @@ def blok_bundel_d():
           all(u["namen"][n] is False for n in nee) and all(u["namen"][n] is True for n in ja), json.dumps(u["namen"]))
     check("TT-660: geen leeftijd bij 31-02-2005, 29-02-2005, leeg of een halve datum; wel bij 01-01-2000",
           u["leeftijd"][:4] == [None, None, None, None] and u["leeftijd"][4] == "number", j)
-    check("TT-660: de hoes van stap 1 toont bij 31-02-2005 'Je leeftijd', bij 01-01-2000 de leeftijd; de regel voor de ouder ziet bij 31-02 geen leeftijd",
-          "Je leeftijd" in u["hoes31"] and " jaar" not in u["hoes31"] and " jaar" in u["hoesGoed"] and isinstance(u["ouder31"], float) and u["ouder31"] != u["ouder31"], j)  # NaN: geen leeftijd
+    check("TT-660: de regel voor de ouder ziet bij 31-02 geen leeftijd",
+          isinstance(u["ouder31"], float) and u["ouder31"] != u["ouder31"], j)  # NaN: geen leeftijd
     check("TT-624: de plaats bij een postcode komt alleen uit de eigen lijst: 2497 Den Haag (bron cache), 9999 niet gevonden, een storing een fout",
           u["bekend"] == {"found": True, "city": "Den Haag", "source": "cache"} and u["onbekend"] == {"found": False, "reason": "notfound"}
           and u["storing"] == {"found": False, "reason": "error"} and u["cacheRpc"] == 0, j)
@@ -20481,7 +20396,8 @@ def blok_tik_in_veldmelding():
             u[naam + "_setlist"] = {"voor": voor, "na": page.evaluate(stand, "filterSetlistCity")}
             page.evaluate("() => { setlistWantedSongs.length = 0; }")
             # Profiel aanmaken stap 1: de uitleg bij de gebruikersnaam blijft staan bij een tik op Postcode.
-            page.evaluate("() => { showView('register'); }")
+            # TT-801: het veld Gebruikersnaam staat er alleen onder de 16.
+            page.evaluate("() => { showView('register'); const d = document.getElementById('birth_date'); d.value = '01-01-' + (new Date().getFullYear() - 14); ouderLeeftijdsregel(); }")
             page.wait_for_timeout(500)
             tikken("#username")
             page.keyboard.type("Jan Groot", delay=30)
@@ -20545,8 +20461,8 @@ def blok_bundel_a():
     check("TT-616: supabase.js is het script direct vóór core.js",
           "supabase.js" in srcs and srcs.index("supabase.js") + 1 == srcs.index("core.js"), json.dumps(srcs))
     tussen = html[html.index('<script src="supabase.js'):html.index('<script src="core.js')]
-    check("TT-616: tussen de bibliotheek en core.js staat alleen de controle van TT-82 en de melding",
-          "window.ttBackendMissing = (typeof supabase" in tussen and "backendErrorOverlay" in tussen, "")
+    check("TT-616: tussen de bibliotheek en core.js staat alleen de controle van TT-82 (de melding: ttHerstel, TT-800)",
+          "window.ttBackendMissing = (typeof supabase" in tussen and tussen.count("<script") == 2, "")
     # TT-618: geen cursief bestand.
     check("TT-618: geen @font-face met font-style: italic",
           not re.search(r"@font-face\s*\{[^}]*font-style:\s*italic", css), "")
@@ -20638,6 +20554,7 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instrumen
         ctx.close()
         # (5) TT-82 blijft: zonder bibliotheek de melding, en de landingspagina.
         ctx, pg, gevraagd, _ = pagina(zonder_bib=True)
+        pg.wait_for_selector("#backendErrorOverlay.visible", timeout=15000)  # TT-800: eerst drie eigen pogingen
         u["zonder"] = pg.evaluate("() => ({ melding: getComputedStyle(document.getElementById('backendErrorOverlay')).display, mis: window.ttBackendMissing })")
         check("TT-616: zonder bibliotheek staat de melding van TT-82 er nog steeds",
               u["zonder"]["mis"] is True and u["zonder"]["melding"] != "none", json.dumps(u["zonder"]))
@@ -21951,6 +21868,7 @@ def blok_ronde2_zoeken():
             const gr = () => document.querySelectorAll('#gedeeldResults .results-list > .gedeeld-rij');
             u.gedeeld = { start: gr().length, melding: $('gedeeldResults').textContent.includes('Toont de eerste'),
               kop: (document.querySelector('#gedeeldResults .results-count') || {}).textContent };
+            document.dispatchEvent(new Event('touchmove')); // het lid scrolt met zijn vinger: dan houdt de app het zoekveld niet meer in beeld (TT-801)
             const g30 = gr()[29].getBoundingClientRect(); window.scrollTo(0, window.scrollY + g30.top - innerHeight + 10); await w(150);
             u.gedeeld.na = gr().length;
             toggleGedeeldRij(gedeeldResultaat[55].sleutel); await w(400);
@@ -22485,9 +22403,9 @@ S.data.prikbord_zoek = [];
     priv = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     priv = priv[priv.index('id="view-privacy"'):priv.index('id="view-terms"')]
     check("TT-695: privacyverklaring hoofdstuk 6, de korte zin over oproepen (besluit Ronald 23-11-2026, sessie 203: \"ad 1. ja\") en 19 bij berichten",
-          # TT-721 (besluit Ronald 02-12-2026: de tekst volgt de app): vervangt de zin van 23-11-2026.
-          "<li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
-          and "iemand van 19 of ouder je pas een bericht" in priv and "onder de 18" not in priv and "18 of ouder" not in priv, "")
+          # TT-793 (besluiten Ronald 27-12-2026: "ad 3. A" en "ja" op de tekst): ook zonder account; vervangt de zin van TT-721.
+          "<li>Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
+          and "iemand van 19 of ouder je pas een bericht sturen of uitnodigen voor een band nadat jij die persoon eerst een bericht stuurde." in priv and "onder de 18" not in priv and "18 of ouder" not in priv, "")
     check("TT-396: geen JS-fouten in blok 177", not fouten, "; ".join(fouten)[:600])
 
 def blok_prikbord_cluster2():
@@ -23049,8 +22967,8 @@ S.data.talent_tent_berichten = [
           // 7. Dezelfde regel bij Korte bio en Wie zijn we (sessie 209 ad 4).
           u.fout = { bio: (() => { const el = $('wbjBio'); el.value = BIO_VOORBEELDEN.muzikant.vb[1]; return bioVoorbeeldFout('wbjBio', 'muzikant'); })(),
             band: (() => { const el = $('bwBio'); el.value = BIO_VOORBEELDEN.band.vb[0]; return bioVoorbeeldFout('bwBio', 'band'); })(),
-            eigen: (() => { const el = $('bio'); el.value = 'Ik speel drie jaar gitaar.'; return bioVoorbeeldFout('bio', 'muzikant'); })() };
-          $('wbjBio').value = ''; $('bwBio').value = ''; $('bio').value = '';
+            eigen: (() => { const el = $('wbjBio'); el.value = 'Ik speel drie jaar gitaar.'; return bioVoorbeeldFout('wbjBio', 'muzikant'); })() };
+          $('wbjBio').value = ''; $('bwBio').value = '';
           // 8. De knop onder een bericht van TalentTent: tekst en plek.
           const knopVan = soort => { const d = document.createElement('div'); d.innerHTML = pbTtBerichtHTML({ created_at: new Date().toISOString(),
             inhoud: soort === 'oproepen' ? { soort, oproepen: [] , meer: 2 } : { soort, oproep: 'o9', instrumenten: ['Drums'], elk: false, oproep_soort: 'gezocht', plaatser: 'm1', band: null,
@@ -23087,8 +23005,8 @@ S.data.talent_tent_berichten = [
     check("Korte bio en Wie zijn we: dezelfde melding bij een ongewijzigd voorbeeld (jou / jullie); eigen tekst gaat door",
           u["fout"]["bio"] == ["wbjBio", "Pas het voorbeeld aan, zodat het over jou gaat"]
           and u["fout"]["band"] == ["bwBio", "Pas het voorbeeld aan, zodat het over jullie gaat"] and u["fout"]["eigen"] is None, j(u["fout"]))
-    check("Ongewijzigd voorbeeld: de controle staat bij het opslaan van alle vier de plekken (aanmelding, Wie ben je, Wie zijn we, Reageren)",
-          "bioVoorbeeldFout('bio', 'muzikant')" in bron["wizard.js"] and "bioVoorbeeldFout('wbjBio', 'muzikant')" in bron["musicians.js"]
+    check("Ongewijzigd voorbeeld: de controle staat bij het opslaan van alle drie de plekken (Wie ben je, Wie zijn we, Reageren)",
+          "bioVoorbeeldFout('wbjBio', 'muzikant')" in bron["musicians.js"]
           and "bioVoorbeeldFout('bwBio', 'band')" in bron["bands.js"] and "bioVoorbeeldFout('pbBoodschap', 'reactie')" in bron["prikbord.js"], "")
     check("TT-396: geen JS-fouten in blok 179", not fouten, "; ".join(fouten)[:600])
 
@@ -23438,8 +23356,8 @@ S.data.prikbord_zoek = [];
         check(f"{n}: venster Reageren: kop Reageren, \"Oproep: <titel>\", witregel, \"<naam> ziet je profiel en jullie gezamenlijke nummers.\", geen voorbeeld (sessie 216)",
               v.get("kop") == "Reageren" and v.get("regels") == ["Oproep: Nachtploeg zoekt een drummer", "Nachtploeg ziet je profiel en jullie gezamenlijke nummers."]
               and v.get("voorbeeld") is False, j(v))
-        check(f"{n}: venster Reageren: 16 onder de kop van de app, witregel 16, 16 tot de inhoud en tot het veld (TT-410a, zoals Contact), de titel op één regel, 12px (huisstijl §2.5)",
-              v.get("onderKop") == 16 and v.get("witregel") == 16 and v.get("totVolgende") == 16 and v.get("totVeld") == 16
+        check(f"{n}: venster Reageren: 16 onder de kop van de app, witregel 16, 16 tot een melding (TT-410a), 24 tot het veld (Ronald 28-12-2026, zoals Contact), de titel op één regel, 12px (huisstijl §2.5)",
+              v.get("onderKop") == 16 and v.get("witregel") == 16 and v.get("totVolgende") == 16 and v.get("totVeld") == 24
               and v.get("eenRegel") == round(v.get("regelHoogte") or 0) and v.get("maat") == "12px", j(v))
         check(f"{n}: zonder gezamenlijke nummers: \"<naam> ziet je profiel.\"", v.get("zonder") == "jesse_drums ziet je profiel.", j(v))
         check(f"{n}: na Versturen \"Reactie verstuurd. Het antwoord vind je in Berichten.\" (sessie 215: \"ad 3. ja\")",
@@ -23986,7 +23904,7 @@ def blok_tt720():
     check("privacyverklaring hoofdstuk 6 volgt de app: wie de media van onder 16 ziet (TT-720) en wie een oproep ziet (TT-721)",
           # Besluiten Ronald 03-12-2026 (avond): "ja" op beide zinnen.
           "<li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>" in priv
-          and "Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom." in priv
+          and "Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet." in priv
           and "elkaars" not in priv
           and "Wie een account heeft, ziet alles" not in priv and "de leeftijden die je kiest" not in priv)
 
@@ -25860,9 +25778,9 @@ def blok_tt447_haper():
     print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
-        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available",
+        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available", "tt_email_bezet",
         "tt_deellink_open", "tt_gesprek_stand", "tt_get_bands_public", "tt_get_musicians_lijst",
-        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_gegevens", "tt_mijn_naam",
+        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mag_bericht", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
         "tt_prikbord", "tt_profiel_bands", "tt_profiel_stand", "tt_resolve_search_origin",
         "tt_search_bands_anon", "tt_search_bands_for_musician", "tt_search_musicians",
@@ -26264,7 +26182,7 @@ def blok_tt410a_vensters():
     j = lambda x: json.dumps(x, ensure_ascii=False)[:600]
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     ids = re.findall(r'<div class="modal-overlay venster-scherm" id="(\w+)" data-close="(\w+)">', html)
-    check("elf vensters zijn een scherm, elk met een sluitfunctie en zonder tik ernaast", len(ids) == 11 and html.count("venster-scherm\"") == 11, j(ids))
+    check("twaalf vensters zijn een scherm (TT-801: ook Maak je profiel af), elk met een sluitfunctie en zonder tik ernaast", len(ids) == 12 and html.count("venster-scherm\"") == 12, j(ids))
     for vid, _ in ids:
         a = html.index(f'id="{vid}"'); stuk = html[a:html.index("modal-overlay", a + 10) if "modal-overlay" in html[a + 10:] else html.index("save-overlay", a)]
         check(f"{vid}: geen kruisje en geen Annuleren", "modal-close" not in stuk and "Annuleren" not in stuk, "")
@@ -27310,6 +27228,1020 @@ def blok_tt774_een_bericht():
     check("blok 210: geen JS-fout", not fouten, "; ".join(fouten)[:600])
 
 
+def blok_ronde1_audit():
+    # Blok 211 — ronde 1 van de externe audit (besluiten Ronald 27-12-2026: "ad 1. ja", "ad 2. ja").
+    # TT-790: aanmelden door echt te typen, ook met een postcode die de lijst niet kent. TT-791: het kind
+    # verbetert zijn e-mailadres na de aanvraag. TT-789: uitnodigen volgt de regel van berichten.
+    print("\nBlok 211 — ronde 1 audit: onbekende postcode, ander e-mailadres na de aanvraag, uitnodigen (TT-789, TT-790, TT-791)")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    fouten = []
+    httpd, port = serve()
+    # De stub filtert niet op een patroon; daarom hier de lijst van plaatsen zelf.
+    ZET = """() => { const S = window.TT_STUB;
+      S.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }, { postcode: '2511', city: 'Den Haag', alternatieve_schrijfwijzen: null }];
+      window.resolveCityDisplayNameNu = async t => ({ 'den haag': 'Den Haag', 'delft': 'Delft' })[t.toLowerCase()] || null; }"""
+    TEKST = "() => document.querySelector('.app-view.active').innerText"
+    STAAT = "() => [state.zip, state.city, state.citySource, state.currentStep]"
+    PANEEL = "() => (document.querySelector('.panel-ouder.active') || {}).id || null"
+    UITLEG = "() => document.getElementById('ouderStapUitleg').textContent"
+    # De zin over de knop Later (besluit Ronald 27-12-2026: "ad 2. ja", op beeld); weg als de aanvraag al liep.
+    LATER = "() => { const e = document.querySelector('#ouderStap .ouder-melding'); return e.offsetHeight ? e.textContent : ''; }"
+    ANDERS = "Je hebt je e-mailadres veranderd. Vraag je ouder of verzorger opnieuw om toestemming. Alleen de nieuwste mail telt."
+    GEWOON = "Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger."
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed, thema in ((390, "dark"), (360, "light")):
+            n = f"{breed}px"
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+
+            def nieuw(leeg=True):
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e: fouten.append(str(e)))
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                    pg.route(pat, lambda r: r.abort())
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate(ZET)
+                if leeg:
+                    pg.evaluate("localStorage.clear()")
+                pg.evaluate("showView('register')")
+                pg.wait_for_timeout(400)
+                return pg
+
+            def typ(id, tekst):
+                pg.locator(f"#{id}").click()
+                pg.keyboard.press("ControlOrMeta+a")
+                pg.keyboard.press("Delete")
+                pg.keyboard.type(tekst)
+
+            def verder():
+                pg.evaluate("nextStep(state.currentStep)")
+                pg.wait_for_timeout(600)
+
+            def naar1():
+                pg.evaluate("goTo(0)")
+                pg.wait_for_timeout(300)
+
+            def stap1(geboren, postcode):
+                typ("fname", "Kevin"); typ("birth_date", geboren)
+                if pg.locator("#username").is_visible():  # TT-801: alleen onder de 16
+                    typ("username", "KevinBas")
+                typ("zip", postcode); pg.wait_for_timeout(800)
+                typ("regEmail", "kevin@fout.nl")
+                if pg.locator("#regPassword").is_visible():
+                    typ("regPassword", "Wachtwoord-7431")
+
+            def kies(naam):
+                pg.locator("#acCityManualList .ac-item", has_text=naam).first.dispatch_event("mousedown")
+                pg.wait_for_timeout(200)
+
+            # 1. Een bekende postcode, daarna een onbekende
+            pg = nieuw()
+            stap1("01022000", "2611"); verder()
+            check(f"{n}: aanmelden door te typen met een bekende postcode gaat naar stap 2", pg.evaluate(STAAT) == ["2611", "Delft", "cache", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("zip", "9999"); pg.wait_for_timeout(800); verder()
+            t = pg.evaluate(TEKST)
+            check(f"{n}: onbekende postcode en nog geen plaats: de fout staat bij Plaats, niet bij de postcode",
+                  "Typ de plaatsnaam" in t and "Vul een geldige postcode in" not in t and pg.evaluate("state.currentStep") == 0, t[-300:])
+            typ("city", "Den Hag"); pg.wait_for_timeout(500); verder()
+            check(f"{n}: een plaats die niet bestaat: 'Deze plaats herkennen we niet.', en je blijft op stap 1",
+                  "Deze plaats herkennen we niet." in pg.evaluate(TEKST) and pg.evaluate("state.currentStep") == 0, j(pg.evaluate(STAAT)))
+            typ("city", "Den"); pg.wait_for_timeout(600); kies("Den Haag"); verder()
+            check(f"{n}: de plaats uit de lijst gekozen: Verder werkt, met de getypte postcode", pg.evaluate(STAAT) == ["9999", "Den Haag", "manual", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("city", "delft"); pg.wait_for_timeout(500); verder()
+            check(f"{n}: een volledig getypte plaats zonder tik in de lijst telt ook, met de juiste schrijfwijze", pg.evaluate(STAAT) == ["9999", "Delft", "manual", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("zip", "12"); pg.wait_for_timeout(300); typ("city", "Delft"); pg.wait_for_timeout(500); kies("Delft"); verder()
+            check(f"{n}: een halve postcode met een gekozen plaats gaat niet door",
+                  pg.evaluate("state.currentStep") == 0 and "Vul een geldige postcode in" in pg.evaluate(TEKST), j(pg.evaluate(STAAT)))
+            typ("zip", "9999"); pg.wait_for_timeout(800); typ("city", "Den Haag"); pg.wait_for_timeout(500); verder()
+            pg.close()
+            pg = nieuw(False); naar1()
+            na = pg.evaluate("() => [document.getElementById('zip').value, document.getElementById('city').value, document.getElementById('city').readOnly]")
+            typ("zip", "2611"); pg.wait_for_timeout(800)
+            nu = pg.evaluate("() => [document.getElementById('city').value, document.getElementById('city').readOnly]")
+            check(f"{n}: na verversen staan postcode en plaats er; een bekende postcode zet het veld Plaats weer dicht",
+                  na == ["9999", "Den Haag", False] and nu == ["Delft", True], j([na, nu]))
+            pg.close()
+
+            # TT-801 (Ronald 27-12-2026, op zijn telefoon): een onbekende postcode springt niet door, en het
+            # wisselen van cijfers naar letters sluit het toetsenbord niet. Wegvegen sluit het veld nog wel (TT-581).
+            pg = nieuw()
+            ACTIEF = "() => [document.activeElement.id, Math.round(scrollY)]"
+            hoog = lambda *hs: [(pg.set_viewport_size({"width": breed, "height": h}), pg.wait_for_timeout(120)) for h in hs]
+            pg.locator("#zip").tap(); hoog(500); pg.wait_for_timeout(500)
+            voor = pg.evaluate(ACTIEF); pg.keyboard.type("9999"); pg.wait_for_timeout(1300)
+            check(f"{n}: na een onbekende postcode blijft de cursor bij de postcode en staat het beeld stil",
+                  voor[0] == "zip" and pg.evaluate(ACTIEF) == voor and not pg.evaluate("document.getElementById('city').readOnly"), j([voor, pg.evaluate(ACTIEF)]))
+            pg.locator("#city").tap(); hoog(690, 470); pg.wait_for_timeout(900)
+            na = pg.evaluate(ACTIEF)[0]; pg.keyboard.type("Den Haag"); pg.wait_for_timeout(300)
+            check(f"{n}: het toetsenbord wisselt van cijfers naar letters: het veld Plaats blijft open en je typt door",
+                  na == "city" and pg.evaluate("document.getElementById('city').value") == "Den Haag", j(na))
+            pg.locator("#birth_date").tap(); hoog(690, 500); pg.wait_for_timeout(300); een = pg.evaluate(ACTIEF)[0]
+            pg.locator("#fname").tap(); hoog(690, 470); pg.wait_for_timeout(300); twee = pg.evaluate(ACTIEF)[0]
+            check(f"{n}: ook bij Geboortedatum en Voornaam blijft het veld open", [een, twee] == ["birth_date", "fname"], j([een, twee]))
+            pg.wait_for_timeout(1000); hoog(844)
+            check(f"{n}: veeg je het toetsenbord weg, dan gaat de cursor nog steeds uit het veld (TT-581)", pg.evaluate(ACTIEF)[0] == "", j(pg.evaluate(ACTIEF)))
+            pg.close()
+
+            # 2. Een haperende verbinding: twee keer mis, dan zelf de plaats typen
+            pg = nieuw()
+            pg.evaluate("() => { TT_STUB.errors.postcode_cache = { message: 'storing' }; }")
+            stap1("01022000", "2611")
+            typ("zip", "2612"); pg.wait_for_timeout(800)
+            pg.evaluate("() => { delete TT_STUB.errors.postcode_cache; }")
+            typ("city", "Delft"); pg.wait_for_timeout(500)
+            check(f"{n}: is de plaats getypt, dan staat 'Deze postcode herkennen we niet' er niet meer onder", pg.evaluate("document.getElementById('postcodeStatus').textContent") == "", "")
+            verder()
+            check(f"{n}: na twee mislukte vragen typt het lid zelf de plaats, en Verder werkt", pg.evaluate(STAAT) == ["2612", "Delft", "manual", 1], j(pg.evaluate(STAAT)))
+            pg.close()
+
+            # 3. TT-791: het kind verbetert zijn e-mailadres na de aanvraag
+            pg = nieuw()
+            pg.evaluate("""() => { window.ACTIES = [];
+              ouderApi = async (a, g) => { ACTIES.push([a, g]); return a === 'stand' ? { stand: 'open' } : { aanvraag_id: 'n' + ACTIES.length, vervalt_op: '2027-01-09', mail_verstuurd: true }; }; }""")
+            stap1("01022012", "2611"); verder()
+            eerst = [pg.evaluate(PANEEL), pg.evaluate(UITLEG), pg.evaluate(LATER)]
+            typ("ouderEmail", "papa@voorbeeld.nl"); pg.evaluate("ouderVerzoekVersturen()"); pg.wait_for_timeout(600)
+            check(f"{n}: de eerste keer de gewone uitleg; de aanvraag bewaart het e-mailadres van het kind",
+                  eerst == ["ouderStap", GEWOON, "Weet je het e-mailadres nog niet? Tik op Later en ga verder met je profiel."] and pg.evaluate("ouderAanvraagLezen().kindEmail") == "kevin@fout.nl" and pg.evaluate("state.currentStep") == 1, j(eerst))
+            naar1(); verder()
+            check(f"{n}: hetzelfde e-mailadres: niet opnieuw vragen", pg.evaluate(PANEEL) is None and pg.evaluate("state.currentStep") == 1, "")
+            naar1(); typ("regEmail", "Kevin@Fout.nl"); verder()
+            check(f"{n}: alleen een hoofdletter anders: niet opnieuw vragen", pg.evaluate(PANEEL) is None and pg.evaluate("state.currentStep") == 1, "")
+            naar1(); typ("regEmail", "kevin@goed.nl"); verder()
+            check(f"{n}: een ander e-mailadres: het scherm Toestemming, met waarom, en het e-mailadres van de ouder al ingevuld",
+                  pg.evaluate(PANEEL) == "ouderStap" and pg.evaluate(UITLEG) == ANDERS and pg.evaluate(LATER) == "" and pg.locator("#ouderEmail").input_value() == "papa@voorbeeld.nl"
+                  and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), j([pg.evaluate(PANEEL), pg.evaluate(UITLEG)]))
+            LAATSTE = """async () => { const a = ouderAanvraagLezen(); a.stand = 'goedgekeurd'; ouderAanvraagBewaren(a); goTo(2); state.instruments = ['Bas']; state.genres = ['Rock'];
+              state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null }));
+              document.getElementById('consentCheckbox').checked = true; await submitProfile(); }"""
+            pg.evaluate("ouderStapOverslaan()"); pg.wait_for_timeout(300)
+            pg.evaluate(LAATSTE); pg.wait_for_timeout(300)
+            check(f"{n}: Later en dan Profiel aanmaken met de oude toestemming: opnieuw vragen, er ontstaat geen account",
+                  pg.evaluate(PANEEL) == "ouderStap" and pg.evaluate("currentUser") is None, j(pg.evaluate(PANEEL)))
+            pg.evaluate("ouderVerzoekVersturen()"); pg.wait_for_timeout(600)
+            start = pg.evaluate("ACTIES.filter(a => a[0] === 'start').map(a => a[1].kind_email)")
+            check(f"{n}: Versturen vraagt met het nieuwe e-mailadres; daarna telt die aanvraag",
+                  start == ["kevin@fout.nl", "kevin@goed.nl"] and pg.evaluate("ouderAanvraagKlopt(ouderAanvraagLezen())"), j(start))
+            pg.evaluate(LAATSTE); pg.wait_for_timeout(300)
+            check(f"{n}: na de nieuwe toestemming kiest het kind zijn wachtwoord bij het nieuwe e-mailadres",
+                  pg.evaluate(PANEEL) == "ouderWachtwoord" and pg.locator("#ouderWwAdres").text_content() == "kevin@goed.nl", j(pg.evaluate(PANEEL)))
+            pg.evaluate("() => { const a = ouderAanvraagLezen(); delete a.kindEmail; ouderAanvraagBewaren(a); saveOnboardingProgress(); }")
+            pg.close()
+            pg = nieuw(False)
+            oud = [pg.evaluate("ouderAanvraagLezen().kindEmail"), pg.evaluate(PANEEL)]
+            check(f"{n}: een aanvraag van voor deze versie: het e-mailadres erbij, en gewoon verder", oud == ["kevin@goed.nl", "ouderWachtwoord"], j(oud))
+            t = pg.evaluate("""() => { const vrij = ouderAanvraagKlopt({}); currentUser = { id: 'u1' }; const metAccount = ouderAanvraagKlopt({ kindEmail: 'iets@anders.nl' }); currentUser = null;
+              return [vrij, metAccount, friendlyErrorMessage({ hint: 'TT-776', message: 'De toestemming van je ouder ontbreekt nog.' }, 'je profiel aanmaken')]; }""")
+            check(f"{n}: weigert de database de toestemming toch, dan zegt de app wat er is en waar het kind terechtkan",
+                  t == [True, True, "De toestemming van je ouder hoort bij een ander e-mailadres. Mail naar privacy@talenttent.org, dan helpen we je verder."], j(t))
+            pg.close()
+
+            # 4. TT-789: uitnodigen, en de uitnodiging van iemand die je blokkeerde
+            pg = nieuw()
+            u = pg.evaluate("""async () => { const S = TT_STUB, w = (n = 200) => new Promise(r => setTimeout(r, n)), u = {}, $ = id => document.getElementById(id);
+              currentUser = { id: 'u1' }; myMusicianId = 'm1'; hasOwnProfile = true; window.getMyMusicianId = async () => 'm1';
+              S.data.band_members = [];
+              $('profielSchermActie')?.remove(); document.body.insertAdjacentHTML('beforeend', '<div id="profielSchermActie"></div>');
+              const vak = $('profielSchermActie'), knop = () => !!vak.querySelector('.rol-uitnodig-knop');
+              zoekRolBand = { id: 'b9', naam: 'Nachtploeg' };
+              for (const [k, v] of [['nee', false], ['ja', true]]) { vak.innerHTML = ''; S.rpcResults.tt_mag_bericht = p => { u.vraag = p; return v; }; await rolUitnodigKnopPlaatsen('m2', 'Mila'); await w(50); u[k] = knop(); }
+              const log = () => S.calls.filter(c => c.table === 'app_error_log').length, voor = log();
+              const echt = db.from.bind(db); let berichten = 0;
+              db.from = t => { if (t === 'messages') berichten++; return t === 'band_members' ? { insert: async () => ({ error: { code: '42501', hint: 'TT-789', message: 'Deze muzikant is niet beschikbaar.' } }) } : echt(t); };
+              u.gelukt = await addBandMember({ id: 'b9', naam: 'Nachtploeg' }, 'm2', '', ['Drums']); await w(50);
+              u.melding = $('appToast').textContent; u.log = log() - voor; u.berichten = berichten;
+              if (!$('bandInvitesBanner')) document.body.insertAdjacentHTML('beforeend', '<div id="bandInvitesBanner"></div>');
+              const rij = [{ band_id: 'b8', bands: { name: 'De Ander', city: 'Delft', founder_id: 'm5' } }];
+              db.from = t => { if (t !== 'band_members') return echt(t); const q = { select: () => q, eq: () => q, then: (a, b) => Promise.resolve({ data: rij, error: null }).then(a, b) }; return q; };
+              window.founderOffersVoorMij = async () => [];
+              const proef = async (door, op) => { blokkadeDoorMij = new Set(door); blokkadeOpMij = new Set(op); blokkadesGeladen = true; await loadBandInvites('m1'); await w(50); return $('bandInvitesBanner').textContent.includes('wil je als lid'); };
+              u.gewoon = await proef([], []); u.ikBlokkeer = await proef(['m5'], []); u.hijBlokkeert = await proef([], ['m5']); u.ander = await proef(['m6'], []);
+              db.from = echt; return u; }""")
+            check(f"{n}: mag je iemand geen bericht sturen, dan staat er ook geen knop Uitnodigen; mag het wel, dan staat hij er",
+                  u["nee"] is False and u["ja"] is True and u["vraag"] == {"p_ander": "m2"}, j(u))
+            check(f"{n}: weigert de database de uitnodiging, dan een gewone melding, geen bericht en geen regel in het foutenlog",
+                  u["gelukt"] is False and u["melding"] == "Deze muzikant is niet beschikbaar." and u["log"] == 0 and u["berichten"] == 0, j(u))
+            check(f"{n}: een uitnodiging van iemand die je blokkeerde (of die jou blokkeerde) staat niet op Mijn Profiel; een andere wel",
+                  u["gewoon"] and not u["ikBlokkeer"] and not u["hijBlokkeert"] and u["ander"], j(u))
+            # 5. TT-790 op alle vier de schermen met een postcode
+            z = pg.evaluate("""async () => { const u = {}, $ = id => document.getElementById(id);
+              for (const [zip, stad, lijst] of [['zip', 'city', 'acCityManualList'], ['wbjZip', 'wbjCity', 'wbjCityAc'], ['bandZip', 'bandCity', 'acBandCityManualList'], ['bwZip', 'bwCity', 'bwCityAc']]) {
+                const r = []; $(stad).readOnly = false;
+                for (const [a, b] of [['9999', ''], ['9999', 'Xyz'], ['9999', 'den haag'], ['12', 'Delft']]) { $(zip).value = a; $(stad).value = b; r.push(await zelfGetyptePlaatsFout(zip, stad, lijst), $(stad).value); }
+                $(stad).readOnly = true; $(stad).value = ''; $(zip).value = '9999'; r.push(await zelfGetyptePlaatsFout(zip, stad, lijst)); u[stad] = r; }
+              return u; }""")
+            for stad, r in z.items():
+                check(f"{n}: {stad}: leeg, onbekend, goed getypt, halve postcode en een vast veld geven elk het juiste",
+                      r == [[stad, "Typ de plaatsnaam"], "", [stad, "Deze plaats herkennen we niet."], "Xyz", None, "Den Haag", None, "Delft", None], j(r))
+            pg.close()
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    bron = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("wizard.js", "musicians.js", "bands.js")}
+    check("alle vier de schermen met een postcode vragen zelfGetyptePlaatsFout()",
+          [bron[f].count("await zelfGetyptePlaatsFout(") for f in ("wizard.js", "musicians.js", "bands.js")] == [1, 1, 2], "")
+    check("geen JS-fouten in blok 211", not fouten, "; ".join(fouten)[:600])
+
+
+def blok_tt800_bestand_mist():
+    # Blok 212 — TT-800 (27-12-2026, gemeld door Ronald op zijn telefoon): laadt een bestand niet, dan
+    # herstelt de app dat zelf; blijft het weg, dan komt de melding. Nooit een halve app.
+    print("\nBlok 212 — TT-800: elk bestand van de app een keer niet, en een keer nooit laten laden")
+    stub_js = open(STUB, encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    bestanden = [x.split("?")[0] for x in re.findall(r'<script src="([^"]+)"></script>', html)] + ["styles.css"]
+    check("TT-800: vijftien scripts en de opmaak worden getoetst", len(bestanden) == 16, json.dumps(bestanden))
+    httpd, port = serve()
+    STAND = """() => ({ klaar: !!window.ttAppKlaar, melding: document.getElementById('backendErrorOverlay').classList.contains('visible'),
+      mis: window.ttMis, view: document.querySelector('.app-view.active').id,
+      log: window.TT_STUB ? (TT_STUB.data.app_error_log || []).map(r => r.source + '|' + r.message) : null,
+      over: Object.keys(sessionStorage).filter(k => k.startsWith('tt_herstel')) })"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def pagina(naam, hoe_vaak, pad="index.html", sessie=False):
+            """hoe_vaak: zoveel verzoeken om dit bestand mislukken (None: altijd)."""
+            ctx = browser.new_context(viewport={"width": 390, "height": 664}, color_scheme="dark", is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            fouten, teller = [], {"n": 0, "laden": 0}
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.on("load", lambda _: teller.__setitem__("laden", teller["laden"] + 1))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript",
+                     body=stub_js + (";TT_STUB.session = { user: { id: 'u1', email: 'a@b.nl' } };" if sessie else "")))
+
+            def mis(r):
+                teller["n"] += 1
+                if hoe_vaak is None or teller["n"] <= hoe_vaak: r.abort()
+                else: r.fallback()
+            if naam: pg.route(f"**/{naam}?v=*", mis)
+            pg.goto(f"http://127.0.0.1:{port}/{pad}", wait_until="load")
+            return ctx, pg, fouten, teller
+
+        def gestart(pg):
+            # Geen wait_for_function: die gebruikt eval, en dat weigert de regel van de pagina.
+            for _ in range(100):
+                try:
+                    if pg.evaluate("document.readyState === 'complete' && !!window.ttAppKlaar && !window.ttMis.length"): return
+                except Exception: pass  # de pagina laadt net opnieuw
+                pg.wait_for_timeout(200)
+
+        def aanmelden(pg):
+            pg.evaluate("TT_STUB.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }]")
+            pg.locator("#view-landing button", has_text="Profiel aanmaken").first.tap()
+            pg.wait_for_timeout(300)
+            pg.locator("#zip").tap(); pg.keyboard.type("2499"); pg.wait_for_timeout(800)
+            pg.locator("#city").tap(); pg.keyboard.type("Den Haag"); pg.wait_for_timeout(300)
+            uit = pg.evaluate("""() => { const k = document.getElementById('kopTitel').getBoundingClientRect(), s = document.getElementById('stepsBar').getBoundingClientRect();
+              return { plaats: document.getElementById('city').value, dicht: document.getElementById('city').readOnly, boven: s.top + scrollY >= k.bottom }; }""")
+            pg.locator("#step0 .btn-primary").tap(); pg.wait_for_timeout(300)  # Verder met lege velden: de fouten staan bij de velden
+            uit["veldfouten"] = pg.evaluate("document.querySelectorAll('#step0 .field-msg').length > 2 && state.currentStep === 0")
+            return uit
+
+        GOED = {"plaats": "Den Haag", "dicht": False, "boven": True, "veldfouten": True}
+        for naam in bestanden:
+            # Een korte haper: de eerste twee verzoeken (vooraf ophalen en het script zelf) en de eerste eigen poging mislukken.
+            ctx, pg, fouten, teller = pagina(naam, 3)
+            gestart(pg)
+            pg.wait_for_timeout(400)
+            st = pg.evaluate(STAND)
+            uit = aanmelden(pg)
+            check(f"TT-800: {naam} laadt even niet: de app herstelt zelf, geen melding, aanmelden werkt helemaal",
+                  st["klaar"] and not st["melding"] and st["view"] == "view-landing" and uit == GOED, json.dumps([st, uit], ensure_ascii=False)[:500])
+            check(f"TT-800: {naam} laadt even niet: precies een regel in het foutenlog, met de naam van het bestand, en niets blijft achter",
+                  len(st["log"]) == 1 and st["log"][0].startswith("laden|Bestand laadde niet, hersteld na 1 keer herladen: ") and naam in st["log"][0] and not st["over"], json.dumps(st)[:400])
+            ctx.close()
+            # Het bestand komt nooit: een melding met een knop die werkt, geen halve app en geen eindeloos herladen.
+            ctx, pg, fouten, teller = pagina(naam, None)
+            pg.wait_for_selector("#backendErrorOverlay.visible", timeout=20000)
+            voor = teller["laden"]
+            pg.wait_for_timeout(600)
+            vlak = pg.evaluate("""() => { const o = document.getElementById('backendErrorOverlay'), k = o.querySelector('button').getBoundingClientRect(), r = o.getBoundingClientRect();
+              const e = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+              return { vol: r.top === 0 && r.left === 0 && r.width === innerWidth && r.height === innerHeight, knop: e === o.querySelector('button') && k.height >= 44, hoorbaar: o.innerText.includes('De app kan nu niet starten') }; }""")
+            check(f"TT-800: {naam} laadt nooit: het hele scherm toont de melding, met een knop, zonder herladen in een kring",
+                  vlak == {"vol": True, "knop": True, "hoorbaar": True} and teller["laden"] == voor and voor <= 1, json.dumps([vlak, teller]))
+            pg.unroute(f"**/{naam}?v=*")
+            if naam == "supabase.js":
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.locator("#backendErrorOverlay button").tap()
+            gestart(pg)
+            pg.wait_for_timeout(300)
+            check(f"TT-800: {naam}: Opnieuw proberen start de app zodra het bestand er weer is",
+                  not pg.evaluate(STAND)["melding"] and aanmelden(pg) == GOED, "")
+            ctx.close()
+
+        # Laadt het bestand los wel, maar in de pagina niet: hoogstens twee keer herladen, dan de melding.
+        ctx, pg, fouten, teller = pagina(None, 0)
+        pg.route("**/utils.js?v=*", lambda r: r.abort() if r.request.resource_type == "script" else r.fallback())
+        teller["laden"] = 0
+        pg.reload(wait_until="load")
+        pg.wait_for_selector("#backendErrorOverlay.visible", timeout=20000)
+        check("TT-800: blijft het na ophalen toch mis, dan hoogstens twee keer herladen en daarna de melding", teller["laden"] == 3, json.dumps(teller))
+        ctx.close()
+        # Een ingelogd lid en een instrumentpagina.
+        for wat, pad, sessie in (("een ingelogd lid", "index.html", True), ("de pagina voor drummers", "drummer-gezocht.html", False)):
+            ctx, pg, fouten, teller = pagina("utils.js", 3, pad, sessie)
+            gestart(pg); pg.wait_for_timeout(400)
+            st = pg.evaluate(STAND)
+            check(f"TT-800: {wat}: ook hersteld, zonder melding", st["klaar"] and not st["melding"] and pad in pg.url, json.dumps(st)[:300])
+            ctx.close()
+        # Alles laadt: niets extra.
+        ctx, pg, fouten, teller = pagina(None, 0)
+        pg.wait_for_timeout(500)
+        st = pg.evaluate(STAND)
+        check("TT-800: laadt alles, dan verandert er niets: een keer laden, geen melding, geen regel in het foutenlog",
+              teller["laden"] == 1 and st["klaar"] and not st["melding"] and st["log"] == [] and not fouten, json.dumps([st, teller, fouten])[:400])
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+
+
+def blok_tt801_aanmelden():
+    # TT-801 (besluiten Ronald 27 en 28-12-2026): aanmelden in drie schermen; daarna een
+    # keer "Maak je profiel af" met de profielfoto en kleine punten, en de melding op Mijn
+    # profiel de volgende drie keer dat het lid de app opent.
+    print("\nBlok 213 — TT-801: na het aanmelden je profiel afmaken")
+    stub_js = open(STUB, encoding="utf-8").read()
+    init = stub_js + """
+window.TT_STUB.session = { user: { id: 'u1', email: 'kevin@talenttent.org' } };
+Object.assign(window.TT_STUB.data.musicians[0], { id: 'm1', user_id: 'u1', fname: 'Kevin', lname: '', username: null, weergavenaam: 'Kevin', naam_tonen: 'echt',
+  bio: '', avatar_url: null, city: 'Den Haag', zip: '2497', city_source: 'cache', wacht_op_bevestiging: !!window.name.includes('wacht'), profile_complete: true,
+  musician_instruments: [{ instrument: 'Drums', niveau: 3 }], musician_genres: [{ genre: 'Rock' }], musician_media: [],
+  musician_songs: ['One', 'Creep', 'Jump'].map(t => ({ song_title: t, song_artist: 'A', mastery_level: null })) });
+{ const r = window.TT_STUB.rpcResults, jong = window.name.includes('jong');
+  r.tt_mijn_naam = () => [{ fname: 'Kevin', lname: window.TT_STUB.data.musicians[0].lname || null }];
+  r.tt_get_my_birth_date = jong ? '2012-06-01' : '2000-01-01'; r.tt_musicians_ages = [{ id: 'm1', age: jong ? 14 : 26 }]; }
+"""
+    httpd, port = serve()
+    fouten = []
+    STAND = """() => ({ scherm: document.getElementById('fotoVraagModal').classList.contains('visible'), view: huidigeView, kop: document.getElementById('kopTitel').textContent,
+      melding: document.getElementById('profielAfBanner').innerText.replace(/\\s+/g, ' ').trim(),
+      punten: [...document.querySelectorAll('#fotoVraagRijen .af-rij > span:first-child')].map(e => e.textContent), cursor: document.activeElement.id })"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def nieuw(breed=390, thema="dark", naam="", vraag=True, eerder=None):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=init))
+            for pat in ("**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                pg.route(pat, lambda r: r.abort())
+            pg.add_init_script("window.name = %s;" % json.dumps(naam))
+            pg.goto(f"http://127.0.0.1:{port}/robots.txt")
+            pg.evaluate("([v, e]) => { localStorage.clear(); if (v) localStorage.setItem('tt_foto_vraag', 'u1'); if (e !== null) localStorage.setItem('tt_af_keer', JSON.stringify(e)); }", [vraag, eerder])
+            open_(pg)
+            return ctx, pg
+
+        def open_(pg):
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(1200)
+            if pg.evaluate("huidigeView") != "myprofile":
+                pg.evaluate("showView('myprofile')")
+                pg.wait_for_timeout(900)
+
+        PUNTEN = ["Foto's en video's", "Achternaam", "Korte bio", "Meer nummers"]
+        for breed, thema in ((390, "dark"), (360, "light")):
+            n = f"{breed}px"
+            ctx, pg = nieuw(breed, thema)
+            s = pg.evaluate(STAND)
+            check(f"{n}: het profiel staat online: een keer het scherm Maak je profiel af, met vier punten en geen melding eronder",
+                  s["scherm"] and s["kop"] == "Maak je profiel af" and s["punten"] == PUNTEN and s["melding"] == "", json.dumps(s))
+            m = pg.evaluate("""() => { const R = e => e.getBoundingClientRect(), $ = id => document.getElementById(id), b = document.querySelector('#fotoVraagModal .modal-box');
+              const rijen = [...document.querySelectorAll('#fotoVraagRijen .af-rij')], hoes = document.querySelector('#fotoVraagHoes .hoes'), knop = b.querySelector('.foto-vraag-knop'), sub = b.querySelector('.panel-sub');
+              return { tekst: [$('fotoVraagKop').textContent, sub.textContent, b.querySelector('.hoes-foto-knop').textContent, knop.textContent], doe: [...new Set(rijen.map(r => r.lastElementChild.textContent))], plus: [...new Set(rijen.map(r => { const s = r.querySelector('svg'), q = R(s); return [Math.round(q.width), Math.round(R(r).right - q.right), getComputedStyle(s.firstElementChild).fill, ['fontSize', 'lineHeight'].every(k => getComputedStyle(r.firstElementChild)[k] === getComputedStyle(r.querySelector('.af-doe'))[k]) && getComputedStyle(r.querySelector('.af-doe')).fontWeight === '700' && getComputedStyle(r.querySelector('.af-doe')).color === getComputedStyle(r.firstElementChild).color].join(' '); }))],
+                boven: Math.round(R($('fotoVraagKop')).top - 68), hoes: [Math.round(R(hoes).left), Math.round(innerWidth - R(hoes).right), Math.round(R(hoes).height), Math.round(R(hoes).top - R(sub).bottom)],
+                rij: [...new Set(rijen.map(r => Math.round(R(r).height)))], rijBoven: Math.round(R(rijen[0]).top - R(hoes).bottom), knopBoven: Math.round(R(knop).top - R(rijen[rijen.length - 1]).bottom),
+                eenRegel: rijen.every(r => Math.round(R(r.firstElementChild).height) <= 20), breed: document.documentElement.scrollWidth <= innerWidth,
+                lijn: [...new Set(rijen.map(r => getComputedStyle(r).borderTopWidth))], naam: hoes.querySelector('.profile-name').textContent }; }""")
+            check(f"{n}: de teksten: 'Kevin, je bent er bijna', de zin, Profielfoto kiezen, Toevoegen en Naar mijn profiel (besluiten Ronald 28-12-2026)",
+                  m["tekst"] == ["Kevin, je bent er bijna", "Laat muzikanten in je buurt zien wie je bent.", "Profielfoto kiezen", "Naar mijn profiel"] and m["doe"] == ["Toevoegen"] and m["plus"] == ["16 0 rgb(255, 184, 28) true"] and m["naam"] == "Kevin", json.dumps(m, ensure_ascii=False))
+            check(f"{n}: de maten: 16 onder de kop, hoes 200 hoog met 16 opzij en 24 erboven, rijen van 52 op een regel zonder lijn, 16 en 24 eromheen",
+                  m["boven"] == 16 and m["hoes"] == [16, 16, 200, 24] and m["rij"] == [52] and m["rijBoven"] == 16 and m["knopBoven"] == 24 and m["eenRegel"] and m["breed"] and m["lijn"] == ["0px"], json.dumps(m))
+
+            rij = lambda i: pg.locator("#fotoVraagRijen .af-rij").nth(i).click()
+            terug = lambda: pg.locator('button[aria-label="Terug"]:visible').first.click()
+            rij(1); pg.wait_for_timeout(800)
+            s = pg.evaluate(STAND)
+            check(f"{n}: een tik op Achternaam opent Wie ben je met de cursor in dat veld", not s["scherm"] and s["kop"] == "Wie ben je" and s["cursor"] == "wbjLname", json.dumps(s))
+            terug(); pg.wait_for_timeout(700)
+            s = pg.evaluate(STAND)
+            check(f"{n}: terug zonder wijziging komt weer op de lijst uit, met alle punten", s["scherm"] and s["view"] == "myprofile" and s["punten"] == PUNTEN, json.dumps(s))
+            rij(2); pg.wait_for_timeout(800)
+            bio = pg.evaluate(STAND)
+            pg.locator("#wbjBio").fill("Ik drum al tien jaar en zoek een band."); pg.wait_for_timeout(200)
+            pg.locator("#wieBenJeScreen .btn-primary").click(); pg.wait_for_timeout(1200)
+            s = pg.evaluate(STAND)
+            check(f"{n}: na Opslaan van de bio weer op de lijst, en Korte bio staat er niet meer", bio["cursor"] == "wbjBio" and s["scherm"] and s["punten"] == [PUNTEN[0], PUNTEN[1], PUNTEN[3]], json.dumps([bio, s]))
+            rij(1); pg.wait_for_timeout(700)
+            pg.locator("#wbjLname").fill("de Vries"); terug(); pg.wait_for_timeout(300)
+            vraag = pg.evaluate("document.getElementById('confirmModal').classList.contains('visible')")
+            pg.get_by_role("button", name="Niet opslaan").click(); pg.wait_for_timeout(700)
+            s = pg.evaluate(STAND)
+            check(f"{n}: terug met een wijziging: de vraag Wijzigingen opslaan; Niet opslaan komt ook op de lijst uit", vraag and s["scherm"] and PUNTEN[1] in s["punten"], json.dumps([vraag, s]))
+
+            pg.evaluate("""() => { window.ECHT_UP = fotoMetBronUploaden; fotoMetBronUploaden = async () => { throw new Error('proef: geen verbinding'); }; }""")
+            foto = {"name": "ik.png", "mimeType": "image/png", "buffer": open(os.path.join(ROOT, "icon-512-v3.png"), "rb").read()}
+
+            def kies():
+                with pg.expect_file_chooser() as fc:
+                    pg.locator("#fotoVraagHoes .hoes-foto-knop").click()
+                fc.value.set_files(foto); pg.wait_for_timeout(700)
+            kies(); terug(); pg.wait_for_timeout(300)
+            s = pg.evaluate(STAND)
+            check(f"{n}: terug uit de uitsnede: weer dit scherm, geen foto", s["scherm"] and s["kop"] == "Maak je profiel af" and pg.evaluate("TT_STUB.data.musicians[0].avatar_url") is None, json.dumps(s))
+            kies(); pg.locator("#uitsnedeKnop").click(); pg.wait_for_timeout(500)
+            s = pg.evaluate(STAND)
+            check(f"{n}: lukt opslaan van de foto niet: een melding, het scherm blijft staan", s["scherm"] and pg.evaluate("document.getElementById('appToast').classList.contains('visible')"), json.dumps(s))
+            pg.evaluate("() => { fotoMetBronUploaden = async () => ({ url: location.origin + '/icon-512-v3.png', bron: null, kader: null }); }")
+            kies(); pg.locator("#uitsnedeKnop").click(); pg.wait_for_timeout(1500)
+            s = pg.evaluate(STAND)
+            check(f"{n}: na het kiezen van een foto meteen Mijn profiel, met de foto in de hoes, zonder lijst en zonder melding",
+                  not s["scherm"] and s["kop"] == "Mijn profiel" and s["melding"] == "" and pg.evaluate("!!document.querySelector('#myProfileContent .hoes-img')"), json.dumps(s))
+            pg.evaluate("showView('profieltegels')"); pg.wait_for_timeout(300); pg.evaluate("openTegelScreen('jeSetlist')"); pg.wait_for_timeout(600); terug(); pg.wait_for_timeout(300)
+            s = pg.evaluate(STAND)
+            check(f"{n}: een onderdeel dat je zelf bij Profiel bewerken opent, gaat terug naar Profiel bewerken", s["kop"] == "Profiel bewerken" and not s["scherm"], json.dumps(s))
+            ctx.close()
+
+            # De melding: de volgende drie keer dat het lid de app opent.
+            ctx, pg = nieuw(breed, thema, vraag=False)
+            keren = [pg.evaluate(STAND)["melding"]]
+            pg.evaluate("showView('search')"); pg.wait_for_timeout(200); pg.evaluate("showView('myprofile')"); pg.wait_for_timeout(700)
+            zelfde = pg.evaluate("[document.getElementById('profielAfBanner').innerText.length > 0, JSON.parse(localStorage.getItem('tt_af_keer')).n]")
+            maat = pg.evaluate("""() => { const R = e => e.getBoundingClientRect(), k = document.querySelector('#profielAfBanner .melding'), r = [...k.querySelectorAll('.af-rij')], t = r[r.length - 1].firstElementChild;
+              return { boven: Math.round(R(k).top - 68), onder: Math.round(R(k).bottom - R(t).bottom), hoog: r.map(x => Math.round(R(x).height)), regels: r.every(x => Math.round(R(x.firstElementChild).height) <= 20),
+                hoes: Math.round(R(document.querySelector('#myProfileContent .hoes')).top - R(k).bottom) }; }""")
+            for _ in range(3):
+                open_(pg); keren.append(pg.evaluate(STAND)["melding"])
+            M = "Maak je profiel af Met een compleet profiel val je meer op. Foto's, video's en banner Achternaam, gebruikersnaam en bio Meer nummers toevoegen"
+            check(f"{n}: de melding op Mijn profiel staat er precies drie keer dat je de app opent, daarna niet meer (besluit Ronald 28-12-2026)", keren == [M, M, M, ""], json.dumps(keren, ensure_ascii=False))
+            check(f"{n}: heen en weer binnen de app telt niet als een keer openen", zelfde == [True, 1], json.dumps(zelfde))
+            check(f"{n}: de melding: 16 onder de kop, 16 van de laatste tekst tot de rand (rand 1), rijen van 44 op een regel, 16 tot de hoes",
+                  maat["boven"] == 16 and maat["onder"] in (16, 17) and maat["hoog"] == [44, 44, 44] and maat["regels"] and maat["hoes"] == 16, json.dumps(maat))
+            ctx.close()
+
+        ctx, pg = nieuw(vraag=False)
+        pg.locator("#profielAfBanner .modal-close").click()
+        dicht = pg.evaluate(STAND)["melding"]; open_(pg)
+        check("het kruisje haalt de melding meteen en voorgoed weg", dicht == "" and pg.evaluate(STAND)["melding"] == "", "")
+        ctx.close()
+        ctx, pg = nieuw(vraag=False)
+        pg.locator("#profielAfBanner .af-rij").nth(2).click(); pg.wait_for_timeout(700)
+        s = pg.evaluate(STAND)
+        pg.locator('button[aria-label="Terug"]:visible').first.click(); pg.wait_for_timeout(300)
+        s2 = pg.evaluate(STAND)
+        check("een rij in de melding opent het onderdeel; terug gaat naar Profiel bewerken", s["kop"] == "Je setlist" and s2["kop"] == "Profiel bewerken" and not s2["scherm"], json.dumps([s, s2]))
+        ctx.close()
+        ctx, pg = nieuw(naam="wacht")
+        s = pg.evaluate(STAND)
+        check("wacht het profiel nog op de klik in de mail, dan komt het scherm toch meteen (Ronald 28-12-2026: hij zag het nooit)", s["scherm"] and s["punten"] == PUNTEN, json.dumps(s))
+        pg.locator("#fotoVraagModal .foto-vraag-knop").click(); pg.wait_for_timeout(900)
+        s = pg.evaluate(STAND)
+        mail = pg.evaluate("document.getElementById('emailBevestigBanner').innerText")
+        check("daarna Mijn profiel met alleen de vraag om het e-mailadres te bevestigen, niet ook nog de melding", not s["scherm"] and s["kop"] == "Mijn profiel" and s["melding"] == "" and "Nog één stap" in mail, json.dumps([s, mail]))
+        ctx.close()
+        ctx, pg = nieuw(naam="jong")
+        s = pg.evaluate(STAND)
+        check("onder de 16: geen Achternaam in de lijst (de echte naam ziet niemand)", s["scherm"] and s["punten"] == [PUNTEN[0], PUNTEN[2], PUNTEN[3]], json.dumps(s))
+        pg.evaluate("fotoVraagSluiten()"); open_(pg)
+        check("onder de 16: ook in de melding geen achternaam en gebruikersnaam", "Bio" in pg.evaluate(STAND)["melding"] and "chternaam" not in pg.evaluate(STAND)["melding"] and "ebruikersnaam" not in pg.evaluate(STAND)["melding"], json.dumps(pg.evaluate(STAND)))
+        ctx.close()
+        ctx, pg = nieuw()
+        pg.evaluate("""() => { const m = TT_STUB.data.musicians[0]; m.bio = 'x'; m.lname = 'de Vries'; m.avatar_url = location.origin + '/icon-512-v3.png'; m.musician_media = [{ media_type: 'foto', url: location.origin + '/icon-192-v3.png' }];
+          m.musician_songs = [1, 2, 3, 4].map(i => ({ song_title: 'n' + i, song_artist: 'a', mastery_level: null })); loadMyProfile({ behoud: true }); }"""); pg.wait_for_timeout(800)
+        s = pg.evaluate(STAND)
+        check("is alles gedaan, dan sluit het scherm vanzelf naar Mijn profiel", not s["scherm"] and s["kop"] == "Mijn profiel", json.dumps(s))
+        ctx.close()
+        ctx, pg = nieuw(vraag=False, eerder={"wie": "u7", "n": 3})
+        check("de telling van een ander account telt niet mee", pg.evaluate(STAND)["melding"] != "", "")
+        ctx.close()
+
+        browser.close()
+    httpd.shutdown()
+    check("blok 213: geen paginafouten", not fouten, "; ".join(fouten)[:400])
+
+
+def blok_tt801_toetsenbord():
+    # Blok 214 — TT-801 (8D 28-12-2026, telefoon van Ronald: "als ik de plaats wil typen verdwijnt het veld
+    # helemaal uit beeld"): met een open toetsenbord is het zichtbare deel kleiner en begint het lager dan
+    # de pagina (visualViewport.offsetTop). set_viewport_size() bootst dat niet na; een ingezoomd beeld wel:
+    # ook dan is het zichtbare deel kleiner en verschoven. Elk veld waarin je typt, staat in beeld.
+    print("\nBlok 214 — TT-801: een veld waarin je typt staat in beeld, ook als het toetsenbord het beeld verschoof")
+    stub_js = open(STUB, encoding="utf-8").read()
+    httpd, port = serve()
+    fouten = []
+    STAND = """id => { const v = visualViewport, f = document.getElementById(id), r = f.getBoundingClientRect(), n = f.closest('.field').getBoundingClientRect();
+      return { boven: Math.round(n.top - v.offsetTop), onder: Math.round(v.offsetTop + v.height - r.bottom), verschoven: Math.round(v.offsetTop), actief: document.activeElement.id }; }"""
+    LID = "currentUser = { id: 'u1', email: 'a@b.nl' }; myMusicianId = 'm1'; hasOwnProfile = true; "
+    SCHERMEN = [
+        ("aanmelden", "currentUser = null; showView('register')", ["zip", "city", "regEmail", "city", "fname"]),
+        ("Je setlist", "currentUser = null; showView('register'); goTo(2)", ["artistSearch"]),
+        ("Wie ben je", LID + "showView('profieltegels'); openTegelScreen('wieBenJe')", ["wbjZip", "wbjCity", "wbjFname"]),
+        ("Band aanmaken", LID + "showView('bands'); showCreateBandForm()", ["bandName", "bandZip", "bandCity"]),
+        ("Zoeken", LID + "showView('search'); openZoekScherm('muzikanten', { geenZoek: true })", ["filterCity"]),
+    ]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (360, 390):
+            for naam, openen, velden in SCHERMEN:
+                mis = []
+                for schuif in (0, 140, 420):
+                    ctx = browser.new_context(viewport={"width": breed, "height": 780}, is_mobile=True, has_touch=True)
+                    ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                    pg = ctx.new_page()
+                    pg.on("pageerror", lambda e: fouten.append(str(e)))
+                    pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                    pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                    pg.wait_for_timeout(600)
+                    pg.evaluate("async () => { %s; }" % openen)
+                    pg.wait_for_timeout(900)
+                    cdp = ctx.new_cdp_session(pg)
+                    cdp.send("Input.synthesizePinchGesture", {"x": 60, "y": 300, "scaleFactor": 1.7})
+                    pg.wait_for_timeout(250)
+                    for i, veld in enumerate(velden):
+                        if schuif: cdp.send("Input.synthesizeScrollGesture", {"x": 100, "y": 200, "yDistance": -schuif, "speed": 3000}); pg.wait_for_timeout(200)
+                        pg.evaluate("id => { const f = document.getElementById(id); if (document.activeElement === f) f.blur(); f.readOnly = false; f.focus({ preventScroll: true }); }", veld)
+                        pg.wait_for_timeout(1300)
+                        st = pg.evaluate(STAND, veld)
+                        if not (st["actief"] == veld and st["boven"] >= 0 and st["onder"] >= 0): mis.append([schuif, veld, st])
+                    ctx.close()
+                check(f"{breed}px {naam}: elk veld staat bij de tik in beeld met zijn naam erboven, bij drie standen van het beeld", not mis, json.dumps(mis)[:600])
+        # 28-12-2026 (telefoon van Ronald: "waarom blijft het veld geboortedatum wit na het invullen"): een veld dat de
+        # browser zelf invult, houdt de kleur van een veld dat je zelf typt; ook met focus en met een fout.
+        for thema in ("dark", "light"):
+            ctx = browser.new_context(viewport={"width": 390, "height": 780}, color_scheme=thema)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(500)
+            pg.evaluate("() => { showView('register'); for (const [i, v] of [['fname', '.'], ['birth_date', '.']]) document.getElementById(i).value = v; }")
+            pg.wait_for_timeout(500)
+            cdp = ctx.new_cdp_session(pg)
+            cdp.send("DOM.enable"); cdp.send("CSS.enable")
+            wortel = cdp.send("DOM.getDocument")["root"]["nodeId"]
+            knoop = cdp.send("DOM.querySelector", {"nodeId": wortel, "selector": "#fname"})["nodeId"]
+            cdp.send("CSS.forcePseudoState", {"nodeId": knoop, "forcedPseudoClasses": ["autofill"]})
+            KLEUR = """() => ['fname', 'birth_date'].map(i => { const c = getComputedStyle(document.getElementById(i)); return [c.webkitTextFillColor, c.boxShadow, c.backgroundColor, document.getElementById(i).matches(':-webkit-autofill')]; })"""
+            (a, g) = pg.evaluate(KLEUR)
+            pg.evaluate("document.getElementById('fname').focus()"); pg.wait_for_timeout(300)
+            focus = pg.evaluate(KLEUR)[0][1]
+            check(f"{thema}: een veld dat de browser zelf invult, heeft de kleur van een veld dat je typt",
+                  a[3] and not g[3] and a[0] == g[0] and a[1] == g[2] + " 0px 0px 0px 100px inset", json.dumps([a, g]))
+            check(f"{thema}: met de cursor erin houdt het de gele rand", focus.count("0px 0px 0px 1px") == 1 and "100px inset" in focus, focus)
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("blok 214: geen paginafouten", not fouten, "; ".join(fouten)[:300])
+
+
+def blok_tt801_verversen():
+    # Blok 216 — TT-801 (28-12-2026): verversen, terug naar de laatste stap, geen "Beschikbaar"
+    # naast een fout, en een lange melding die lang genoeg staat.
+    print("\nBlok 216 — TT-801: verversen tijdens het aanmelden, en de meldingen")
+    stub_js = open(STUB, encoding="utf-8").read() + """
+;TT_STUB.data.postcode_cache = [{ postcode: '2497', city: 'Den Haag', alternatieve_schrijfwijzen: null }];"""
+    httpd, port = serve()
+    fouten = []
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    VELDEN = "['fname','birth_date','username','zip','city','regEmail','regPassword'].map(i => document.getElementById(i).value)"
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def nieuw():
+            ctx = browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(700)
+            pg.evaluate("showView('register')"); pg.wait_for_timeout(300)
+            return ctx, pg
+
+        def typ(pg, veld, tekst):
+            pg.locator("#" + veld).click(); pg.keyboard.type(tekst, delay=10); pg.wait_for_timeout(100)
+
+        def ververs(pg):
+            pg.reload(wait_until="load"); pg.wait_for_timeout(900)
+            if pg.evaluate("huidigeView") != "register":
+                pg.evaluate("showView('register')"); pg.wait_for_timeout(900)
+
+        jaar = time.localtime().tm_year
+        # 1. Verversen op het eerste scherm: alles staat er nog, het wachtwoord niet en nergens bewaard.
+        ctx, pg = nieuw()
+        typ(pg, "fname", "Kevin"); typ(pg, "birth_date", f"0101{jaar - 20}"); typ(pg, "zip", "2497"); pg.wait_for_timeout(900)
+        typ(pg, "regEmail", "kevin@voorbeeld.nl"); typ(pg, "regPassword", "proef-Aa-918273")
+        opslag = pg.evaluate("JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage))")
+        ververs(pg); s = pg.evaluate(VELDEN)
+        check("verversen op het eerste scherm: alles staat er nog, alleen het wachtwoord niet",
+              s == ["Kevin", f"01-01-{jaar - 20}", "", "2497", "Den Haag", "kevin@voorbeeld.nl", ""], j(s))
+        check("het wachtwoord staat nergens op het toestel", "proef-Aa" not in opslag, "")
+
+        # 2. Verversen op de laatste stap: wachtwoord opnieuw, en met een tik weer op de laatste stap.
+        typ(pg, "regPassword", "proef-Aa-918273"); pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500)
+        eerst = pg.evaluate("state.currentStep")
+        pg.evaluate("""() => { Object.assign(state, { instruments: ['Drums'], instrumentLevels: { Drums: 3 }, genres: ['Rock'], songs: [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })) }); goTo(2); }""")
+        ververs(pg)
+        voor = pg.evaluate("[state.currentStep, state.songs.length]")
+        pg.evaluate("document.getElementById('consentCheckbox').checked = true; updateSubmitProfileState(); submitProfile()"); pg.wait_for_timeout(500)
+        fout = pg.evaluate("[state.currentStep, document.querySelector('#regPasswordField .field-msg')?.textContent || '']")
+        typ(pg, "regPassword", "proef-Aa-918273"); pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500)
+        na = pg.evaluate("[state.currentStep, state.songs.length, document.getElementById('consentCheckbox').checked]")
+        check("de gewone weg gaat van het eerste naar het tweede scherm", eerst == 1, j(eerst))
+        check("verversen op de laatste stap: alleen het wachtwoord opnieuw, en Verder gaat meteen terug naar de laatste stap",
+              voor == [2, 3] and fout == [0, "Vul je wachtwoord opnieuw in"] and na == [2, 3, True], j([voor, fout, na]))
+        ctx.close()
+
+        # Alles weer leeg: niets op het toestel, en Terug vraagt niets.
+        ctx, pg = nieuw()
+        typ(pg, "fname", "Ke"); pg.locator("#fname").fill(""); pg.wait_for_timeout(100)
+        s = pg.evaluate("[localStorage.getItem('tt_onboarding_v1'), aanmeldingIngevuld()]")
+        check("is alles weer leeg, dan blijft er niets op het toestel staan", s == [None, False], j(s))
+
+        # 4. Onder de 16: de voornaam als gebruikersnaam geeft bij het typen al de fout, nooit "Beschikbaar" ernaast.
+        typ(pg, "fname", "Tim"); typ(pg, "birth_date", f"0101{jaar - 14}"); pg.evaluate("ouderLeeftijdsregel()")
+        STAND = "[document.getElementById('usernameUitslag').textContent, document.querySelector('#gebruikersnaamVeld .field-msg')?.textContent || '']"
+        typ(pg, "username", "tim"); pg.wait_for_timeout(900); een = pg.evaluate(STAND)
+        pg.locator("#username").fill("TimDrumt"); pg.wait_for_timeout(900); twee = pg.evaluate(STAND)
+        pg.evaluate("showFieldErrors([['username', 'proef']])"); drie = pg.evaluate(STAND)
+        check("onder de 16: de voornaam als gebruikersnaam geeft meteen de fout, zonder Beschikbaar", een[0] == "" and "anders zijn dan je voornaam" in een[1], j(een))
+        check("een goede naam is Beschikbaar; komt er toch een fout, dan verdwijnt dat woord", twee == ["Beschikbaar", ""] and drie == ["", "proef"], j([twee, drie]))
+        ververs(pg); s = pg.evaluate("[document.getElementById('username').value, getComputedStyle(document.getElementById('gebruikersnaamVeld')).display !== 'none', document.getElementById('usernameUitslag').textContent]")
+        check("onder de 16 na verversen: de gebruikersnaam staat er nog en is opnieuw nagekeken", s == ["TimDrumt", True, "Beschikbaar"], j(s))
+
+        # Een laat antwoord op een oude naam zet geen Beschikbaar naast de nieuwe fout.
+        s = pg.evaluate("""async () => { const o = db.rpc.bind(db), v = document.getElementById('username'), w = ms => new Promise(r => setTimeout(r, ms)); let los;
+          db.rpc = (n, q) => n === 'tt_check_username_available' ? new Promise(r => { los = () => r({ data: true, error: null }); }) : o(n, q);
+          v.value = 'sam12'; const eerst = checkUsernameAvailability(); await w(50); v.value = 'sam12!'; await checkUsernameAvailability(); los(); const uit = await eerst; db.rpc = o;
+          return [uit, document.getElementById('usernameUitslag').textContent, document.querySelector('#gebruikersnaamVeld .field-msg')?.textContent || '', usernameAvailable]; }""")
+        check("een laat antwoord op een oude naam zet geen Beschikbaar naast de fout", s[0] is None and s[1] == "" and "Alleen letters" in s[2] and s[3] is False, j(s))
+        # Onder de 16, na de aanvraag bij de ouder terug op het eerste scherm: ook een wijziging overleeft verversen.
+        pg.evaluate("() => { state.ouderRoute = true; state.onboarding = false; goTo(0); }"); pg.locator("#fname").fill("Timo"); pg.wait_for_timeout(150)
+        ververs(pg); s = pg.evaluate("[document.getElementById('fname').value, state.ouderRoute, state.currentStep]")
+        check("onder de 16, na de aanvraag: een wijziging op het eerste scherm overleeft verversen", s == ["Timo", True, 0], j(s))
+
+        # Een bestaand e-mailadres op het eerste scherm (besluit Ronald 28-12-2026); een storing of een trage database houdt niemand tegen.
+        ctx.close(); ctx, pg = nieuw()
+        typ(pg, "fname", "Kevin"); typ(pg, "birth_date", f"0101{jaar - 20}"); typ(pg, "zip", "2497"); pg.wait_for_timeout(900)
+        typ(pg, "regEmail", "kevin@voorbeeld.nl"); typ(pg, "regPassword", "proef-Aa-918273")
+        MAIL = "[state.currentStep, document.querySelector('#regEmail').closest('.field').querySelector('.field-msg')?.textContent || '', window.VRAGEN]"
+        pg.evaluate("""() => { const o = db.rpc.bind(db); window.VRAGEN = 0; window.ANTWOORD = async () => ({ data: true, error: null });
+          db.rpc = (n, q) => { if (n !== 'tt_email_bezet') return o(n, q); VRAGEN++; return ANTWOORD(q); }; }""")
+        pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500); een = pg.evaluate(MAIL)
+        check("een bestaand e-mailadres: de melding staat meteen op het eerste scherm, bij het veld", een[0] == 0 and een[1].startswith("Je hebt al een account met dit e-mailadres") and een[2] == 1, j(een))
+        twee = []
+        for wat in ("async () => ({ data: false, error: null })", "async () => ({ data: null, error: { message: 'proef' } })", "() => new Promise(() => {})"):
+            pg.evaluate(f"() => {{ goTo(0); document.getElementById('regPassword').value = 'proef-Aa-918273'; window.ANTWOORD = {wat}; }}")
+            pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(4600 if "Promise" in wat else 500); twee.append(pg.evaluate("state.currentStep"))
+        check("een vrij e-mailadres, een storing en een trage database: gewoon door naar het tweede scherm", twee == [1, 1, 1], j(twee))
+
+        # HEIC: de app vraagt precies de soorten die mogen, JPG voorop; dan zet een iPhone de foto zelf om.
+        s = pg.evaluate("['mhAvatarInput', 'bmFotoInput', 'fotoVraagInvoer'].map(i => document.getElementById(i).accept)")
+        check("elke profielfoto en bandfoto vraagt om JPG, PNG en WEBP, niet om elke foto (HEIC, Ronald 28-12-2026)", s == ["image/jpeg,image/png,image/webp"] * 3, j(s))
+
+        # 5. De duur van een korte melding volgt de lengte.
+        s = pg.evaluate("[toastDuur('Wijzigingen opgeslagen.'), toastDuur(fileTypeProblem({ type: 'image/heic' }, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL)), toastDuur('x'.repeat(900))]")
+        check("een korte melding staat 3,5 seconde, de uitleg bij een HEIC-foto minstens 5, nooit meer dan 12", s[0] == 3500 and 5000 <= s[1] <= 12000 and s[2] == 12000, j(s))
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("geen JS-fout in blok 216", not fouten, "; ".join(fouten)[:300])
+
+
+def blok_tt801_controleur():
+    # Blok 215 — TT-801 (28-12-2026): wat een aparte controleur vond toen hij het aanmelden als nieuw lid
+    # doorliep en de vaste testset niet zag.
+    print("\nBlok 215 — TT-801: aanmelden, gevonden door de aparte controleur")
+    stub_js = open(STUB, encoding="utf-8").read()
+    httpd, port = serve()
+    fouten = []
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    VUL = """async (kind) => { const $ = i => document.getElementById(i);
+      showView('register'); $('fname').value = 'Kevin'; $('zip').value = '2497'; $('city').value = 'Den Haag'; $('regEmail').value = 'kevin@voorbeeld.nl'; $('regPassword').value = 'proef-Aa-918273';
+      Object.assign(state, { zip: '2497', city: 'Den Haag', citySource: 'cache' }); postcodeResolved = true;
+      const j = new Date().getFullYear(); $('birth_date').value = '01-01-' + (j - 20); ouderLeeftijdsregel();
+      if (kind) { $('birth_date').value = '01-01-' + (j - 14); ouderLeeftijdsregel(); $('username').value = 'RockKev92'; usernameCheckedValue = 'RockKev92'; usernameAvailable = true; }
+      await nextStep(0); return [state.currentStep, state.regPassword, $('regPassword').value, state.ouderRoute]; }"""
+    REST = """() => { Object.assign(state, { instruments: ['Drums'], instrumentLevels: { Drums: 3 }, genres: ['Rock'], songs: [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })) });
+      goTo(2); document.getElementById('consentCheckbox').checked = true; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def nieuw():
+            ctx = browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(700)
+            return ctx, pg
+
+        # 1. Eerst een verkeerd jaar met wachtwoord, dan 14 jaar: nooit een account zonder de ouder.
+        ctx, pg = nieuw()
+        s = pg.evaluate(VUL, True)
+        check("een kind dat eerst een ander jaar invulde: het wachtwoord uit het verborgen veld telt niet", s[1] == "" and s[2] == "" and s[3], j(s))
+        pg.evaluate("ouderStapOverslaan()"); pg.evaluate(REST); pg.evaluate("submitProfile()"); pg.wait_for_timeout(900)
+        s = pg.evaluate("[!!currentUser, (document.querySelector('.panel-ouder.active') || {}).id || '']")
+        check("en Profiel aanmaken vraagt de ouder; er ontstaat geen account", s == [False, "ouderStap"], j(s))
+        ctx.close()
+
+        # 2. Nog eens aanmelden met hetzelfde e-mailadres en wachtwoord: het bestaande profiel blijft.
+        ctx, pg = nieuw()
+        pg.evaluate("""() => { const S = TT_STUB; S.data.musician_instruments = [{ musician_id: 'm1', instrument: 'Piano', niveau: 4 }]; window.OPGESLAGEN = 0;
+          const rpc = db.rpc.bind(db); db.rpc = (n, a) => { if (n === 'tt_save_musician_koppelingen') OPGESLAGEN++; return rpc(n, a); };
+          const maak = db.from.bind(db); db.from = t => { const q = maak(t); if (t === 'musicians') { const u = q.update.bind(q); q.update = v => { OPGESLAGEN++; return u(v); }; const i = q.insert.bind(q); q.insert = v => { OPGESLAGEN++; return i(v); }; } return q; }; }""")
+        pg.evaluate(VUL, False); pg.evaluate(REST)
+        pg.evaluate("async () => { const uid = 'u1'; accountAanmaken = async () => { accountBestondAl = true; currentUser = { id: uid, email: 'kevin@voorbeeld.nl' }; return uid; }; TT_STUB.data.musicians[0].user_id = uid; Object.assign(TT_STUB.data.musicians[0], { id: 'm1', musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] }); await submitProfile(); }")
+        pg.wait_for_timeout(900)
+        s = pg.evaluate("[OPGESLAGEN, huidigeView, document.getElementById('appToast').textContent, document.getElementById('saveOverlay').classList.contains('visible'), localStorage.getItem('tt_foto_vraag')]")
+        check("wie al een profiel heeft en zich nog eens aanmeldt, houdt zijn profiel: niets wordt overschreven", s[0] == 0 and s[1] == "myprofile" and "Je had al een profiel" in s[2] and not s[3] and s[4] is None, j(s))
+        ctx.close()
+
+        # Een tweede tik na een weggevallen verbinding (alles al opgeslagen) is geen bestaand account: gewoon verder, met de mail.
+        ctx, pg = nieuw()
+        pg.evaluate(VUL, False); pg.evaluate(REST)
+        s = pg.evaluate("""async () => { window.MAILS = 0; bevestigApi = async () => { MAILS++; return { ok: true }; }; TT_STUB.data.musician_instruments = [{ musician_id: 'm1', instrument: 'Drums', niveau: 3 }];
+          Object.assign(TT_STUB.data.musicians[0], { id: 'm1', user_id: 'u1', wacht_op_bevestiging: true, musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] });
+          currentUser = { id: 'u1', email: 'kevin@voorbeeld.nl' }; TT_STUB.rpcResults.tt_mijn_naam = () => [{ fname: 'Kevin', lname: null }]; await submitProfile(); await new Promise(r => setTimeout(r, 500));
+          return [MAILS, document.getElementById('fotoVraagModal').classList.contains('visible')]; }""")
+        check("een tweede tik na een weggevallen verbinding maakt het aanmelden af, met de mail en het scherm erna", s == [1, True], j(s))
+        ctx.close()
+
+        # 8. Verder was sneller dan het zoeken: de fout verdwijnt zodra de plaats er staat.
+        ctx, pg = nieuw()
+        s = pg.evaluate("""() => { showView('register'); showFieldErrors([['zip', 'Vul een geldige postcode in'], ['city', 'Typ de plaatsnaam']]); const voor = document.getElementById('zip').classList.contains('field-error');
+          applyResolvedCity('Delft', '2611', document.getElementById('postcodeStatus')); return [voor, ['zip', 'city'].some(i => document.getElementById(i).classList.contains('field-error'))]; }""")
+        check("de fout bij de postcode verdwijnt zodra de plaats gevonden is", s == [True, False], j(s))
+
+        # 3, 4 en 10. De mail: het scherm noemt hem, een mislukte mail wordt gezegd, de bevestiging wordt gezien.
+        KLAAR = """async (goed) => { const m = TT_STUB.data.musicians[0]; currentUser = { id: 'u1', email: 'kevin@voorbeeld.nl' }; myMusicianId = 'm1'; hasOwnProfile = true;
+          Object.assign(m, { id: 'm1', user_id: 'u1', fname: 'Kevin', wacht_op_bevestiging: true, avatar_url: null, bio: '', musician_instruments: [], musician_genres: [], musician_songs: [], musician_media: [] });
+          TT_STUB.rpcResults.tt_mijn_naam = () => [{ fname: 'Kevin', lname: null }]; localStorage.setItem('tt_foto_vraag', 'u1');
+          bevestigApi = async () => { if (!goed) throw new Error('proef'); return { ok: true }; }; await bevestigingStarten(); await new Promise(r => setTimeout(r, 500)); }"""
+        MAIL = "[document.getElementById('fotoVraagModal').classList.contains('visible'), document.getElementById('fotoVraagMail').hidden ? '' : document.getElementById('fotoVraagMail').textContent, document.getElementById('emailBevestigBanner').innerText.replace(/\\s+/g, ' '), document.getElementById('appToast').classList.contains('visible') ? document.getElementById('appToast').textContent : '']"
+        pg.evaluate(KLAAR, True); s = pg.evaluate(MAIL)
+        check("het scherm na het aanmelden noemt de mail zolang die nog wacht", s[0] and s[1].startswith("Klik ook") and "We hebben een mail gestuurd" in s[2], j(s))
+        pg.evaluate("async () => { TT_STUB.data.musicians[0].wacht_op_bevestiging = false; await bevestigPeilen(); await new Promise(r => setTimeout(r, 600)); }"); s = pg.evaluate(MAIL)
+        check("bevestigd terwijl het scherm open staat: een melding in beeld, en de regel over de mail is weg", s[0] and not s[1] and "is bevestigd" in s[3], j(s))
+        ctx.close()
+        ctx, pg = nieuw()
+        pg.evaluate(KLAAR, False); s = pg.evaluate(MAIL)
+        check("lukt de mail niet, dan zwijgt het scherm erover en zegt Mijn profiel het, met de knop (Ronald 28-12-2026)", s[0] and s[1] == "" and "Mail opnieuw sturen" in s[2] and "kon niet worden verstuurd" in s[2] and "We hebben een mail gestuurd" not in s[2] and s[3] == "", j(s))
+        check("ook na sluiten en heropenen weet de app dat de mail niet verstuurd is", pg.evaluate("mailMisluktVan = null, bevestigMailMislukt()"), "")
+        ctx.close()
+        # Ronald 28-12-2026: "waarom maakt de app een gebruikersnaam als het niet verplicht is? haal dat weg."
+        WBJ = """async ([jaren, tonen, naam]) => { currentUser = { id: 'u1', email: 'a@b.nl' }; myMusicianId = 'm1'; hasOwnProfile = true; const j = new Date().getFullYear();
+          Object.assign(TT_STUB.data.musicians[0], { id: 'm1', user_id: 'u1', username: naam, naam_tonen: tonen, zip: '2497', city: 'Den Haag', bio: '' });
+          TT_STUB.rpcResults.tt_mijn_naam = () => [{ fname: 'Kevin', lname: null }]; TT_STUB.rpcResults.tt_get_my_birth_date = (j - jaren) + '-01-01'; TT_STUB.rpcResults.tt_check_username_available = true;
+          const poort = await checkUsernameGate(); document.getElementById('usernameGateModal').classList.remove('visible');
+          showView('profieltegels'); openTegelScreen('wieBenJe'); await new Promise(r => setTimeout(r, 700)); const ster = !document.getElementById('wbjUsernameReq').hidden, geb = document.getElementById('wbjBirthDate').value;
+          if (naam) { document.getElementById('wbjUsername').value = ''; onWbjUsernameInput(); } document.getElementById('wbjBio').value = 'Ik drum.'; await saveWieBenJe(); await new Promise(r => setTimeout(r, 300));
+          return [poort, ster, geb === '01-01-' + (j - jaren), document.getElementById('wbjUsername').classList.contains('field-error'), TT_STUB.data.musicians[0].username, TT_STUB.data.musicians[0].bio]; }"""
+        s = []
+        for geval in ([20, "echt", None], [20, "gebruikersnaam", None], [14, "gebruikersnaam", None], [20, "echt", "RockKev92"]):  # elk een verse pagina: de tegel bewaart zijn gegevens
+            ctx, pg = nieuw(); s.append(pg.evaluate(WBJ, geval)); ctx.close()
+        check("vanaf 16 met de echte naam: geen gebruikersnaam nodig, geen sterretje, geen verplicht venster, en opslaan werkt zonder", s[0] == [False, False, True, False, None, "Ik drum."], j(s[0]))
+        check("zien anderen de gebruikersnaam (eigen keuze of onder de 16), dan is hij verplicht; wie er een heeft, kan hem niet leegmaken",
+              all(x[1] and x[3] for x in s[1:]) and s[1][0] and s[2][0] and s[3][4] == "RockKev92" and s[3][5] == "", j(s))
+        browser.close()
+    httpd.shutdown()
+    check("blok 215: geen paginafouten", not fouten, "; ".join(fouten)[:300])
+
+
+def blok_tt801_stil():
+    # Blok 217 — TT-801 (29-12-2026, controleronde): de knoppenbalk staat vanaf het eerste beeld onderaan
+    # het scherm, bij elke stap en elke tegel; en een onbekende postcode laat de cursor op alle vier de
+    # schermen bij de postcode staan. Het eerste zat verstopt: blok 95 maakt bewegingen eerst af.
+    print("\nBlok 217 — TT-801: de knoppenbalk staat meteen goed, en de cursor springt nergens")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    httpd, port = serve()
+    LID = "currentUser = { id: 'u1' }; myMusicianId = 'm1'; hasOwnProfile = true; "
+    WEG = """async (open) => { const w = n => new Promise(r => setTimeout(r, n)); (0, eval)(open); const plekken = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 600) { await new Promise(r => requestAnimationFrame(r));
+        for (const b of document.querySelectorAll('.wizard-action-bar')) { const q = b.getBoundingClientRect(); if (q.height && getComputedStyle(b).visibility !== 'hidden') plekken.add([Math.round(q.left), Math.round(q.width), Math.round(innerHeight - q.bottom)].join()); } }
+      return [...plekken]; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (390, 360):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+
+            def nieuw():
+                pg = ctx.new_page()
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate("window.TT_STUB.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }]")
+                return pg
+
+            pg = nieuw()
+            for naam, open_ in (("Profiel aanmaken openen", "showView('register')"), ("stap 2", "goTo(1)"), ("stap 3", "goTo(2)"), ("terug naar stap 1", "goTo(0)")):
+                u = pg.evaluate(WEG, open_)
+                check(f"{breed}px: {naam}: de knoppenbalk staat vanaf het eerste beeld onderaan, over de volle breedte", u == [f"0,{breed},0"], j(u))
+            pg.evaluate(LID + "showView('profieltegels')")
+            for tegel in ("wieBenJe", "watSpeelJe"):
+                u = pg.evaluate(WEG, f"openTegelScreen('{tegel}')")
+                check(f"{breed}px: tegel {tegel}: de knoppenbalk staat vanaf het eerste beeld onderaan", u == [f"0,{breed},0"], j(u))
+            pg.close()
+
+            for naam, open_, zip_, stad in (
+                ("stap 1", "showView('register')", "zip", "city"),
+                ("Wie ben je", LID + "showView('profieltegels'); openTegelScreen('wieBenJe')", "wbjZip", "wbjCity"),
+                ("Band aanmaken", LID + "showView('bands'); showCreateBandForm()", "bandZip", "bandCity"),
+                ("Wie zijn we", LID + "showView('profieltegels'); openTegelScreen('wieZijnWe')", "bwZip", "bwCity"),
+            ):
+                pg = nieuw()
+                pg.evaluate("s => { (0, eval)(s); }", open_)
+                pg.wait_for_timeout(600)
+                # Zichtbaar maken als het scherm in de stub niet vanzelf opent: de invoer zelf is echt.
+                if not pg.locator(f"#{zip_}").is_visible():
+                    pg.evaluate("id => { for (let e = document.getElementById(id); e && e !== document.body; e = e.parentElement) { e.hidden = false; e.style.setProperty('display', 'block', 'important'); } }", zip_)
+                pg.locator(f"#{zip_}").click()
+                pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type("9999"); pg.wait_for_timeout(1200)
+                u = pg.evaluate("([z, s]) => [document.activeElement.id, document.getElementById(z).value, document.getElementById(s).readOnly]", [zip_, stad])
+                check(f"{breed}px: {naam}: na een onbekende postcode blijft de cursor bij de postcode, en Plaats is open", u == [zip_, "9999", False], j(u))
+                pg.close()
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+
+
+def blok_tt803_controleur():
+    # Blok 218 — TT-803 (29-12-2026, aparte controleur): een kind dat na de aanvraag ververst, een trage
+    # en een haperende verbinding op stap 1, en een laat antwoord op een oude gebruikersnaam. Echt typen en tikken.
+    print("\nBlok 218 — TT-803: aanmelden als kind na verversen, met een trage en een haperende verbinding")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    httpd, port = serve()
+    ZET = """() => { const S = TT_STUB; S.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }];
+      S.rpcResults.tt_email_bezet = false; S.rpcResults.tt_check_username_available = true;
+      window.__stand = 'open'; db.functions = { invoke: async () => ({ data: { aanvraag_id: 'a1', mail_verstuurd: true, stand: window.__stand }, error: null }) }; }"""
+    BEELD = """() => { const p = [...document.querySelectorAll('.panel.active, .panel-ouder.active')].filter(x => x.offsetParent).map(x => x.id).join();
+      const t = document.getElementById('appToast'), m = [...document.querySelectorAll('.field-msg')].filter(x => x.offsetParent).map(x => x.textContent.trim());
+      return { paneel: p, fout: m, toast: t.classList.contains('visible') ? t.textContent : '' }; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (390, 360):
+            n = f"{breed}px"
+
+            def nieuw():
+                ctx = browser.new_context(viewport={"width": breed, "height": 844}, is_mobile=True, has_touch=True)
+                ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                pg = ctx.new_page()
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate(ZET)
+                pg.evaluate("showView('register')")
+                pg.wait_for_timeout(500)
+                return pg
+
+            def typ(pg, id_, tekst):
+                pg.locator(f"#{id_}").click()
+                pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.press("Delete"); pg.keyboard.type(tekst)
+
+            def stap1(pg, geboren, postcode="2611"):
+                typ(pg, "fname", "Sam"); typ(pg, "birth_date", geboren)
+                if pg.locator("#username").is_visible():
+                    typ(pg, "username", "drumkid")
+                typ(pg, "zip", postcode); pg.wait_for_timeout(800)
+                typ(pg, "regEmail", "sam@mail.nl")
+                if pg.locator("#regPassword").is_visible():
+                    typ(pg, "regPassword", "Wachtwoord-7431")
+
+            def verder(pg, stap=0, wacht=500):
+                pg.locator(f"#step{stap} .wizard-action-bar .btn-primary").click()
+                pg.wait_for_timeout(wacht)
+
+            def ververs(pg, stand="open"):
+                pg.reload(wait_until="load"); pg.wait_for_timeout(900)
+                pg.evaluate(ZET); pg.evaluate("s => { window.__stand = s; }", stand)
+                if not pg.evaluate("document.getElementById('view-register').classList.contains('active')"):
+                    pg.evaluate("showView('register')")
+                pg.wait_for_timeout(500)
+
+            # 1. Het kind: aanvraag verstuurd, daarna verversen op elke stap
+            pg = nieuw()
+            stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            een = pg.evaluate(BEELD)["paneel"]
+            ververs(pg)
+            check(f"{n}: kind verstuurt de aanvraag en ververst op stap 2: het gaat verder op stap 2, niet naar het wachtscherm",
+                  [een, pg.evaluate(BEELD)["paneel"]] == ["step1", "step1"], j([een, pg.evaluate(BEELD)]))
+            pg.evaluate("() => { state.instruments = ['Drums']; state.genres = ['Rock']; }"); verder(pg, 1)
+            pg.locator("#consentCheckbox").click(); pg.wait_for_timeout(200)
+            pg.evaluate("() => { addSong('Nummer 1', 'Artiest'); }"); pg.wait_for_timeout(200)  # na het vinkje: ook dan bewaard
+            ververs(pg, "goedgekeurd")
+            u = pg.evaluate(BEELD)
+            check(f"{n}: kind ververst op stap 3 met een nummer, de ouder is akkoord: het gaat verder op stap 3", u["paneel"] == "step2", j(u))
+            check(f"{n}: het nummer overleeft het verversen", pg.evaluate("state.songs.map(s => s.title)") == ["Nummer 1"], j(pg.evaluate("state.songs")))
+            pg.locator("#submitProfileBtn").click(); pg.wait_for_timeout(500)
+            u = pg.evaluate(BEELD)
+            check(f"{n}: Profiel aanmaken met een nummer: de zin staat zichtbaar bij de setlist", u["paneel"] == "step2" and u["fout"] == ["Voeg nog 2 nummers toe"], j(u))
+            pg.evaluate("() => { addSong('Nummer 2', 'Artiest'); addSong('Nummer 3', 'Artiest'); }")
+            pg.locator("#submitProfileBtn").click(); pg.wait_for_timeout(900)
+            u = pg.evaluate(BEELD)
+            check(f"{n}: daarna met drie nummers: Kies je wachtwoord", u["paneel"] == "ouderWachtwoord", j(u))
+            ververs(pg, "goedgekeurd")
+            check(f"{n}: een kind dat klaar is, komt na verversen wel op Kies je wachtwoord", pg.evaluate(BEELD)["paneel"] == "ouderWachtwoord", j(pg.evaluate(BEELD)))
+            # Vangnet: ontbreekt er toch iets, dan brengt de knop het kind naar het scherm met de fout.
+            for zet, paneel, fout in (("state.songs.length = 1", "step2", ["Voeg nog 2 nummers toe"]), ("state.genres = []", "step1", ["Kies minimaal één genre"])):
+                pg.evaluate(zet); pg.evaluate("ouderWachtwoordTonen()")
+                typ(pg, "ouderWachtwoordVeld", "Wachtwoord-7431"); pg.locator("#ouderWachtwoord .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(600)
+                u = pg.evaluate(BEELD)
+                check(f"{n}: Kies je wachtwoord terwijl er iets mist ({paneel}): het scherm met de fout, nooit een tik zonder gevolg", u["paneel"] == paneel and u["fout"] == fout, j(u))
+            pg.context.close()
+
+            pg = nieuw()
+            stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            pg.locator("#step1 .wizard-action-bar .btn-ghost").click(); pg.wait_for_timeout(300)
+            typ(pg, "birth_date", "01052005"); ververs(pg)
+            check(f"{n}: verbetert het lid zijn geboortedatum naar 16 of ouder en ververst het: stap 1, geen wachtscherm", pg.evaluate(BEELD)["paneel"] == "step0", j(pg.evaluate(BEELD)))
+            pg.context.close()
+
+            # 2. Verder op stap 1 met een trage database
+            TRAAG = "() => { const f = db.rpc.bind(db); window.__vragen = 0; db.rpc = (a, b) => a === 'tt_email_bezet' ? (window.__vragen++, new Promise(k => setTimeout(() => k({ data: false, error: null }), 1500))) : f(a, b); }"
+            pg = nieuw(); stap1(pg, "01052000"); pg.evaluate(TRAAG); verder(pg, 0, 300)
+            bezig = pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")
+            pg.locator("#step0 .wizard-action-bar .btn-primary").click(force=True); pg.wait_for_timeout(1700)
+            u = [bezig, pg.evaluate("window.__vragen"), pg.evaluate("state.currentStep"), pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")]
+            check(f"{n}: Verder bij een trage verbinding: de knop toont dat hij bezig is, een tweede tik telt niet", u == [True, 1, 1, False], j(u))
+            pg.context.close()
+            for wat, veld, tekst in (("het e-mailadres", "regEmail", "ander@mail.nl"), ("de postcode", "zip", "26"), ("de geboortedatum", "birth_date", "01052012")):
+                pg = nieuw(); stap1(pg, "01052000"); pg.evaluate(TRAAG); verder(pg, 0, 200)
+                typ(pg, veld, tekst); pg.wait_for_timeout(1800)
+                check(f"{n}: wijzigt het lid {wat} tijdens het wachten, dan blijft het op stap 1", pg.evaluate("state.currentStep") == 0, j(pg.evaluate(BEELD)))
+                pg.context.close()
+
+            # 3. Een haperende verbinding bij een zelf getypte plaats, en een plaats die echt niet bestaat
+            pg = nieuw(); stap1(pg, "01052000", "9999")
+            typ(pg, "city", "Delft")
+            pg.evaluate("() => { window.__echt = db.from.bind(db); db.from = t => { if (t !== 'postcode_cache') return window.__echt(t); throw new TypeError('Failed to fetch'); }; }")
+            verder(pg, 0, 900); u = pg.evaluate(BEELD)
+            check(f"{n}: de verbinding hapert bij een getypte plaats: de app zegt dat, niet dat de plaats onbekend is",
+                  u["paneel"] == "step0" and u["fout"] == ["Plaats controleren lukt nu niet. Controleer je verbinding en probeer het nog eens."], j(u))
+            pg.evaluate("() => { db.from = window.__echt; window.resolveCityDisplayNameNu = async t => t.toLowerCase() === 'delft' ? 'Delft' : null; }")
+            verder(pg, 0, 900)
+            check(f"{n}: de verbinding is terug: dezelfde plaats gaat gewoon door", pg.evaluate("state.currentStep") == 1, j(pg.evaluate(BEELD)))
+            pg.locator("#step1 .wizard-action-bar .btn-ghost").click(); pg.wait_for_timeout(300)
+            typ(pg, "city", "Delfthuizen"); verder(pg, 0, 900); u = pg.evaluate(BEELD)
+            check(f"{n}: een plaats die niet bestaat, krijgt nog steeds zijn eigen zin", u["fout"] == ["Deze plaats herkennen we niet."], j(u))
+            pg.evaluate("() => { document.getElementById('city').value = 'De'; bewaarEersteStap(); selectCitySuggestion('Delft', 'acCityManualList'); }")
+            check(f"{n}: een gekozen plaats is meteen bewaard", pg.evaluate("JSON.parse(localStorage.getItem('tt_onboarding_v1')).city") == "Delft")
+            pg.context.close()
+
+            # 4. Wie ben je: het antwoord op een oudere naam komt later binnen
+            pg = nieuw()
+            u = pg.evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), f = db.rpc.bind(db); let n = 0; myMusicianId = 'm1';
+              db.rpc = (a, b) => a === 'tt_check_username_available' ? new Promise(k => setTimeout(() => k({ data: true, error: null }), n++ ? 200 : 900)) : f(a, b);
+              const e = document.getElementById('wbjUsername'); e.value = 'abcd'; onWbjUsernameInput(); await w(100); e.value = 'abcde'; onWbjUsernameInput(); await w(1400);
+              return [wbjUsernameOk, document.getElementById('wbjUsernameUitslag').textContent]; }""")
+            check(f"{n}: Wie ben je: staat er Beschikbaar, dan mag je ook opslaan", u == [True, "Beschikbaar"], j(u))
+            pg.context.close()
+            # 5. De tweede controleur (29-12-2026)
+            pg = nieuw()
+            typ(pg, "fname", "Sam"); typ(pg, "birth_date", "01052012"); typ(pg, "username", "jan14"); typ(pg, "birth_date", "01052000")
+            typ(pg, "zip", "9999"); pg.wait_for_timeout(800); typ(pg, "city", "Delft"); typ(pg, "regEmail", "sam@mail.nl"); typ(pg, "regPassword", "Wachtwoord-7431")
+            pg.evaluate("() => { window.resolveCityDisplayNameNu = async t => t.toLowerCase() === 'delft' ? 'Delft' : null; }")
+            verder(pg, 0, 900)
+            u = pg.evaluate("[state.currentStep, state.username, JSON.parse(localStorage.getItem('tt_onboarding_v1')).username]")
+            check(f"{n}: een gebruikersnaam in een veld dat vanaf 16 weg is, gaat niet mee", u == [1, "", ""], j(u))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052000", "9999"); typ(pg, "city", "Delft")
+            pg.evaluate("() => { window.resolveCityDisplayNameNu = () => new Promise(() => {}); }")
+            verder(pg, 0, 8600); u = pg.evaluate(BEELD)
+            vrij = not pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")
+            check(f"{n}: blijft de vraag over de plaats hangen, dan komt Verder na 8 seconden vrij, met een melding", vrij and u["fout"] == ["Plaats controleren lukt nu niet. Controleer je verbinding en probeer het nog eens."], j([vrij, u]))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052012")
+            pg.evaluate("() => { const f = db.rpc.bind(db); usernameAvailable = false; db.rpc = (a, b) => a === 'tt_check_username_available' ? new Promise(() => {}) : f(a, b); }")
+            verder(pg, 0, 8600); u = pg.evaluate(BEELD)
+            check(f"{n}: blijft de vraag over de gebruikersnaam hangen, dan zegt de app dat en komt Verder vrij",
+                  u["paneel"] == "step0" and u["toast"].startswith("De gebruikersnaam kon niet gecontroleerd worden") and not pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')"), j(u))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            pg.evaluate("() => { state.instruments = ['Drums']; state.genres = ['Rock']; goTo(2); [1, 2, 3].forEach(i => addSong('N' + i, 'A')); document.getElementById('consentCheckbox').click(); goTo(0); }")
+            pg.wait_for_timeout(300); typ(pg, "fname", ""); ververs(pg, "goedgekeurd")
+            check(f"{n}: een kind dat klaar was maar op stap 1 iets wijzigt en ververst, komt op stap 1", pg.evaluate(BEELD)["paneel"] == "step0", j(pg.evaluate(BEELD)))
+            u = pg.evaluate("""() => { const oud = JSON.stringify(ouderAanvraagLezen()); clearOnboardingProgress(); ouderAanvraagWissen(); aanmeldingGewist = true;
+              saveOnboardingProgress(); renderSongs(); bewaarEersteStap(); ouderAanvraagBewaren(JSON.parse(oud)); return [localStorage.getItem('tt_onboarding_v1'), localStorage.getItem('tt_ouder_v1')]; }""")
+            check(f"{n}: na wissen zet een laat antwoord niets terug op het toestel", u == [None, None], j(u))
+            pg.context.close()
+        browser.close()
+    httpd.shutdown()
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27418,6 +28350,12 @@ BLOKKEN = [
     blok_tt786_echte_bibliotheek,
     blok_tt785_postcode,
     blok_tt774_een_bericht,
+    blok_ronde1_audit,
+    blok_tt800_bestand_mist,
+    blok_tt801_aanmelden,
+    blok_tt801_toetsenbord,
+    blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur,
+    blok_tt801_verversen,
 ]
 
 

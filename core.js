@@ -25,7 +25,6 @@ const SUPABASE_URL = TT_DB_GEKOZEN ? TT_DB_GEKOZEN.url : '';
 const SUPABASE_KEY = TT_DB_GEKOZEN ? TT_DB_GEKOZEN.key : '';
 if (!TT_DB_GEKOZEN) {
   window.ttBackendMissing = true;
-  try { document.getElementById('backendErrorOverlay').classList.add('visible'); } catch (e) { }
   try { console.error('TT-455: geen database voor dit webadres: ' + location.hostname); } catch (e) { }
 }
 
@@ -132,8 +131,8 @@ function ttInlogNakijken() {
 
 const TT_OPNIEUW_BIJ_HAPER = new Set([
   'tt_al_gemeld', 'tt_band_oproep', 'tt_band_postcode', 'tt_beeld', 'tt_check_username_available',
-  'tt_deellink_open', 'tt_gesprek_stand', 'tt_get_bands_public', 'tt_get_musicians_lijst',
-  'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mijn_gegevens', 'tt_mijn_naam',
+  'tt_deellink_open', 'tt_email_bezet', 'tt_gesprek_stand', 'tt_get_bands_public', 'tt_get_musicians_lijst',
+  'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mag_bericht', 'tt_mijn_gegevens', 'tt_mijn_naam',
   'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties',
   'tt_prikbord', 'tt_profiel_bands', 'tt_profiel_stand', 'tt_resolve_search_origin',
   'tt_search_bands_anon', 'tt_search_bands_for_musician', 'tt_search_musicians',
@@ -404,8 +403,20 @@ function logCaught(source, e) {
 }
 
 window.addEventListener('error', (e) => {
+  if (window.ttMis?.length) return;
   logAppError(e.message, e.filename ? (e.filename + ':' + e.lineno) : null, e.error?.stack);
 });
+
+function ttHerstelMelden() {
+  try {
+    const wat = sessionStorage.getItem('tt_herstel_wat');
+    if (!wat) return;
+    const keer = sessionStorage.getItem('tt_herstel');
+    sessionStorage.removeItem('tt_herstel_wat');
+    sessionStorage.removeItem('tt_herstel');
+    logAppError('Bestand laadde niet, hersteld na ' + keer + ' keer herladen: ' + wat, 'laden');
+  } catch (e) { }
+}
 window.addEventListener('unhandledrejection', (e) => {
   const reason = e.reason;
   const message = reason?.message || String(reason);
@@ -1637,7 +1648,6 @@ function showView(view, mode, extra) {
 
 
     if (typeof hervatRegistratie === 'function') hervatRegistratie();
-    wizHoesBijwerken();
   }
 
 
@@ -2349,10 +2359,10 @@ function appTerug() {
     if (tegelHeeftWijzigingen()) {
       vraagOpslaanBijTerug('Wijzigingen opslaan?', 'Opslaan', 'Niet opslaan',
         () => document.querySelector('#' + TEGEL_SCREENS[activeTegelScreen] + ' .wizard-action-bar .btn-primary')?.click(),
-        () => { openTegelOverview(); werkTerugKnopBij(); });
+        () => { if (!afTerugNaarLijst(activeTegelScreen)) openTegelOverview(); werkTerugKnopBij(); });
       return;
     }
-    openTegelOverview();
+    if (!afTerugNaarLijst(activeTegelScreen)) openTegelOverview();
     werkTerugKnopBij();
     return;
   }
@@ -2463,10 +2473,17 @@ function isTypveld(el) {
   const vv = window.visualViewport;
   if (!vv) return;
   let volle = vv.height, laagste = vv.height;
+
+
+
+
+  let gewisseld = 0;
+  document.addEventListener('focusin', e => { if (isTypveld(e.target) && isTypveld(e.relatedTarget)) gewisseld = Date.now(); });
   vv.addEventListener('resize', () => {
     const h = vv.height;
     if (!document.body.classList.contains('toetsenbord-open')) { volle = laagste = h; return; }
     if (h < laagste) { laagste = h; return; }
+    if (Date.now() - gewisseld < 1000) return;
     if (volle - laagste > 150 && h - laagste > 120) {
       volle = laagste = h;
       if (isTypveld(document.activeElement)) document.activeElement.blur();
@@ -2506,6 +2523,11 @@ function veldOnderKop(el) {
     const kop = [...document.querySelectorAll('.app-topbar')].find(k => k.getClientRects().length);
     boven = kop ? Math.max(0, kop.getBoundingClientRect().bottom) : 0;
   }
+
+
+
+  const vv = window.visualViewport;
+  if (vv) boven = Math.max(boven, vv.offsetTop);
   const stap = Math.round(veld.getBoundingClientRect().top - (boven + ruimte));
   if (Math.abs(stap) < 2) return;
   const beweegtNiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2520,6 +2542,35 @@ function veldOnderKop(el) {
   }
   window.scrollBy({ top: stap, behavior: gedrag });
 }
+
+
+
+function veldInZicht(el) {
+  const vv = window.visualViewport;
+  if (!vv || document.activeElement !== el || !isTypveld(el)) return;
+  const r = el.getBoundingClientRect();
+  const deel = (el.tagName !== 'TEXTAREA' && el.closest('.field')) || el;
+  if (deel.getBoundingClientRect().top >= vv.offsetTop && r.bottom <= vv.offsetTop + vv.height) return;
+  if (r.height > vv.height) return;
+  const oud = deel.style.scrollMargin;
+  deel.style.scrollMargin = 'var(--kop-ruimte) 0';
+  deel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  deel.style.scrollMargin = oud;
+}
+(function initVeldInZicht() {
+  const vv = window.visualViewport;
+  if (!vv || !window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  let el = null, tot = 0, klok = 0;
+  const straks = ms => { clearTimeout(klok); klok = setTimeout(() => { if (el && Date.now() < tot) veldInZicht(el); }, ms); };
+  document.addEventListener('focusin', e => {
+    if (!isTypveld(e.target)) return;
+    el = e.target; tot = Date.now() + 2500;
+    straks(900);
+  });
+  vv.addEventListener('resize', () => { if (el && Date.now() < tot) straks(300); });
+
+  ['touchmove', 'wheel'].forEach(e => document.addEventListener(e, () => { el = null; clearTimeout(klok); }, { passive: true }));
+})();
 (function initVeldOnderKop() {
   if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
   document.addEventListener('focusin', e => {
