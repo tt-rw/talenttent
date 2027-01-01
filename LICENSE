@@ -1,27 +1,105 @@
-The Talent Tent — Proprietary License
-Copyright (c) 2026 Ronald / The Talent Tent. All rights reserved.
+TalentTent - All rights reserved
+Copyright (c) 2026 Ronald Wever, TalentTent (https://talenttent.org)
 
-This software and its source code (the "Software") are the exclusive
-property of the copyright holder. The Software is made publicly viewable
-only because the hosting platform (GitHub Pages) requires a public
-repository. Public visibility does NOT grant any license or right to use
-the Software.
+1. Ownership. The source code, texts, designs and images in this
+   repository (the "Software") belong to the copyright holder, except for
+   the third-party parts listed under 6, which belong to their own authors.
 
-No permission is granted to any person to use, copy, modify, merge,
-publish, distribute, sublicense, host, deploy, or create derivative works
-from the Software, in whole or in part, for any purpose, without the prior
-written permission of the copyright holder.
+2. No permission. The Software is publicly visible because of the way it is
+   hosted. That does not give anyone a licence. Without prior written
+   permission of the copyright holder you may not copy, change, publish,
+   distribute, host, sell or otherwise use the Software, in whole or in
+   part. Rights that you have by mandatory law or under the GitHub Terms of
+   Service (such as viewing and forking on GitHub) are not affected. Members
+   and visitors may use the app at talenttent.org under its terms of use.
 
-The name "The Talent Tent", the associated logo, and the domain
-talenttent.org are reserved to the copyright holder and may not be used to
-identify, promote, or brand any copy or derivative of the Software.
+3. Text and data mining. The copyright holder expressly reserves the right
+   to make reproductions of the Software for text and data mining, including
+   the training of AI models (Article 4(3) of Directive (EU) 2019/790 and
+   Article 15o of the Dutch Copyright Act).
+
+4. Name, logo and typeface. This file gives no right to use the names
+   "TalentTent" and "Talent Tent", the logo, the word mark, the Tentype
+   typeface or the domain talenttent.org.
+
+5. No warranty, liability and law. The Software is provided "as is", without
+   warranty of any kind. To the extent permitted by law, the copyright holder
+   is not liable for damage arising from the Software. Nothing in this file
+   excludes liability that cannot be excluded by law. Dutch law applies.
+
+6. Third-party parts. These keep their own licence, and nothing above
+   limits it:
+   - supabase.js (Supabase): MIT License, text below
+   - icons from Lucide: ISC License, partly MIT License, text below
+   - the Inter typeface (inter-400, inter-700, inter-900): SIL Open Font
+     License 1.1, https://openfontlicense.org (notice inside the font files)
+
+Questions or permission: contact@talenttent.org
+
+======================================================================
+supabase.js
+
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
-OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-For permission requests, contact the copyright holder.
+======================================================================
+Lucide
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Icons derived from the Feather project:
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

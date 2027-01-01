@@ -625,6 +625,7 @@ function zoekFiltersLeeg(ookPlaats) {
 function zoekenWissenBijUitloggen() {
   musicianSearchSeq++; setlistSearchSeq++; gedeeldSearchSeq++;
   zoekFiltersLeeg(true);
+  zetZoekSoortKnoppen('alles'); bewaarZoekStand();
   zetFiltersTeller();
   lastZoekResultaten = [];
   zoekVerruimd = null;
@@ -668,6 +669,7 @@ function zoekMuzikantVoorRol(instrument, plaats, bandNaam, invaller, bandId) {
   filterGenres.length = 0;
   renderPickerBadges(PICKERS.filterInstruments);
   renderPickerBadges(PICKERS.filterGenres);
+  ttTelZoekOverslaan(instrument ? [instrument] : [], [], plaats);
   if (plaats) scheduleSearchCityStatus('filterCity', 'filterCityStatus');
 
 
@@ -2413,6 +2415,7 @@ async function onthoudHerstellen() {
     document.getElementById('filterCity').value = z.plaats;
     updateSearchCityStatus('filterCity', 'filterCityStatus');
   }
+  ttTelZoekOverslaan(z.instruments, z.genres, z.plaats);
   if (ZOEK_SOORTEN.includes(z.soort)) { zetZoekSoortKnoppen(z.soort); bewaarZoekStand(); }
   selectSortModeByValue('filterSortMode', z.volgorde || 'score');
   refreshChoiceField('sorteren');

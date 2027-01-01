@@ -188,6 +188,12 @@ function toastOnderkant() {
 function toastDuur(msg) { return Math.min(12000, Math.max(3500, String(msg || '').length * 65)); }
 
 function showToast(msg, duration) {
+
+
+  if (TEKSTEN_VERBINDING.includes(msg)) {
+    verbindingMislukt(true);
+    if (!document.querySelector('.modal-overlay.visible:not(.venster-scherm)')) return;
+  }
   const el = document.getElementById('appToast');
   if (!el) { console.warn('Toast:', msg); return; }
   el.style.setProperty('--toast-onder', toastOnderkant() + 'px');
@@ -225,6 +231,10 @@ async function kopieerEmailadres(knop) {
 
 
 
+const TEKSTEN_VERBINDING = [
+  'Je hebt geen internetverbinding. Probeer het opnieuw zodra je weer online bent.',
+  'Geen verbinding met TalentTent. Controleer je internetverbinding en probeer het opnieuw.'
+];
 const TEKST_ZELFDE_WACHTWOORD = 'Kies een ander wachtwoord dan je huidige.';
 
 function isZelfdeWachtwoordFout(err) {
@@ -313,6 +323,7 @@ function slotOm(fn, knopId) {
       knopBezig(knop, false);
     }
   };
+  omhuld.bezig = () => bezig;
   omhuld.zonderSlot = fn;
   return omhuld;
 }
@@ -378,7 +389,7 @@ function friendlyErrorMessage(err, actie) {
   if (isZwakWachtwoordFout(err)) return TEKST_ZWAK_WACHTWOORD + '.';
   const status = err && (err.status || err.statusCode);
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if (offline) return 'Je hebt geen internetverbinding. Probeer het opnieuw zodra je weer online bent.';
+  if (offline) return TEKSTEN_VERBINDING[0];
 
   if (/already registered|already exists/i.test(msg)) {
     return TEKST_ACCOUNT_BESTAAT + '.';
@@ -406,8 +417,8 @@ function friendlyErrorMessage(err, actie) {
   if (/rate limit|too many requests|only request this after/i.test(msg)) {
     return 'Te veel pogingen achter elkaar. Probeer het straks opnieuw.';
   }
-  if (/failed to fetch|network|networkerror|load failed/i.test(msg)) {
-    return 'Geen verbinding met TalentTent. Controleer je internetverbinding en probeer het opnieuw.';
+  if (/failed to fetch|failed to send a request|network|networkerror|load failed/i.test(msg)) {
+    return TEKSTEN_VERBINDING[1];
   }
   if (status === 429) {
     return 'Te veel pogingen achter elkaar. Wacht een minuut en probeer het opnieuw.';
@@ -2364,8 +2375,9 @@ function emptyStateHTML(kop, uitleg, knopLabel, knopActie, omlijnd) {
 function foutStaatHTML(err, actie, knopActie) {
   const tekst = friendlyErrorMessage(err, actie).replace(/\s*Wat je invulde blijft staan\.$/, '');
   const zonderOorzaak = / is niet gelukt\. Probeer het opnieuw\.$/.test(tekst);
+
   return emptyStateHTML('Laden lukt nu niet', zonderOorzaak ? '' : tekst,
-    'Probeer het opnieuw', knopActie);
+    'Probeer het opnieuw', knopActie).replace('class="empty-state"', 'class="empty-state fout-staat"');
 }
 
 const AC_FOUT_HTML = '<div class="ac-item ac-fout">Zoeken lukt nu niet. Controleer je verbinding en typ opnieuw.</div>';
@@ -2434,9 +2446,20 @@ function fitProfileName(root) {
 
 
     const max = Number(el.dataset.max) || Infinity;
-    for (const px of PROFIELNAAM_LADDER.concat(PROFIELNAAM_NOOD).filter(x => x <= max)) {
+
+
+
+    const regels = el.classList.contains('naam-regels');
+    el.classList.remove('naam-over-regels');
+    for (const px of regels ? PROFIELNAAM_LADDER.filter(x => x <= max) : PROFIELNAAM_LADDER.concat(PROFIELNAAM_NOOD).filter(x => x <= max)) {
       el.style.fontSize = px + 'px';
       if (el.scrollWidth <= ruimte) return;
+    }
+    if (!regels) return;
+    el.classList.add('naam-over-regels');
+    for (const px of PROFIELNAAM_LADDER.filter(x => x <= max)) {
+      el.style.fontSize = px + 'px';
+      if (el.scrollWidth <= ruimte && el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1) return;
     }
   });
 }
@@ -3257,7 +3280,7 @@ function profielHoesHTML(o) {
   const kaart = o.kaart ? ` data-kaart="${escHtml(JSON.stringify(o.kaart))}"` : '';
   return `<div class="hoes"${kaart}>
     <div class="hoes-beeld"><div class="hoes-spoor">${eerste}${vlakken}</div>${meer}${knop}</div>
-    <div class="hoes-tekst"><div class="profile-name"${o.naamMax ? ` data-max="${Number(o.naamMax)}"` : ''}>${naam}</div><div class="profiel-regels">${o.regels}</div>${o.knoppen}</div>
+    <div class="hoes-tekst"><div class="profile-name${o.naamRegels ? ' naam-regels' : ''}"${o.naamMax ? ` data-max="${Number(o.naamMax)}"` : ''}>${naam}</div><div class="profiel-regels">${o.regels}</div>${o.knoppen}</div>
   </div>`;
 }
 
@@ -3661,9 +3684,9 @@ async function kaartMaken(g, beeld) {
 
 
 const STANDEN = [
-  { waarde: 'actief', label: 'Actief', uitleg: { muzikant: 'zichtbaar en uit te nodigen', band: 'zichtbaar' } },
-  { waarde: 'tijdelijk', label: 'Tijdelijk niet beschikbaar', uitleg: { muzikant: 'zichtbaar, even geen uitnodigingen', band: 'zichtbaar, maar even niet actief' } },
-  { waarde: 'inactief', label: 'Inactief', uitleg: { muzikant: 'onzichtbaar', band: 'onzichtbaar' } }
+  { waarde: 'actief', label: 'Actief', uitleg: { muzikant: 'Zichtbaar en uit te nodigen', band: 'Zichtbaar' } },
+  { waarde: 'tijdelijk', label: 'Tijdelijk niet beschikbaar', uitleg: { muzikant: 'Zichtbaar, even geen uitnodigingen', band: 'Zichtbaar, maar even niet actief' } },
+  { waarde: 'inactief', label: 'Inactief', uitleg: { muzikant: 'Onzichtbaar', band: 'Onzichtbaar' } }
 ];
 const STAND_KOP = { muzikant: 'Ben je vindbaar voor anderen?', band: 'Is jullie band vindbaar?' };
 

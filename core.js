@@ -312,6 +312,87 @@ async function ttFotoAlEr(antwoord, adres) {
   return new Response(JSON.stringify({ Key: pad, Id: null }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
+
+
+
+
+
+
+
+const VERBINDING_WACHT = 7000;
+const VERBINDING_KIJK = 4000;
+const VERBINDING_MINSTENS = 3500;
+const VERBINDING_OPNIEUW = 60000;
+let verbindingKlok = 0;
+let verbindingSinds = 0;
+let verbindingBezig = false;
+let verbindingGeladen = 0;
+let verbindingLicht = 0;
+function verbindingBalkZetten(aan) {
+  const el = document.getElementById('verbindingBalk');
+  if (!el) return;
+  if (aan) {
+    const tekst = navigator.onLine === false ? 'Geen internetverbinding' : 'TalentTent is even niet bereikbaar';
+    if (el.textContent !== tekst) el.textContent = tekst;
+  }
+  if (aan === !!verbindingSinds) return;
+  verbindingSinds = aan ? Date.now() : 0;
+  el.hidden = !aan;
+  document.documentElement.style.setProperty('--verbinding-hoogte', aan ? '44px' : '0px');
+}
+
+function verbindingMislukt(meteen) {
+  if (meteen) {
+    const stond = !!verbindingSinds;
+    verbindingBalkZetten(true);
+    const el = document.getElementById('verbindingBalk');
+    if (stond && el) {
+      el.textContent = el.textContent;
+      el.classList.add('licht-op'); clearTimeout(verbindingLicht);
+      verbindingLicht = setTimeout(() => el.classList.remove('licht-op'), 500);
+    }
+  }
+  if (!verbindingKlok && !verbindingBezig) verbindingKlok = setTimeout(verbindingKijken, meteen ? VERBINDING_KIJK : VERBINDING_WACHT);
+}
+async function verbindingKijken() {
+  verbindingKlok = 0;
+  if (verbindingBezig) return;
+  if (document.hidden) { verbindingKlok = setTimeout(verbindingKijken, VERBINDING_KIJK); return; }
+  verbindingBezig = true;
+  let goed = false;
+  if (navigator.onLine !== false) {
+    const stop = new AbortController();
+    const klok = setTimeout(() => stop.abort(), 8000);
+    try {
+      const r = await fetch(SUPABASE_URL + '/auth/v1/health', { headers: { apikey: SUPABASE_KEY }, cache: 'no-store', signal: stop.signal });
+      goed = r.status < 500;
+    } catch (e) { }
+    clearTimeout(klok);
+  }
+  verbindingBezig = false;
+  if (goed) { verbindingTerug(); return; }
+  verbindingBalkZetten(true);
+  verbindingKlok = setTimeout(verbindingKijken, VERBINDING_KIJK);
+}
+function verbindingTerug() {
+  if (!verbindingSinds) return;
+  const nog = VERBINDING_MINSTENS - (Date.now() - verbindingSinds);
+  if (nog > 0) { verbindingKlok = setTimeout(verbindingKijken, nog); return; }
+  verbindingBalkZetten(false);
+  if (Date.now() - verbindingGeladen < VERBINDING_OPNIEUW) return;
+  if (currentUser && !blokkadesGeladen) { verbindingGeladen = Date.now(); laadBlokkades(); }
+
+
+
+  document.querySelectorAll('.fout-staat .btn').forEach(knop => {
+    if (!knop.offsetParent || knop.closest('.modal-overlay:not(.visible)') || !knop.onclick) return;
+    verbindingGeladen = Date.now();
+    knop.onclick(new Event('click'));
+  });
+}
+window.addEventListener('offline', () => verbindingMislukt(false));
+window.addEventListener('online', () => { if (verbindingKlok) { clearTimeout(verbindingKlok); verbindingKijken(); } });
+
 async function ttFetchMetHerhaling(input, init) {
   const plan = ttHerhaalPlan(input, init);
   const adres = plan.adres || input;
@@ -321,7 +402,9 @@ async function ttFetchMetHerhaling(input, init) {
     try {
       antwoord = await ttFetchJwtHerhaling(adres, plan.init);
     } catch (e) {
-      if (laatste || (e && e.name === 'AbortError') || (init && init.signal && init.signal.aborted)) throw e;
+      const gestopt = (e && e.name === 'AbortError') || (init && init.signal && init.signal.aborted);
+      if (laatste && !gestopt) verbindingMislukt(poging > 0);
+      if (laatste || gestopt) throw e;
       await new Promise(klaar => setTimeout(klaar, ttHaperWachttijd(poging)));
       continue;
     }
@@ -1294,6 +1377,20 @@ function requireLogin(view) {
 let hasOwnProfile = false;
 
 let myOwnCity = null;
+
+
+function eigenPlaatsGewijzigd(city) {
+  const oud = myOwnCity;
+  myOwnCity = city || null;
+  if (!oud || !city || oud === city) return;
+  [['filterCity', 'filterCityStatus'], ['filterSetlistCity', 'filterSetlistCityStatus'], ['pbPlaats']].forEach(([id, status]) => {
+    const el = document.getElementById(id);
+    if (!el || el.value.trim() !== oud) return;
+    el.value = city;
+    if (status) updateSearchCityStatus(id, status);
+  });
+  ttTelZoekOverslaan([], [], city);
+}
 async function getMyCity() {
   if (myOwnCity) return myOwnCity;
   const mid = await getMyMusicianId();
@@ -1347,6 +1444,7 @@ async function configureSearchAccess() {
   if (hasOwnProfile) {
     const city = await getMyCity();
     if (city) {
+      ttTelZoekOverslaan([], [], city);
       const musicianCityField = document.getElementById('filterCity');
       if (musicianCityField && !musicianCityField.value.trim()) {
         musicianCityField.value = city;
@@ -1513,7 +1611,51 @@ function terugKnop() {
 
 
 function vraagOpslaanBijTerug(kop, opslaanLabel, nietLabel, opslaan, nietOpslaan) {
+  wegVraag = null;
   showConfirm('Je wijzigingen zijn nog niet opgeslagen.', opslaan, opslaanLabel, false, nietLabel, kop, nietOpslaan);
+}
+
+
+
+
+const WEG_KNOPPEN = '#navSettings, #navTerms, #navPrivacy, #navGedragscode, #navAbout, #navLogout, .bottom-nav-btn';
+let wegDoor = false;
+let wegVraag = null;
+let naOpslaanWeg = null;
+['pointerdown', 'keydown'].forEach(s => document.addEventListener(s, () => { naOpslaanWeg = null; }, true));
+document.addEventListener('click', e => {
+  const knop = !wegDoor && e.target.closest && e.target.closest(WEG_KNOPPEN);
+  if (!knop) return;
+  const weg = () => { naOpslaanWeg = null; wegVraag = null; wegDoor = true; try { knop.click(); } finally { wegDoor = false; } };
+  if (!vraagOpslaanBijWeg(weg)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  closeNavMenu();
+}, true);
+
+function sluitOpslaanVraag() {
+  const m = document.getElementById('confirmModal');
+  if (!m.classList.contains('visible') || document.getElementById('confirmKop').textContent !== 'Wijzigingen opslaan?') return;
+  m.classList.remove('visible');
+  naOpslaanWeg = wegVraag;
+}
+
+function vraagOpslaanBijWeg(weg) {
+  if (!window.ttAppKlaar) return false;
+  if (huidigeView === 'profieltegels' && tegelHeeftWijzigingen()) {
+    vraagOpslaanBijTerug('Wijzigingen opslaan?', 'Opslaan', 'Niet opslaan', () => {
+      naOpslaanWeg = weg;
+      closeContactModal();
+      document.querySelector('#' + TEGEL_SCREENS[activeTegelScreen] + ' .wizard-action-bar .btn-primary')?.click();
+    }, weg);
+    wegVraag = weg;
+    return true;
+  }
+  if (bandWizardOpen() && hasUnsavedBandFormInput()) {
+    vraagOpslaanBijTerug('Band aanmaken?', 'Band aanmaken', 'Niet aanmaken', () => saveBand(), weg);
+    return true;
+  }
+  return huidigeView === 'search' && zoekScherm === 'prikbord' && pbVraagBijWeg(weg);
 }
 
 
@@ -2438,11 +2580,16 @@ window.addEventListener('popstate', (e) => {
   if (e.state && (e.state.tt === 'basis' || e.state.view)) {
     if (magAppVerlaten()) { history.back(); return; }
     safeHistoryPush(stapNu, hashNu);
+    if (!window.ttAppKlaar) return;
     appTerug();
     return;
   }
 
 
+
+
+
+  if (!window.ttAppKlaar) return;
   showView(e.state && e.state.view ? e.state.view : viewUitHash(), 'redirect');
 });
 
@@ -2816,13 +2963,26 @@ document.getElementById('view-register')?.addEventListener('input', () => ttTel(
 
 function ttTelZoek(instrumenten, genres, plaats, leeg) {
   const stukken = [...instrumenten.map(x => ['zoek_instrument', x]), ...genres.map(x => ['zoek_genre', x])];
-  if (plaats && !/\d/.test(plaats)) stukken.push(['zoek_plaats', plaats.trim()]);
+
+  const waar = (plaats || '').trim();
+  if (/^\d{4}$/.test(waar)) resolveCityDisplayName(waar).then(naam => { if (naam) ttTelZoek([], [], naam, leeg); });
+  else if (waar && !/\d/.test(waar)) stukken.push(['zoek_plaats', waar]);
   stukken.forEach(([wat, x]) => {
     const id = wat + '|' + x.toLowerCase();
     if (ttTelGezocht.has(id)) return;
     ttTelGezocht.add(id);
     ttTel(wat, x, leeg ? 'leeg' : 'raak');
   });
+}
+
+
+
+function ttTelZoekOverslaan(instrumenten, genres, plaats) {
+  (instrumenten || []).forEach(x => ttTelGezocht.add('zoek_instrument|' + x.toLowerCase()));
+  (genres || []).forEach(x => ttTelGezocht.add('zoek_genre|' + x.toLowerCase()));
+  const waar = (plaats || '').trim();
+  const overslaan = naam => { if (naam) ttTelGezocht.add('zoek_plaats|' + naam.toLowerCase()); };
+  if (/^\d{4}$/.test(waar)) resolveCityDisplayName(waar).then(overslaan); else overslaan(waar);
 }
 
 

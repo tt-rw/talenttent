@@ -1033,7 +1033,9 @@ function terugNaOpslaan(id, nieuw) {
     tegelRegelsVraag++;
     if (tegelRegels.mid === myMusicianId) tegelRegels.regels[id] = tegelRegelHTML(id, nieuw);
   }
-  if (activeTegelScreen === id) appTerug();
+  sluitOpslaanVraag();
+  if (activeTegelScreen === id && naOpslaanWeg) naOpslaanWeg();
+  else if (activeTegelScreen === id) appTerug();
   else tegelOverzichtVerversen();
 }
 
@@ -1443,6 +1445,7 @@ async function saveWieBenJe() {
   wbjHadUsername = !!username;
   wbjSnapshot = wbjFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
+  eigenPlaatsGewijzigd(city);
   terugNaOpslaan('wieBenJe', { weergavenaam: opProfiel, username, city });
 }
 

@@ -699,7 +699,7 @@ async function openConversation(otherId, otherName, otherAvatarSrc, stil, delete
   if (!mid) {
 
     if (myMusicianIdFout) threadEl.innerHTML = foutStaatHTML(myMusicianIdFout, 'het gesprek laden',
-      `openConversation('${jsAttr(otherId)}', '${jsAttr(otherName)}', '${jsAttr(otherAvatarSrc || '')}' || null, false, ${!!deleted})`);
+      `openConversation('${jsAttr(otherId)}', '${jsAttr(otherName)}', '${jsAttr(otherAvatarSrc || '')}' || null, true, ${!!deleted})`);
     else closeConversation();
     return;
   }

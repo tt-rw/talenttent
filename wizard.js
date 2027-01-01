@@ -407,7 +407,7 @@ async function laadInstellingen() {
     else instellingenDigest = { mid, waarde: eigen.data?.email_digest_frequency || 'weekly' };
 
 
-    if (regel) regel.textContent = `permanent verwijderen van ${displayNameOf(data)}`;
+    if (regel) regel.textContent = `Permanent verwijderen van ${displayNameOf(data)}`;
     instellingenNaam = { mid, naam: displayNameOf(data) };
   } catch (e) {
     logCaught('laadInstellingen', e);
@@ -482,8 +482,12 @@ async function bevestigApi(actie, gegevens) {
   const { data, error } = await db.functions.invoke('email-bevestigen', {
     body: Object.assign({ actie }, gegevens || {})
   });
-  if (error) throw new Error(await extractFnErrorDetail(error));
-  if (data && data.error) throw new Error(data.error);
+
+  if (error) {
+    const detail = await extractFnErrorDetail(error);
+    throw detail === error.message ? error : eigenFout(detail);
+  }
+  if (data && data.error) throw eigenFout(data.error);
   return data || {};
 }
 
@@ -664,7 +668,7 @@ async function bevestigMailOpnieuw() {
   const knop = document.getElementById('bevestigOpnieuwBtn');
   if (knop) knop.disabled = true;
   try { bevestigUitkomstTonen(await bevestigApi('start')); }
-  catch (e) { if (!bevestigVerwachteUitkomst(e)) logCaught('bevestigMailOpnieuw', e); showToast(e.message || friendlyErrorMessage(e, 'de bevestigingsmail versturen')); }
+  catch (e) { if (!bevestigVerwachteUitkomst(e)) logCaught('bevestigMailOpnieuw', e); showToast(friendlyErrorMessage(e, 'de bevestigingsmail versturen')); }
   finally { if (knop) knop.disabled = false; }
 }
 
@@ -690,7 +694,7 @@ async function bevestigEmailadresOpslaan() {
 
     if (/al in gebruik/i.test(e.message || '')) setFieldError(veld, TEKST_EMAIL_BEZET);
     else if (/e-mailadres/i.test(e.message || '')) setFieldError(veld, e.message.replace(/\.$/, ''));
-    else showToast(e.message || friendlyErrorMessage(e, 'je e-mailadres opslaan'));
+    else showToast(friendlyErrorMessage(e, 'je e-mailadres opslaan'));
   } finally { if (knop) knop.disabled = false; }
 }
 

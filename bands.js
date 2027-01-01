@@ -845,7 +845,7 @@ function mijnBandsTekenen(el, wie, mid, bands) {
       ? `<div class="profiel-knoppen"><span class="zoek-kaart-zoekt">Zoekt ${escHtml(instrumentInZin(open[0]))}</span></div>` : '';
     return `<div class="mijn-band">
       <div class="band-hoes">${profielHoesHTML({
-        foto: safeUrl(b.avatar_url), wazig: null, naam: b.name, media: [], naamMax: 28,
+        foto: safeUrl(b.avatar_url), wazig: null, naam: b.name, media: [], naamMax: 28, naamRegels: true,
         tik: `openBandScherm('${jsAttr(b.id)}')`,
         regels: `<div class="profile-meta">${escHtml(b.city || '')}</div>`, knoppen: zoekt
       })}</div>
@@ -1062,26 +1062,19 @@ function profielBandsHTML(bands) {
   }).join(''));
 }
 
-function bandNummerHTML(n, fotoWazig) {
 
 
 
 
-
-  if (n.afgeschermd) {
-    const bezoeker = !currentUser;
-    return `<div class="band-nummer"><span class="media-mini media-mini-wazig"${bezoeker ? ' role="img" aria-label="Alleen zichtbaar met een account"' : ''}>${wazigHTML(wazigBron(fotoWazig) || WAZIG_ALGEMEEN)}</span>` +
-      `<span class="band-nummer-tekst"><span class="band-nummer-titel">${escHtml(n.titel)}</span>${bezoeker ? '<span class="band-nummer-sub">Alleen met een account</span>' : ''}</span></div>`;
-  }
+const NUMMER_SPEEL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+function bandNummerHTML(n) {
+  const regel = (bij) => `<span><strong>${escHtml(n.titel)}</strong>${bij ? ` — <span class="profile-song-titel">${escHtml(bij)}</span>` : ''}</span>`;
+  if (n.afgeschermd) return `<div class="profile-song-row">${regel(currentUser ? '' : 'Alleen met een account')}</div>`;
   const url = safeUrl(n.url);
   if (!url) return '';
   const platform = n.platform || detectPlatform(url);
-  const ytId = extractYouTubeId(url);
-  const mini = ytId
-    ? `<span class="media-mini"><img src="https://img.youtube.com/vi/${escHtml(ytId)}/hqdefault.jpg" alt=""></span>`
-    : `<span class="media-mini"><span class="media-mini-platform">${platformNaamHTML(platform)}</span></span>`;
-  return `<button type="button" class="band-nummer" onclick="openMediaSpeler('${jsAttr(url)}', 'link', '${jsAttr(n.titel)}', '${jsAttr(platform)}')">${mini}` +
-    `<span class="band-nummer-tekst"><span class="band-nummer-titel">${escHtml(n.titel)}</span><span class="band-nummer-sub">${escHtml(platform)}</span></span></button>`;
+  return `<button type="button" class="profile-song-row eigen-nummer" onclick="event.stopPropagation();openMediaSpeler('${jsAttr(url)}', 'link', '${jsAttr(n.titel)}', '${jsAttr(platform)}')">${regel(platform)}` +
+    `<span class="nummer-rechts"><span class="nummer-overneem">${NUMMER_SPEEL}</span></span></button>`;
 }
 
 function bandSocialsHTML(b) {
@@ -1151,7 +1144,7 @@ function bandPaginaHTML(b, kijker) {
 
 
 
-  const nummerRijen = b.nummers.map(n => bandNummerHTML(n, b.avatar_url)).filter(Boolean);
+  const nummerRijen = b.nummers.map(bandNummerHTML).filter(Boolean);
   const totaal = nummerRijen.length + b.covers.length;
   const watHTML = `
     <div class="profiel-wat${totaal ? ' met-aantal' : ''}">
@@ -1187,7 +1180,7 @@ function bandPaginaHTML(b, kijker) {
 
   let h = `
     ${profielHoesHTML({
-      foto, wazig: wazigBron(b.avatar_url), naam: b.name, media: b.media, fotoToevoegen,
+      foto, wazig: wazigBron(b.avatar_url), naam: b.name, media: b.media, fotoToevoegen, naamRegels: true,
 
       kaart: { id: b.id, naam: b.name, regel: b.city || '', wat: b.genres, onder: [], zoekt: b.wanted },
       regels: `<div class="profile-meta" style="margin-bottom:0;">${escHtml(b.city || '')}</div>`,
@@ -1215,8 +1208,8 @@ function bandPaginaHTML(b, kijker) {
     }</div>`);
   }
 
-  const nummers = nummerRijen.join('');
-  if (nummers) h += bandSectieHTML('Eigen nummers', nummers);
+
+  if (nummerRijen.length) h += bandSectieHTML('Eigen nummers', nummerLijstHTML(nummerRijen));
 
 
 
@@ -1589,10 +1582,10 @@ function bandBeheerTekenen(id, b, mid) {
   const overdragen = !anderen.length ? '' : gevraagd.length
     ? `<div class="tile" onclick="vraagOverdragenIntrekken('${jsAttr(id)}','${jsAttr(opsommingNL(gevraagd))}')">
         <div style="flex:1;"><div class="tile-title">Beheer overdragen</div>
-        <div class="tile-sub">gevraagd aan ${escHtml(opsommingNL(gevraagd))} · wacht op antwoord</div></div></div>`
+        <div class="tile-sub">Gevraagd aan ${escHtml(opsommingNL(gevraagd))} · wacht op antwoord</div></div></div>`
     : `<div class="tile" onclick="openOverdragen()">
         <div style="flex:1;"><div class="tile-title">Beheer overdragen</div>
-        <div class="tile-sub">draag het beheer over aan een bandlid</div></div></div>`;
+        <div class="tile-sub">Draag het beheer over aan een bandlid</div></div></div>`;
   el.innerHTML = `
     <h2 class="hoofdstuk-kop">Bandbeheer</h2>
     <div class="menu-anchor">
@@ -1605,7 +1598,7 @@ function bandBeheerTekenen(id, b, mid) {
     ${overdragen}
     <div class="tile" onclick="vraagBandVerwijderen()">
       <div style="flex:1;"><div class="tile-title">Bandprofiel verwijderen</div>
-      <div class="tile-sub">permanent verwijderen van ${escHtml(b.name || '')}</div></div>
+      <div class="tile-sub">Permanent verwijderen van ${escHtml(b.name || '')}</div></div>
     </div>`;
   initChoiceField({
     id: 'band-stand', fieldId: 'bandStandTegel', menuId: 'bandStandMenu',
@@ -1765,10 +1758,23 @@ async function openBandWie() {
   bwSnapshot = bwFieldSnapshot();
 }
 
+
+
+const BAND_ERVARING_ZINNEN = [
+  'Jullie oefenen de eerste nummers samen.',
+  'Jullie spelen hele nummers, van begin tot eind.',
+  'Jullie spelen strak samen en treden geregeld op.',
+  'Jullie hebben een strakke show en vaste boekingen.',
+  'Jullie spelen op topniveau en leven van optredens.'
+];
 function bwRenderErvaring() {
   const el = document.getElementById('bwErvaring');
   if (!el) return;
   renderStarPicker(el, bwNiveau || 0, (n) => { bwNiveau = n; bwRenderErvaring(); });
+
+  const zin = document.getElementById('bwErvaringZin');
+  zin.textContent = bwNiveau ? BAND_ERVARING_ZINNEN[bwNiveau - 1] : '';
+  zin.hidden = !bwNiveau;
 }
 
 async function saveBandWie() {
@@ -2195,7 +2201,7 @@ async function saveBandBezetting() {
     showToast('Wijzigingen opgeslagen.');
     mijnBandsVerversen();
     terugNaOpslaan('bandBezetting', { id, band_wanted: bbWanted.map(instrument => ({ instrument })), band_invallers: rijen || [] });
-    if (nieuweRollen.length) pbVraagOproepVoorRol(id, nieuweRollen);
+    if (nieuweRollen.length && huidigeView === 'profieltegels') pbVraagOproepVoorRol(id, nieuweRollen);
   } catch (e) {
     logCaught('saveBandBezetting', e);
     showToast(friendlyErrorMessage(e, 'de bezetting opslaan'));

@@ -20,6 +20,7 @@
     --success: #4caf50;
     --text: #f0f0f0;
     --muted: #a8a8a8;
+    --inhoud: #c8c8c8;
 
 
     --radius: 16px;
@@ -29,7 +30,8 @@
     --kop-lucht: 12px;
 
 
-    --kop-hoogte: calc(2 * var(--kop-lucht) + 44px + env(safe-area-inset-top, 0px));
+    --verbinding-hoogte: 0px;
+    --kop-hoogte: calc(2 * var(--kop-lucht) + 44px + env(safe-area-inset-top, 0px) + var(--verbinding-hoogte));
 
 
 
@@ -215,6 +217,7 @@
     --danger: #B93A2F;
     --success: #287A4B;
     --text: #1E1E1E;
+    --inhoud: var(--text);
     --muted: #524E48;
     --field-bg: #F6F3EC;
     --field-border: #8F887B;
@@ -357,6 +360,8 @@
 
   html { -webkit-tap-highlight-color: transparent; }
 
+  button { font-family: inherit; }
+
   body {
     background: var(--bg);
     color: var(--text);
@@ -415,7 +420,8 @@
 
 
 
-    #appRoot { display: flex; flex-direction: column; min-height: 100vh; }
+
+    #appRoot { display: flex; flex-direction: column; min-height: calc(100vh - var(--onderbalk-hoogte)); }
     .app-topbar { flex-shrink: 0; }
     .app-view.active { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
@@ -447,6 +453,19 @@
   }
 
 
+
+
+
+  .verbinding-balk {
+    box-sizing: border-box; height: 44px; padding: 12px 16px;
+    background: var(--text); color: var(--bg);
+    font-size: 15px; line-height: var(--regel-15); font-weight: 700;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  #appRoot.landing-op-foto:not(.venster-open) .verbinding-balk:not(.licht-op) { background: var(--op-foto); color: var(--landing-vlak); }
+
+  .verbinding-balk.licht-op { background: var(--merk); color: var(--merk-tekst); }
 
   .kop-vak { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .kop-links { justify-self: start; }
@@ -887,6 +906,10 @@
     gap: var(--ruimte-velden);
     margin-bottom: var(--ruimte-velden);
   }
+
+
+  .blok-zonder-kader { margin-top: 40px; margin-bottom: 40px; }
+  .blok-zonder-kader .star-picker { margin-top: 4px; padding-left: var(--field-inset); }
 
 
 
@@ -1635,6 +1658,8 @@
 
   .profile-name { white-space: nowrap; }
 
+  .profile-name.naam-over-regels { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+
 
 
 
@@ -2220,7 +2245,7 @@
     filter: blur(var(--wazig, 3px)); transform: scale(1.2);
     pointer-events: none; user-select: none;
   }
-  .hoes-wazig, .media-afgeschermd, .media-mini-wazig { overflow: hidden; }
+  .hoes-wazig, .media-afgeschermd { overflow: hidden; }
   .hoes-wazig { --wazig: 24px; }
 
 
@@ -2710,6 +2735,8 @@
     font-size: 22px; line-height: var(--regel-22); font-weight: 700; letter-spacing: 0;
     text-transform: none; color: var(--text); margin-bottom: 12px;
   }
+
+  .profiel-pagina :is(.bb-naam, .profile-bio, .profile-song-row > :first-child) { color: var(--inhoud); }
   .profiel-pagina .hoes .profile-meta { margin-bottom: 0; }
   .profile-song-titel { color: var(--muted); }
 
@@ -3296,7 +3323,7 @@
     align-items: center;
     gap: 16px;
     padding: 12px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-field);
     margin-bottom: 8px;
     cursor: pointer;
     transition: border-color 0.15s, transform 0.15s;
@@ -3339,7 +3366,9 @@
 
 
 
-  .filter-title.messages-thread-naam { font-size: 17px; line-height: var(--regel-17); margin: 0; color: var(--text); }
+  .filter-title.messages-thread-naam { font-size: 17px; line-height: var(--regel-17); padding: 12px 0; margin: -12px 0; color: var(--text); }
+  .messages-thread-header .messages-conv-avatar { position: relative; }
+  .messages-thread-header .messages-conv-avatar::after { content: ''; position: absolute; inset: -2px; }
   .messages-thread-acties { margin-left: auto; }
   .messages-thread-acties .nav-menu-btn { color: var(--text); }
 
@@ -3433,8 +3462,8 @@
 
   #messagesThreadPanel { flex-direction: column; }
   #messagesThreadPanel.gesprek-open {
-    min-height: calc(100vh - 2 * var(--kop-lucht) - 44px - env(safe-area-inset-top, 0px) - var(--onderbalk-hoogte));
-    min-height: calc(100dvh - 2 * var(--kop-lucht) - 44px - env(safe-area-inset-top, 0px) - var(--onderbalk-hoogte));
+    min-height: calc(100vh - var(--kop-hoogte) - var(--onderbalk-hoogte));
+    min-height: calc(100dvh - var(--kop-hoogte) - var(--onderbalk-hoogte));
   }
   #messagesThreadList {
     flex: 1 0 auto;
@@ -4314,18 +4343,13 @@
   }
 
 
-  .band-nummer {
-    display: flex; align-items: center; gap: 16px;
-    width: 100%; min-height: 44px; padding: 12px 16px; margin-bottom: 8px;
-    border-radius: 8px;
-    color: var(--text); font: inherit; text-align: left; cursor: pointer;
+
+  .eigen-nummer {
+    position: relative; width: 100%; border: 0; background: none;
+    color: var(--text); text-align: left; cursor: pointer;
   }
-  div.band-nummer { cursor: default; }
-  .band-nummer:last-child { margin-bottom: 0; }
-  .band-nummer-tekst { display: flex; flex-direction: column; min-width: 0; }
-  .band-nummer-titel { font-size: 15px; line-height: var(--regel-15); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .band-nummer-sub { font-size: var(--fs-sm); line-height: var(--regel-12); color: var(--muted); }
-  .media-mini.media-mini-wazig { border: 0; cursor: default; --wazig: 2px; }
+  .eigen-nummer::after { content: ''; position: absolute; inset: -2px 0; }
+  .eigen-nummer:last-child:not(.nummers-inklap *)::after { bottom: -10px; }
 
 
 
@@ -4385,10 +4409,11 @@
     display: flex; align-items: center; justify-content: center;
   }
   .bb-foto-leeg { background: var(--podium); overflow: hidden; }
-  .bb-foto.bezetting-open-rondje { font-size: 18px; }
+  .bb-foto.bezetting-open-rondje { font-size: 17px; line-height: var(--regel-17); }
   .bb-wacht { opacity: .55; }
 
   .bezetting-uitgenodigd .bb-naam { opacity: .55; }
+  .profiel-pagina .bezetting-uitgenodigd .bb-naam { color: var(--text); }
   .bb-tekst { flex: 1; min-width: 0; }
 
   .bb-naam { font-size: 15px; line-height: var(--regel-15); font-weight: 700; overflow-wrap: anywhere; }
@@ -4582,6 +4607,7 @@
 
 
   .star-picker { display:flex; gap:4px; }
+  .ervaring-zin { font-weight: 700; color: var(--text); }
 
 
 
@@ -4872,7 +4898,7 @@
 
     #messagesThreadPanel .messages-thread-header {
       position: sticky;
-      top: calc(2 * var(--kop-lucht) + 44px + env(safe-area-inset-top, 0px));
+      top: var(--kop-hoogte);
       z-index: 30;
       background: var(--bg);
       padding-top: 4px;
@@ -5147,7 +5173,7 @@
 
 
   .result-row, .zoek-kaart, .mm-nummer-rij, .gedeeld-rij, .tile,
-  .setlist-rij, .media-rij, .media-thumb, .band-nummer, .completeness-wrap, .ouder-kaart,
+  .setlist-rij, .media-rij, .media-thumb, .completeness-wrap, .ouder-kaart,
   .messages-conv-row {
     background: var(--vlak);
     border: 1px solid transparent;

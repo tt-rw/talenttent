@@ -61,6 +61,13 @@ async function laadBlokkades() {
       logCaught('laadBlokkades', e);
 
 
+
+
+      if (TEKSTEN_VERBINDING.includes(friendlyErrorMessage(e, 'je blokkades laden'))) {
+        blokkadesGeladen = false;
+        verbindingMislukt(true);
+        return;
+      }
       showToast('Je blokkades konden niet geladen worden. Ververs de pagina.');
     }
   })();
@@ -155,6 +162,7 @@ function naBlokkadeWijziging(id, opgeheven) {
   }
   refreshUnreadBadge();
   veiligheidVerversZoeklijsten(opgeheven);
+  if (typeof pbNaBlokkade === 'function') pbNaBlokkade(id);
 }
 
 

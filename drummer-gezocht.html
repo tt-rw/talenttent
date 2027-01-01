@@ -187,7 +187,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261229b">
+<link rel="stylesheet" href="styles.css?v=20270101b">
 </head>
 <body class="landing-op-foto">
 
@@ -241,6 +241,8 @@
     </button>
   </div>
 </header>
+
+<div id="verbindingBalk" class="verbinding-balk" role="status" hidden></div>
 
 
 <div class="app-nav-row" id="appNavRow">
@@ -1043,11 +1045,11 @@
       <p id="bwPostcodeStatus" class="field-status"></p>
     </div>
 
-    <div class="field-group">
+    <div class="field-group blok-zonder-kader">
       <div class="field">
         <label class="label-with-info label-info-naast">Ervaring van de band <button type="button" class="niveau-info-btn" onclick="openBandNiveauInfoModal()" title="Wat betekenen deze sterren?" aria-label="Wat betekenen deze sterren?">i</button></label>
         <div id="bwErvaring" class="star-picker" role="group" aria-label="Ervaring van de band"></div>
-        <p class="field-hint">Te zien op de bandpagina zolang jullie iemand zoeken.</p>
+        <p id="bwErvaringZin" class="field-hint ervaring-zin" aria-live="polite" hidden></p>
       </div>
     </div>
 
@@ -2019,7 +2021,7 @@
         <div style="flex:1;">
 
           <div class="tile-title">Je inloggegevens</div>
-          <div class="tile-sub">e-mailadres en wachtwoord</div>
+          <div class="tile-sub">E-mailadres en wachtwoord</div>
         </div>
       </div>
 
@@ -2029,7 +2031,7 @@
       <div class="tile" onclick="openSearchPrefsModal()">
         <div style="flex:1;">
           <div class="tile-title">Meldingen</div>
-          <div class="tile-sub">hoe vaak je bericht krijgt over nieuwe matches</div>
+          <div class="tile-sub">Hoe vaak je bericht krijgt over nieuwe matches</div>
         </div>
       </div>
 
@@ -2038,7 +2040,7 @@
       <div class="tile" onclick="openGeblokkeerdModal()">
         <div style="flex:1;">
           <div class="tile-title">Geblokkeerde muzikanten</div>
-          <div class="tile-sub">wie je niet meer ziet en niet meer hoort</div>
+          <div class="tile-sub">Wie je niet meer ziet en niet meer hoort</div>
         </div>
       </div>
 
@@ -2523,20 +2525,20 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261229c" as="script">
-<link rel="preload" href="utils.js?v=20261229c" as="script">
-<link rel="preload" href="veiligheid.js?v=20261229c" as="script">
+<link rel="preload" href="core.js?v=20270101b" as="script">
+<link rel="preload" href="utils.js?v=20270101b" as="script">
+<link rel="preload" href="veiligheid.js?v=20270101b" as="script">
 <link rel="preload" href="auth.js?v=20261229c" as="script">
 <link rel="preload" href="postcode.js?v=20261229b" as="script">
-<link rel="preload" href="wizard.js?v=20261229b" as="script">
+<link rel="preload" href="wizard.js?v=20270101b" as="script">
 <link rel="preload" href="ouder.js?v=20261229b" as="script">
-<link rel="preload" href="search.js?v=20261229c" as="script">
-<link rel="preload" href="musicians.js?v=20261229b" as="script">
-<link rel="preload" href="bands.js?v=20261229c" as="script">
-<link rel="preload" href="messages.js?v=20261229c" as="script">
+<link rel="preload" href="search.js?v=20270101b" as="script">
+<link rel="preload" href="musicians.js?v=20270101b" as="script">
+<link rel="preload" href="bands.js?v=20270101b" as="script">
+<link rel="preload" href="messages.js?v=20270101b" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
-<link rel="preload" href="prikbord.js?v=20261229c" as="script">
+<link rel="preload" href="prikbord.js?v=20270101b" as="script">
 <script src="supabase.js?v=2.118.0"></script>
 <script>
 
@@ -2549,20 +2551,20 @@
 
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
-<script src="core.js?v=20261229c"></script>
-<script src="utils.js?v=20261229c"></script>
-<script src="veiligheid.js?v=20261229c"></script>
+<script src="core.js?v=20270101b"></script>
+<script src="utils.js?v=20270101b"></script>
+<script src="veiligheid.js?v=20270101b"></script>
 <script src="auth.js?v=20261229c"></script>
 <script src="postcode.js?v=20261229b"></script>
-<script src="wizard.js?v=20261229b"></script>
+<script src="wizard.js?v=20270101b"></script>
 <script src="ouder.js?v=20261229b"></script>
-<script src="search.js?v=20261229c"></script>
-<script src="musicians.js?v=20261229b"></script>
-<script src="bands.js?v=20261229c"></script>
-<script src="messages.js?v=20261229c"></script>
+<script src="search.js?v=20270101b"></script>
+<script src="musicians.js?v=20270101b"></script>
+<script src="bands.js?v=20270101b"></script>
+<script src="messages.js?v=20270101b"></script>
 <script src="push.js?v=20261227a"></script>
 <script src="modals-shared.js?v=20261116a"></script>
-<script src="prikbord.js?v=20261229c"></script>
+<script src="prikbord.js?v=20270101b"></script>
 <script>
 
 
