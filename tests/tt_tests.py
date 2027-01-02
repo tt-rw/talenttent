@@ -14011,6 +14011,15 @@ LANG_MEET = r"""() => {
   return uit;
 }"""
 
+# TT-568: een scherm schuift binnen; onder belasting was dat na 350 ms nog bezig en mat de proef halverwege.
+# Wacht tot elke beweging met een einde klaar is (een draaiend wachtteken telt niet mee), hooguit 5 s;
+# daarna meet de proef altijd, dus een fout die blijft, zakt nog steeds.
+SCHERM_STIL = """async () => {
+  const t0 = performance.now(), bezig = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+  while (bezig() && performance.now() - t0 < 5000) await new Promise(r => setTimeout(r, 25));
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+}"""
+
 
 def blok_tt553():
     print("\nBlok 124 — TT-553: een lang woord loopt nergens uit zijn vak")
@@ -14037,6 +14046,7 @@ def blok_tt553():
                 stapfouten.append(f"{naam}: {str(e).splitlines()[0][:90]}")
                 continue
             pg.wait_for_timeout(350)
+            pg.evaluate(SCHERM_STIL)
             fout.extend(f"{naam}: {x}" for x in pg.evaluate(LANG_MEET))
         # De bio met een lange link, op de bandpagina: een verse pagina, zonder
         # de vensters die de stappen hierboven openlieten.
@@ -26507,9 +26517,16 @@ def blok_tt770_tellen():
     fouten = []
     j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
     paren = re.findall(r"url: '([^']+)',\s*key: '([^']+)'", core)
-    kop = html[:html.index("location.replace('https://wa.me/")]
+    wahtml = open(os.path.join(ROOT, "whatsapp.html"), encoding="utf-8").read()
     check("TT-770: het adres en de sleutel in de WhatsAppstap zijn gelijk aan TT_DB_PER_ADRES in core.js",
-          len(paren) == 2 and all(f"['{u}', '{k}']" in kop for u, k in paren), j(paren))
+          len(paren) == 2 and all(f"['{u}', '{k}']" in wahtml for u, k in paren), j(paren))
+    csp = lambda b: re.search(r'<meta http-equiv="Content-Security-Policy"[^>]*>', b).group(0)
+    stijl = lambda b: re.search(r"styles\.css\?v=\w+", b).group(0)
+    check("TT-816: whatsapp.html heeft dezelfde laadregel en hetzelfde opmaakbestand als index.html",
+          csp(wahtml) == csp(html) and stijl(wahtml) == stijl(html))
+    paginas = ["index.html"] + sorted(b for b in os.listdir(ROOT) if b.endswith("-gezocht.html"))
+    check("TT-816: geen pagina en geen script stuurt een telefoon vanzelf door naar wa.me (dat is de downloadpagina)",
+          len(paginas) == 5 and not [b for b in paginas + JS_FILES if "wa.me" in open(os.path.join(ROOT, b), encoding="utf-8").read()])
     httpd, port = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -26589,17 +26606,41 @@ def blok_tt770_tellen():
         check("TT-770: gedeelde link, mail aan een ouder, en een eigen pagina (geen nieuw bezoek)", her == ["gedeeld", "gedeeld", "mail", "", "site"], j(her))
         pg.context.close()
 
-        # 3. De knop Vraag het via WhatsApp in de mail.
+        # 3. De knop Vraag het via WhatsApp in de mail. TT-816 (gemeld Ronald 02-01-2027): een telefoon
+        # opent WhatsApp zelf (whatsapp://), nooit wa.me. Of de app echt opent, meet alleen een echte telefoon.
         from urllib.parse import unquote
-        pg, post, wa = open_("index.html#whatsapp")
-        tekst = unquote(wa[0].split("?text=")[1]) if wa else ""
-        check("TT-770 (besluiten Ronald 25-12-2026): /#whatsapp telt de tik en opent WhatsApp met het besloten bericht",
-              [x for q in post for x in q["p"]] == [{"w": "whatsapp"}]
-              and tekst == "Ik sta op TalentTent. Daar zie je wie er in de buurt muziek maakt. Doe je mee? talenttent.org/#doemee", j([post, wa]))
-        pg.context.close()
-        pg, post, wa = open_("index.html#whatsapp", blok=True)
-        check("TT-770: lukt het tellen niet, dan gaat WhatsApp gewoon open", len(wa) == 1, j(wa))
-        pg.context.close()
+        bericht = "Ik sta op TalentTent. Daar zie je wie er in de buurt muziek maakt. Doe je mee? talenttent.org/#doemee"
+        toestellen = {
+            "android": ("Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36", "whatsapp://send?text="),
+            "iphone": ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", "whatsapp://send?text="),
+            "computer": (None, "https://wa.me/?text=")}
+        for naam, (ua, begin) in toestellen.items():
+            for blok in (False, True):
+                c = browser.new_context(viewport={"width": 390, "height": 664}, **({"user_agent": ua} if ua else {}))
+                pg = c.new_page(); gevraagd, telt = [], []
+                pg.on("pageerror", lambda e: fouten.append(str(e)))
+                pg.add_init_script("window.ttTelProef = true;")
+                cdp = c.new_cdp_session(pg); cdp.send("Page.enable")
+                cdp.on("Page.frameRequestedNavigation", lambda e: gevraagd.append(e["url"]))
+                pg.route("**/*.supabase.co/**", lambda r: r.abort())
+                pg.route("**/rest/v1/rpc/tt_tel", lambda r: (telt.append(json.loads(r.request.post_data)["p"]),
+                         r.abort() if blok else r.fulfill(status=204, headers={"Access-Control-Allow-Origin": "*"})))
+                pg.route("https://wa.me/**", lambda r: r.abort())
+                pg.goto(f"http://127.0.0.1:{port}/index.html#whatsapp", wait_until="commit")
+                pg.wait_for_timeout(1800)
+                uit = [u for u in gevraagd if "whatsapp.html" not in u and "127.0.0.1" not in u]
+                check(f"TT-816: {naam}{', tellen mislukt' if blok else ''}: telt een keer en opent WhatsApp met het besloten bericht",
+                      telt == [[{"w": "whatsapp"}]] and len(uit) == 1 and uit[0].startswith(begin) and unquote(uit[0][len(begin):]) == bericht, j([telt, gevraagd]))
+                if naam != "computer" and not blok:
+                    k = pg.evaluate("""() => { const a = document.getElementById('waKnop'), r = a.getBoundingClientRect();
+                      return { h: a.href, t: a.textContent, zicht: getComputedStyle(a).visibility, hoog: r.height, in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; }""")
+                    check(f"TT-816: {naam}: gaat WhatsApp niet vanzelf open, dan staat de knop Open WhatsApp in beeld",
+                          k["h"].startswith(begin) and k["t"] == "Open WhatsApp" and k["zicht"] == "visible" and k["hoog"] >= 44 and k["in"], j(k))
+                    gevraagd.clear(); telt.clear(); pg.reload(wait_until="load"); pg.wait_for_timeout(1200)
+                    check(f"TT-816: {naam}: herladen opent niet opnieuw en telt niet opnieuw", not telt and not [u for u in gevraagd if u.startswith(begin)], j([telt, gevraagd]))
+                    pg.click("#waKnop", no_wait_after=True); pg.wait_for_timeout(300)
+                    check(f"TT-816: {naam}: een tik op de knop opent WhatsApp", [u for u in gevraagd if u.startswith(begin)] != [], j(gevraagd))
+                c.close()
 
         # 4. Een toestel dat niet meetelt, een lid en een robot.
         pg, post, _ = open_("index.html#telniet")

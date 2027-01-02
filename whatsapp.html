@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- TT-816: dezelfde regel als in index.html (TT-483 deel b); blok 205 toetst dat. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co https://img.youtube.com; media-src 'self' blob: https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co; connect-src 'self' https://fqtgilwfestzofunupnu.supabase.co https://wlcrjhsniuiewvznwrun.supabase.co https://itunes.apple.com https://www.youtube.com https://open.spotify.com https://soundcloud.com https://www.tiktok.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://w.soundcloud.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>TalentTent — Vraag het via WhatsApp</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192-v3.png?v=20261205a">
+<link rel="stylesheet" href="styles.css?v=20270101b">
+<style>
+  html, body { height: 100%; margin: 0; padding: 0; }
+  .wa { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 24px; padding: 40px 16px; text-align: center; background: var(--foto-leeg); color: var(--op-foto); }
+  .wa p { margin: 0; max-width: 320px; font-family: 'Inter', sans-serif; font-size: 16px; line-height: 24px; color: var(--op-foto); }
+  .wa .btn { width: 100%; max-width: 320px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<main class="wa">
+  <p>Het bericht staat klaar. Kies in WhatsApp aan wie je het stuurt.</p>
+  <a class="btn btn-primary" id="waKnop" href="https://wa.me/">Open WhatsApp</a>
+</main>
+<script>
+
+
+
+
+
+
+
+
+
+
+  (function () {
+    var tekst = encodeURIComponent('Ik sta op TalentTent. Daar zie je wie er in de buurt muziek maakt. Doe je mee? talenttent.org/#doemee');
+    var telefoon = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    var adres = (telefoon ? 'whatsapp://send?text=' : 'https://wa.me/?text=') + tekst;
+    document.getElementById('waKnop').href = adres;
+    var h = location.hostname;
+    var db = (h === 'talenttent.org' || h === 'www.talenttent.org') ? ['https://fqtgilwfestzofunupnu.supabase.co', 'sb_publishable_tnWUVGTBmwnn9fAILeNqqQ_UlCn5AFM']
+      : (h === 'tt-rw.github.io' || h === 'localhost' || h === '127.0.0.1') ? ['https://wlcrjhsniuiewvznwrun.supabase.co', 'sb_publishable_ubEIJa7rFEmr1rPa-D2B8Q_c8UJ2QDF'] : null;
+    var niet = !db || (navigator.webdriver && !window.ttTelProef);
+    try { niet = niet || !!localStorage.getItem('tt_tel_niet'); } catch (e) { }
+
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type !== 'navigate') return;
+    var door = false;
+    function verder() {
+      if (door) return;
+      door = true;
+      location.href = adres;
+    }
+    if (niet) { verder(); return; }
+
+    setTimeout(verder, 800);
+    fetch(db[0] + '/rest/v1/rpc/tt_tel', {
+      method: 'POST', keepalive: true, headers: { apikey: db[1], 'Content-Type': 'application/json' },
+      body: '{"p":[{"w":"whatsapp"}]}'
+    }).then(verder, verder);
+  })();
+</script>
+</body>
+</html>
